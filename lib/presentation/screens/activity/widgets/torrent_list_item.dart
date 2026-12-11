@@ -276,6 +276,8 @@ class TorrentListItem extends StatelessWidget {
       case TorrentStatus.checkingDL:
       case TorrentStatus.checkingUP:
       case TorrentStatus.checkingResumeData:
+      case TorrentStatus.metaDL:
+      case TorrentStatus.forcedMetaDL:
         icon = Icons.sync;
         break;
       case TorrentStatus.queuedDL:
@@ -416,7 +418,7 @@ class TorrentListItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        torrent.state.toUpperCase(),
+        torrent.status.localizedLabel(context.l10n).toUpperCase(),
         style: context.textTheme.labelSmall?.copyWith(
           color: torrent.status.color,
           fontWeight: FontWeight.bold,

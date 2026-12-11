@@ -13,6 +13,8 @@ enum TorrentStatus {
   checkingDL,
   checkingUP,
   checkingResumeData,
+  metaDL,
+  forcedMetaDL,
   missingFiles,
   error,
   unknown;
@@ -53,6 +55,10 @@ enum TorrentStatus {
         return TorrentStatus.checkingUP;
       case 'checkingresumedata':
         return TorrentStatus.checkingResumeData;
+      case 'metadl':
+        return TorrentStatus.metaDL;
+      case 'forcedmetadl':
+        return TorrentStatus.forcedMetaDL;
       case 'missingfiles':
         return TorrentStatus.missingFiles;
       case 'error':
@@ -85,6 +91,10 @@ enum TorrentStatus {
       case TorrentStatus.checkingUP:
       case TorrentStatus.checkingResumeData:
         return 'Checking';
+      case TorrentStatus.metaDL:
+        return 'Downloading metadata';
+      case TorrentStatus.forcedMetaDL:
+        return 'Forced metadata';
       case TorrentStatus.missingFiles:
         return 'Missing Files';
       case TorrentStatus.error:
@@ -99,7 +109,9 @@ enum TorrentStatus {
       this == TorrentStatus.downloading ||
       this == TorrentStatus.uploading ||
       this == TorrentStatus.checkingDL ||
-      this == TorrentStatus.checkingUP;
+      this == TorrentStatus.checkingUP ||
+      this == TorrentStatus.metaDL ||
+      this == TorrentStatus.forcedMetaDL;
 
   /// Returns true if the torrent is paused.
   bool get isPaused =>
@@ -129,6 +141,8 @@ enum TorrentStatus {
       case TorrentStatus.checkingDL:
       case TorrentStatus.checkingUP:
       case TorrentStatus.checkingResumeData:
+      case TorrentStatus.metaDL:
+      case TorrentStatus.forcedMetaDL:
         return const Color(0xFFFBC02D); // Amber
       case TorrentStatus.stalledDL:
         return const Color(0xFFFB8C00); // Orange
