@@ -365,7 +365,13 @@ void main() {
       // When
       await expectLater(
         service.getTorrents(),
-        throwsA(isA<UnauthorizedError>()),
+        throwsA(
+          isA<UnauthorizedError>().having(
+            (error) => error.message.toLowerCase(),
+            'message',
+            isNot(contains('api key')),
+          ),
+        ),
       );
 
       // Then it asked for exactly one new login and never retried the request

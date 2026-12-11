@@ -1397,6 +1397,12 @@ abstract class AppLocalizations {
   /// **'Search by title, provider ID, or URL'**
   String get discoverySearchPrompt;
 
+  /// No description provided for @errorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The request conflicts with the current state of the item.'**
+  String get errorConflict;
+
   /// No description provided for @errorConnectionFailed.
   ///
   /// In en, this message translates to:
@@ -1420,6 +1426,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resource not found.'**
   String get errorNotFound;
+
+  /// No description provided for @errorQbittorrentCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'qBittorrent refused the sign-in.'**
+  String get errorQbittorrentCredentials;
 
   /// No description provided for @errorQbittorrentBrowserCrossOrigin.
   ///
@@ -1456,6 +1468,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unauthorized. Please check your API key.'**
   String get errorUnauthorized;
+
+  /// No description provided for @errorUnexpectedResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned a response this app could not read.'**
+  String get errorUnexpectedResponse;
 
   /// No description provided for @errorUnknown.
   ///
@@ -2662,6 +2680,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking'**
   String get labelTorrentChecking;
+
+  /// No description provided for @labelTorrentDownloadingMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading metadata'**
+  String get labelTorrentDownloadingMetadata;
+
+  /// No description provided for @labelTorrentForcedMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced metadata'**
+  String get labelTorrentForcedMetadata;
 
   /// No description provided for @labelTorrentLinkExternal.
   ///
@@ -5638,6 +5668,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Mode'**
   String get settingsSelectMode;
+
+  /// No description provided for @settingsCredentialsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved credentials could not be read on this device. Enter them again.'**
+  String get settingsCredentialsUnreadable;
 
   /// No description provided for @settingsSessionExpiredSignIn.
   ///

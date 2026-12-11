@@ -100,6 +100,7 @@ class InstanceConnectionResolver {
         final response = await dio.getUri<dynamic>(
           uri,
           options: Options(
+            headers: instance.authHeaders,
             followRedirects: false,
             validateStatus: (status) => status != null,
             sendTimeout: const Duration(seconds: 5),
