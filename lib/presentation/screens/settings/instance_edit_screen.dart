@@ -9,6 +9,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/services/jellyfin_connect_setup_service.dart';
 import '../../../core/services/logger_service.dart';
+import '../../../core/utils/sensitive_data_redactor.dart';
 import '../../../core/services/remote_notification_setup_service.dart';
 import '../../../data/api/api.dart';
 import '../../../domain/models/models.dart';
@@ -212,8 +213,10 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         _ => l10n.instanceErrorUnreachable,
       };
     }
-    if (error is StateError) return error.message;
-    return error.toString();
+    if (error is StateError) {
+      return SensitiveDataRedactor.redact(error.message);
+    }
+    return describeError(error, l10n);
   }
 
   /// Returns a short human-readable label describing the active qBittorrent
@@ -486,6 +489,12 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       }
     }
 
+    final editing = isEditing
+        ? instancesState.instances
+              .where((instance) => instance.id == widget.instanceId)
+              .firstOrNull
+        : null;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -501,7 +510,35 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
             ),
         ],
       ),
-      body: _buildBody(context, isEditing, tourKeys),
+      body: Column(
+        children: [
+          if (editing?.credentialsUnreadable == true)
+            Material(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.key_off_outlined,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        context.l10n.settingsCredentialsUnreadable,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(child: _buildBody(context, isEditing, tourKeys)),
+        ],
+      ),
     );
   }
 
