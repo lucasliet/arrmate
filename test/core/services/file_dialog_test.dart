@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/services/file_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +16,10 @@ void main() {
   group('guardFileDialog', () {
     test('should return what the dialog returns', () async {
       // When
-      final result = await guardFileDialog(() async => '/tmp/file.torrent');
+      final result = await guardFileDialog(
+        () async => '/tmp/file.torrent',
+        hasSessionBus: true,
+      );
 
       // Then
       expect(result, '/tmp/file.torrent');
@@ -29,7 +34,10 @@ void main() {
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(isA<FileDialogUnavailableError>()),
       );
     });
@@ -43,7 +51,10 @@ void main() {
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(isA<FileDialogUnavailableError>()),
       );
     });
@@ -79,13 +90,45 @@ void main() {
       );
     });
 
+    test('should fail fast when Linux has no session bus', () async {
+      var opened = false;
+
+      await expectLater(
+        guardFileDialog<String?>(
+          () async {
+            opened = true;
+            return '/tmp/file.torrent';
+          },
+          isLinuxDesktop: true,
+          hasSessionBus: false,
+        ),
+        throwsA(isA<FileDialogUnavailableError>()),
+      );
+
+      expect(opened, isFalse);
+    });
+
+    test('should time out a dialog that never returns', () {
+      expect(
+        guardFileDialog<String?>(
+          () => Completer<String?>().future,
+          hasSessionBus: true,
+          timeout: const Duration(milliseconds: 20),
+        ),
+        throwsA(isA<FileDialogUnavailableError>()),
+      );
+    });
+
     test('should rethrow any other failure untouched', () {
       // Given
       final error = StateError('disk full');
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(same(error)),
       );
     });

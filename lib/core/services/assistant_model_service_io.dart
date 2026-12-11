@@ -7,6 +7,8 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'file_dialog.dart';
+
 /// Describes a downloadable LiteRT-LM model available to the user.
 class AssistantModelCatalogEntry {
   /// Creates a catalog entry for a downloadable model.
@@ -291,10 +293,12 @@ class AssistantModelService {
 
   /// Opens a file picker to import a `.litertlm` model.
   Future<AssistantInstalledModel?> pickAndImportModel() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['litertlm'],
-      withData: false,
+    final result = await guardFileDialog(
+      () => FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['litertlm'],
+        withData: false,
+      ),
     );
 
     if (result == null || result.files.isEmpty) {
