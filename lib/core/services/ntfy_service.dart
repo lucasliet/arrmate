@@ -175,8 +175,10 @@ class NtfyService extends ChangeNotifier {
         logger.info('[NtfyService] Attempting reconnection...');
         try {
           // Check _currentTopic again inside try just to be safe async
-          if (_currentTopic != null) {
-            await connect(_currentTopic!);
+          final topic = _currentTopic;
+          if (topic != null) {
+            await fetchMissedNotifications(topic);
+            await connect(topic);
           }
         } catch (e) {
           // Error already logged in connect

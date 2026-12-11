@@ -183,21 +183,27 @@ class SettingsNotifier extends Notifier<SettingsState> {
     );
 
     if (notifications.enabled && notifications.ntfyTopic != null) {
+      final ntfyService = ref.read(ntfyServiceProvider);
+      final topic = notifications.ntfyTopic!;
+      try {
+        logger.info('[SettingsNotifier] Fetching missed notifications');
+        await ntfyService.fetchMissedNotifications(topic);
+      } catch (e, stack) {
+        logger.error(
+          '[SettingsNotifier] Failed to fetch missed notifications',
+          e,
+          stack,
+        );
+      }
       try {
         logger.info('[SettingsNotifier] Connecting to ntfy on startup');
-        final ntfyService = ref.read(ntfyServiceProvider);
-        await ntfyService.connect(notifications.ntfyTopic!);
-
-        // Fetch any missed notifications when app opens
-        logger.info('[SettingsNotifier] Fetching missed notifications');
-        await ntfyService.fetchMissedNotifications(notifications.ntfyTopic!);
+        await ntfyService.connect(topic);
       } catch (e, stack) {
         logger.error(
           '[SettingsNotifier] Failed to connect to ntfy on startup',
           e,
           stack,
         );
-        // Continue without notifications - don't leave app in inconsistent state
       }
     }
   }
@@ -334,7 +340,17 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     if (notifications.enabled && notifications.ntfyTopic != null) {
       logger.info('[SettingsNotifier] Enabling ntfy notifications');
-      await ntfyService.connect(notifications.ntfyTopic!);
+      final topic = notifications.ntfyTopic!;
+      try {
+        await ntfyService.fetchMissedNotifications(topic);
+      } catch (e, stack) {
+        logger.error(
+          '[SettingsNotifier] Failed to fetch missed notifications',
+          e,
+          stack,
+        );
+      }
+      await ntfyService.connect(topic);
     } else {
       logger.info('[SettingsNotifier] Disabling ntfy notifications');
       await ntfyService.disconnect();
