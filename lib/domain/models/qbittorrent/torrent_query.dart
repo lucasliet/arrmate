@@ -240,10 +240,14 @@ bool _matchesStatus(Torrent torrent, TorrentStatusFilter filter) {
       torrent.status == TorrentStatus.downloading ||
           torrent.status == TorrentStatus.stalledDL ||
           torrent.status == TorrentStatus.queuedDL ||
-          torrent.status == TorrentStatus.checkingDL,
+          torrent.status == TorrentStatus.checkingDL ||
+          torrent.status == TorrentStatus.checkingResumeData ||
+          torrent.status == TorrentStatus.metaDL ||
+          torrent.status == TorrentStatus.forcedMetaDL,
     TorrentStatusFilter.seeding =>
       torrent.status == TorrentStatus.uploading ||
-          torrent.status == TorrentStatus.stalledUP,
+          torrent.status == TorrentStatus.stalledUP ||
+          torrent.status == TorrentStatus.queuedUP,
     TorrentStatusFilter.paused => torrent.status.isPaused,
     TorrentStatusFilter.error => torrent.status.hasError,
   };

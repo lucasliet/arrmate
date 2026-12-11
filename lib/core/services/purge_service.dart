@@ -305,92 +305,6 @@ class PurgeService {
        _inAppNotificationServiceFactory = inAppNotificationServiceFactory,
        _uuid = uuid ?? const Uuid();
 
-  /// Purges a movie from Radarr and qBittorrent.
-  Future<PurgeResult> purgeMovie(
-    int movieId, {
-    Set<String> approvedCrossSeedHashes = const {},
-  }) async {
-    final repository = _movieRepositoryFactory();
-    if (repository == null) {
-      throw StateError('Movie repository not available');
-    }
-
-    logger.info('[PurgeService] Purging movie $movieId');
-
-    final downloads = await collectMovieDownloads(repository, movieId);
-    final mediaFilesDeleted = await _countMovieFiles(repository, movieId);
-    await repository.deleteMovie(
-      movieId,
-      deleteFiles: true,
-      addExclusion: false,
-    );
-    final queueItemsRemoved = await _removeQueueItems(
-      repository.deleteQueueItem,
-      downloads.queueIds,
-    );
-    logger.info(
-      '[PurgeService] Movie $movieId deleted (files: $mediaFilesDeleted)',
-    );
-
-    final torrentOutcome = await _purgeTorrents(
-      downloads.hashes,
-      approvedCrossSeedHashes: approvedCrossSeedHashes,
-      context: (type: 'movie', id: movieId, seasonNumber: null),
-    );
-
-    return PurgeResult(
-      queueItemsRemoved: queueItemsRemoved,
-      catalogDeleted: 1,
-      mediaFilesDeleted: mediaFilesDeleted,
-      torrentHashesDeleted: torrentOutcome.torrentHashesDeleted,
-      crossSeedDuplicatesDeleted: torrentOutcome.crossSeedDuplicatesDeleted,
-      qbittorrentSkipped: torrentOutcome.qbittorrentSkipped,
-    );
-  }
-
-  /// Purges a series from Sonarr and qBittorrent.
-  Future<PurgeResult> purgeSeries(
-    int seriesId, {
-    Set<String> approvedCrossSeedHashes = const {},
-  }) async {
-    final repository = _seriesRepositoryFactory();
-    if (repository == null) {
-      throw StateError('Series repository not available');
-    }
-
-    logger.info('[PurgeService] Purging series $seriesId');
-
-    final downloads = await collectSeriesDownloads(repository, seriesId);
-    final mediaFilesDeleted = await _countSeriesFiles(repository, seriesId);
-    await repository.deleteSeries(
-      seriesId,
-      deleteFiles: true,
-      addExclusion: false,
-    );
-    final queueItemsRemoved = await _removeQueueItems(
-      repository.deleteQueueItem,
-      downloads.queueIds,
-    );
-    logger.info(
-      '[PurgeService] Series $seriesId deleted (files: $mediaFilesDeleted)',
-    );
-
-    final torrentOutcome = await _purgeTorrents(
-      downloads.hashes,
-      approvedCrossSeedHashes: approvedCrossSeedHashes,
-      context: (type: 'series', id: seriesId, seasonNumber: null),
-    );
-
-    return PurgeResult(
-      queueItemsRemoved: queueItemsRemoved,
-      catalogDeleted: 1,
-      mediaFilesDeleted: mediaFilesDeleted,
-      torrentHashesDeleted: torrentOutcome.torrentHashesDeleted,
-      crossSeedDuplicatesDeleted: torrentOutcome.crossSeedDuplicatesDeleted,
-      qbittorrentSkipped: torrentOutcome.qbittorrentSkipped,
-    );
-  }
-
   /// Previews the torrents a movie purge would delete, without mutating.
   ///
   /// [minimumSeedingSeconds] partitions the resolved torrents into the
@@ -617,8 +531,8 @@ class PurgeService {
   /// Commits a purge of the resolved torrents for [movieId], honoring the
   /// seeding-time [action].
   ///
-  /// Reuses the catalog + media-file deletion from [purgeMovie] but lets the
-  /// caller skip below-threshold torrents. Use after [previewMovie].
+  /// Deletes the catalog entry only after qBittorrent has been read. A failure
+  /// to resolve torrents aborts without touching Radarr. Use after [previewMovie].
   Future<PurgeResult> purgeMovieWithAction(
     int movieId, {
     SeedingAction action = SeedingAction.deleteAll,
@@ -632,17 +546,23 @@ class PurgeService {
 
     final downloads = await collectMovieDownloads(repository, movieId);
     final mediaFilesDeleted = await _countMovieFiles(repository, movieId);
+    final resolved = await _resolveTorrentsBeforeCatalog(downloads.hashes);
     await repository.deleteMovie(
       movieId,
       deleteFiles: true,
       addExclusion: false,
     );
 
-    final (:resolved, :queueItemsRemoved) = await _resolveAndRemoveQueue(
+    final queueItemsRemoved = await _removeQueueItems(
       repository.deleteQueueItem,
-      downloads,
-      action,
-      minimumSeedingSeconds,
+      downloads.queueIds,
+      keepInClient: _hashesKeptBySeedingChoice(
+        resolved.source,
+        downloads.queueHashes.values,
+        action,
+        minimumSeedingSeconds,
+      ),
+      queueHashes: downloads.queueHashes,
     );
     final torrentOutcome = await _deleteTorrents(
       resolved.source,
@@ -678,17 +598,23 @@ class PurgeService {
 
     final downloads = await collectSeriesDownloads(repository, seriesId);
     final mediaFilesDeleted = await _countSeriesFiles(repository, seriesId);
+    final resolved = await _resolveTorrentsBeforeCatalog(downloads.hashes);
     await repository.deleteSeries(
       seriesId,
       deleteFiles: true,
       addExclusion: false,
     );
 
-    final (:resolved, :queueItemsRemoved) = await _resolveAndRemoveQueue(
+    final queueItemsRemoved = await _removeQueueItems(
       repository.deleteQueueItem,
-      downloads,
-      action,
-      minimumSeedingSeconds,
+      downloads.queueIds,
+      keepInClient: _hashesKeptBySeedingChoice(
+        resolved.source,
+        downloads.queueHashes.values,
+        action,
+        minimumSeedingSeconds,
+      ),
+      queueHashes: downloads.queueHashes,
     );
     final torrentOutcome = await _deleteTorrents(
       resolved.source,
@@ -745,52 +671,6 @@ class PurgeService {
       belowThreshold: below,
       qbittorrentSkipped: false,
     );
-  }
-
-  /// Resolves the torrents of [downloads], then removes their queue items.
-  ///
-  /// The queue items need the resolved torrents to know which downloads the
-  /// seeding choice [action] keeps. When qBittorrent cannot be read, the queue
-  /// items are still removed, leaving every download in the client when [action]
-  /// asks to keep some, and the error is rethrown.
-  Future<({CrossSeedPartition resolved, int queueItemsRemoved})>
-  _resolveAndRemoveQueue(
-    DeleteQueueItem deleteQueueItem,
-    MediaDownloads downloads,
-    SeedingAction action,
-    int minimumSeedingSeconds,
-  ) async {
-    final CrossSeedPartition resolved;
-    try {
-      resolved = await _resolveTorrents(downloads.hashes);
-    } catch (e, stackTrace) {
-      logger.error(
-        '[PurgeService] Resolving torrents failed; removing queue items only',
-        e,
-        stackTrace,
-      );
-      await _removeQueueItems(
-        deleteQueueItem,
-        downloads.queueIds,
-        keepInClient: action == SeedingAction.deleteAll
-            ? const {}
-            : downloads.queueHashes.values.toSet(),
-        queueHashes: downloads.queueHashes,
-      );
-      rethrow;
-    }
-    final queueItemsRemoved = await _removeQueueItems(
-      deleteQueueItem,
-      downloads.queueIds,
-      keepInClient: _hashesKeptBySeedingChoice(
-        resolved.source,
-        downloads.queueHashes.values,
-        action,
-        minimumSeedingSeconds,
-      ),
-      queueHashes: downloads.queueHashes,
-    );
-    return (resolved: resolved, queueItemsRemoved: queueItemsRemoved);
   }
 
   /// Lowercased hashes among [queueHashes] whose [source] torrent the seeding
@@ -863,15 +743,25 @@ class PurgeService {
     SeriesRepository repository,
     int seriesId, {
     required int seasonNumber,
-  }) async {
+  }) {
+    return repository.deleteSeriesFiles(seriesId, seasonNumber: seasonNumber);
+  }
+
+  /// Reads qBittorrent before a catalog delete. A failure aborts the purge
+  /// without removing the movie or series.
+  Future<CrossSeedPartition> _resolveTorrentsBeforeCatalog(
+    Set<String> sourceHashes,
+  ) async {
     try {
-      return await repository.deleteSeriesFiles(
-        seriesId,
-        seasonNumber: seasonNumber,
+      return await _resolveTorrents(sourceHashes);
+    } catch (error, stackTrace) {
+      logger.error(
+        '[PurgeService] qBittorrent resolution failed; aborting before '
+        'catalog changes',
+        error,
+        stackTrace,
       );
-    } catch (e) {
-      logger.warning('[PurgeService] deleteSeriesFiles failed: $e');
-      return 0;
+      rethrow;
     }
   }
 
@@ -1019,33 +909,6 @@ class PurgeService {
       torrentHashesDeleted: sourceDeleted,
       crossSeedDuplicatesDeleted: crossSeedDeleted,
       qbittorrentSkipped: false,
-    );
-  }
-
-  /// Resolves and deletes torrents in qBittorrent for [sourceHashes].
-  ///
-  /// Convenience wrapper around [_resolveTorrents] + [_deleteTorrents] for the
-  /// non-interactive purge path (no seeding check).
-  Future<_TorrentPurgeOutcome> _purgeTorrents(
-    Set<String> sourceHashes, {
-    Set<String> approvedCrossSeedHashes = const {},
-    PurgeContext? context,
-  }) async {
-    final service = _qbittorrentServiceFactory();
-    if (service == null) {
-      logger.info('[PurgeService] qBittorrent not configured; skipping');
-      return _TorrentPurgeOutcome(
-        torrentHashesDeleted: const [],
-        crossSeedDuplicatesDeleted: const [],
-        qbittorrentSkipped: true,
-      );
-    }
-    final resolved = await _resolveTorrents(sourceHashes);
-    return _deleteTorrents(
-      resolved.source,
-      resolved.crossSeed,
-      approvedCrossSeedHashes: approvedCrossSeedHashes,
-      context: context,
     );
   }
 

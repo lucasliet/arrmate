@@ -257,9 +257,9 @@ void main() {
       });
 
       // Then
-      verify(
+      verifyNever(
         () => movies.deleteMovie(1, deleteFiles: true, addExclusion: false),
-      ).called(1);
+      );
       expect(result!.message, startsWith('Failed to purge:'));
       expect(result!.refreshCatalog, isTrue);
       verify(() => movies.getMovies()).called(2);

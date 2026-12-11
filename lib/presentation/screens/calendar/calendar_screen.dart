@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../domain/models/models.dart';
 import '../../adaptive/content_layout.dart';
@@ -11,6 +10,7 @@ import '../../tour/tour_mockup_provider.dart';
 import '../../tour/widgets/tour_mockup_banner.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/notification_icon_button.dart';
+import 'calendar_dates.dart';
 import 'providers/calendar_provider.dart';
 import 'widgets/calendar_filter_bar.dart';
 import 'widgets/calendar_item.dart';
@@ -213,8 +213,7 @@ class CalendarScreen extends ConsumerWidget {
   Map<DateTime, List<CalendarEvent>> _groupByDate(List<CalendarEvent> events) {
     final groups = <DateTime, List<CalendarEvent>>{};
     for (var event in events) {
-      final localDate = event.releaseDate.toLocal();
-      final date = DateTime(localDate.year, localDate.month, localDate.day);
+      final date = event.calendarDay;
       if (groups[date] == null) groups[date] = [];
       groups[date]!.add(event);
     }
@@ -232,7 +231,10 @@ class CalendarScreen extends ConsumerWidget {
     } else if (date == today.add(const Duration(days: 1))) {
       label = context.l10n.calendarTomorrow;
     } else {
-      label = DateFormat('EEEE, MMMM d').format(date);
+      label = formatCalendarDayLabel(
+        date,
+        Localizations.localeOf(context).toString(),
+      );
     }
 
     return Padding(

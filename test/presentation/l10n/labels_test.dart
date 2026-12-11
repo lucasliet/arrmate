@@ -190,7 +190,7 @@ void main() {
         );
         expect(
           describeError(dio(DioExceptionType.badResponse, status: 409), en),
-          en.errorUnknown,
+          en.errorConflict,
         );
         expect(
           describeError(dio(DioExceptionType.badResponse), en),

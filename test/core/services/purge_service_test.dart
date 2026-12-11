@@ -252,7 +252,7 @@ void main() {
         ).thenAnswer((_) async {});
 
         final service = _service(movieRepo: movieRepo, qb: qb);
-        final result = await service.purgeMovie(7);
+        final result = await service.purgeMovieWithAction(7);
 
         expect(result.catalogDeleted, 1);
         expect(result.queueItemsRemoved, 1);
@@ -426,7 +426,7 @@ void main() {
         final result = await _service(
           movieRepo: movieRepo,
           qb: null,
-        ).purgeMovie(7);
+        ).purgeMovieWithAction(7);
 
         expect(result.qbittorrentSkipped, true);
         expect(result.torrentHashesDeleted, isEmpty);
@@ -489,7 +489,7 @@ void main() {
         final result = await _service(
           movieRepo: movieRepo,
           qb: qb,
-        ).purgeMovie(7);
+        ).purgeMovieWithAction(7);
 
         expect(result.queueItemsRemoved, 0);
         expect(result.catalogDeleted, 1);
@@ -584,7 +584,7 @@ void main() {
         movieRepo: MockMovieRepository(),
         seriesRepo: seriesRepo,
         qb: qb,
-      ).purgeSeries(42);
+      ).purgeSeriesWithAction(42);
 
       expect(result.catalogDeleted, 1);
       expect(result.mediaFilesDeleted, 10);
@@ -665,7 +665,10 @@ void main() {
         () => qb.deleteTorrents(any(), deleteFiles: any(named: 'deleteFiles')),
       ).thenAnswer((_) async {});
 
-      final result = await _service(movieRepo: movieRepo, qb: qb).purgeMovie(7);
+      final result = await _service(
+        movieRepo: movieRepo,
+        qb: qb,
+      ).purgeMovieWithAction(7);
 
       expect(result.torrentHashesDeleted, ['shaaredhash']);
       expect(result.crossSeedDuplicatesDeleted, isEmpty);
@@ -744,7 +747,7 @@ void main() {
         final result = await _service(
           movieRepo: movieRepo,
           qb: qb,
-        ).purgeMovie(7);
+        ).purgeMovieWithAction(7);
 
         // The item on page 2 was collected, its torrent deleted and queue
         // removal called exactly for id 88.
@@ -918,7 +921,7 @@ void main() {
         final result = await _service(
           movieRepo: movieRepo,
           qb: qb,
-        ).purgeMovie(7);
+        ).purgeMovieWithAction(7);
 
         expect(result.mediaFilesDeleted, 3);
         expect(result.catalogDeleted, 1);
@@ -1479,8 +1482,8 @@ void main() {
         verifyRemovedFromClient(seriesRepo.deleteQueueItem, 60, false);
       });
 
-      test('queue items are removed even when qBittorrent cannot be read, '
-          'leaving the downloads in the client under Keep seeding', () async {
+      test('the catalog and queue are left untouched when qBittorrent cannot '
+          'be read', () async {
         when(() => qb.getTorrents()).thenThrow(StateError('qBittorrent down'));
 
         await expectLater(
@@ -1492,19 +1495,21 @@ void main() {
           throwsA(isA<StateError>()),
         );
 
-        verifyRemovedFromClient(movieRepo.deleteQueueItem, 50, false);
-      });
-
-      test('queue items are removed with their downloads under Delete all '
-          'when qBittorrent cannot be read', () async {
-        when(() => qb.getTorrents()).thenThrow(StateError('qBittorrent down'));
-
-        await expectLater(
-          _service(movieRepo: movieRepo, qb: qb).purgeMovieWithAction(7),
-          throwsA(isA<StateError>()),
+        verifyNever(
+          () => movieRepo.deleteMovie(
+            any(),
+            deleteFiles: any(named: 'deleteFiles'),
+            addExclusion: any(named: 'addExclusion'),
+          ),
         );
-
-        verifyRemovedFromClient(movieRepo.deleteQueueItem, 50, true);
+        verifyNever(
+          () => movieRepo.deleteQueueItem(
+            any(),
+            removeFromClient: any(named: 'removeFromClient'),
+            blocklist: any(named: 'blocklist'),
+            skipRedownload: any(named: 'skipRedownload'),
+          ),
+        );
       });
 
       test('the batch of series keeps the torrents behind their queue '
@@ -1695,7 +1700,7 @@ void main() {
         final result = await _service(
           movieRepo: movieRepo,
           qb: qb,
-        ).purgeMovie(7);
+        ).purgeMovieWithAction(7);
 
         expect(result.torrentHashesDeleted, ['hashaaa111']);
       },
@@ -1744,6 +1749,9 @@ void main() {
               addExclusion: any(named: 'addExclusion'),
             ),
           ).thenThrow(StateError('Radarr catalog deletion failed'));
+          when(() => qb.getTorrents()).thenAnswer(
+            (_) async => [_torrent(hash: 'MOVIEHASH01', name: 'Movie.mkv')],
+          );
 
           final result = await _service(
             movieRepo: movieRepo,
@@ -1764,7 +1772,7 @@ void main() {
             ),
           );
           verifyNever(() => movieRepo.deleteMovieFile(any()));
-          verifyNever(() => qb.getTorrents());
+          verify(() => qb.getTorrents()).called(1);
           verifyNever(
             () => qb.deleteTorrents(
               any(),
@@ -1817,6 +1825,9 @@ void main() {
               addExclusion: any(named: 'addExclusion'),
             ),
           ).thenThrow(StateError('Sonarr catalog deletion failed'));
+          when(() => qb.getTorrents()).thenAnswer(
+            (_) async => [_torrent(hash: 'SERIESHASH01', name: 'Series.mkv')],
+          );
 
           final result = await _service(
             movieRepo: MockMovieRepository(),
@@ -1837,7 +1848,7 @@ void main() {
             ),
           );
           verifyNever(() => seriesRepo.deleteSeriesFile(any()));
-          verifyNever(() => qb.getTorrents());
+          verify(() => qb.getTorrents()).called(1);
           verifyNever(
             () => qb.deleteTorrents(
               any(),
@@ -1971,9 +1982,8 @@ void main() {
         ).called(1);
       });
 
-      test('purgeMovies reports a failure that came after the catalog '
-          'deletion', () async {
-        // Given qBittorrent cannot be read for the second movie
+      test('purgeMovies aborts a movie before catalog deletion when '
+          'qBittorrent cannot be read', () async {
         var reads = 0;
         when(() => qb.getTorrents()).thenAnswer((_) async {
           reads++;
@@ -1984,17 +1994,15 @@ void main() {
           ];
         });
 
-        // When
         final result = await _service(
           movieRepo: movieRepo,
           qb: qb,
         ).purgeMovies([1, 2, 3]);
 
-        // Then the second movie is gone from the catalog and still reported
-        verify(
+        verifyNever(
           () =>
               movieRepo.deleteMovie(2, deleteFiles: true, addExclusion: false),
-        ).called(1);
+        );
         expect(result.failures.map((f) => f.id), [2]);
         expect(result.catalogDeleted, 2);
         expect(result.torrentHashesDeleted, ['moviehash1', 'moviehash3']);

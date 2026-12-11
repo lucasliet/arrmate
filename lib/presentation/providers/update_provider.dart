@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ota_update/ota_update.dart';
+import '../../core/utils/sensitive_data_redactor.dart';
 import '../../core/services/update_service.dart';
 import '../../core/services/logger_service.dart';
 import '../../core/services/desktop_update_service.dart';
@@ -239,7 +240,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
               logger.error('OTA Update Stream Error', e, stack);
               state = state.copyWith(
                 status: UpdateStatus.error,
-                errorMessage: e.toString(),
+                errorMessage: SensitiveDataRedactor.redact('$e'),
                 errorKind: UpdateErrorKind.installFailed,
                 errorDetail: e,
               );
@@ -251,7 +252,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
       if (_disposed) return;
       state = state.copyWith(
         status: UpdateStatus.error,
-        errorMessage: e.toString(),
+        errorMessage: SensitiveDataRedactor.redact('$e'),
         errorKind: UpdateErrorKind.installFailed,
         errorDetail: e,
       );

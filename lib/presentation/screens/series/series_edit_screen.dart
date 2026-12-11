@@ -78,9 +78,10 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
           ),
         );
 
+        if (!mounted) return;
         if (confirm == null) {
           setState(() => _isSaving = false);
-          return; // Cancelled
+          return;
         }
 
         await _performUpdate(moveFiles: confirm);
@@ -248,15 +249,19 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
                 title: Text(context.l10n.commonQualityProfile),
                 subtitle: Text(
                   profiles
-                      .firstWhere(
-                        (p) => p.id == _qualityProfileId,
-                        orElse: () => profiles.first,
-                      )
-                      .name,
+                          .where((profile) => profile.id == _qualityProfileId)
+                          .firstOrNull
+                          ?.name ??
+                      context.l10n.seriesSelect,
                 ),
                 trailing: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
-                    value: _qualityProfileId,
+                    value:
+                        profiles.any(
+                          (profile) => profile.id == _qualityProfileId,
+                        )
+                        ? _qualityProfileId
+                        : null,
                     onChanged: (int? newValue) {
                       if (newValue != null) {
                         setState(() => _qualityProfileId = newValue);

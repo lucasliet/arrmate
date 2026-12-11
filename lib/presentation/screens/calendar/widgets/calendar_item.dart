@@ -81,13 +81,15 @@ class CalendarItem extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          DateFormat(
-                            'HH:mm',
-                          ).format(event.releaseDate.toLocal()),
-                          style: theme.textTheme.labelMedium,
-                        ),
+                        if (event.showsClockTime) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            DateFormat(
+                              'HH:mm',
+                            ).format(event.releaseDate.toLocal()),
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 4),

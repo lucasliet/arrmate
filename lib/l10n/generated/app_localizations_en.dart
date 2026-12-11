@@ -776,6 +776,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverySearchPrompt => 'Search by title, provider ID, or URL';
 
   @override
+  String get errorConflict =>
+      'The request conflicts with the current state of the item.';
+
+  @override
   String get errorConnectionFailed =>
       'Connection failed. Please check your network.';
 
@@ -790,6 +794,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNotFound => 'Resource not found.';
+
+  @override
+  String get errorQbittorrentCredentials => 'qBittorrent refused the sign-in.';
 
   @override
   String get errorQbittorrentBrowserCrossOrigin =>
@@ -810,6 +817,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnauthorized => 'Unauthorized. Please check your API key.';
+
+  @override
+  String get errorUnexpectedResponse =>
+      'The server returned a response this app could not read.';
 
   @override
   String get errorUnknown => 'An unknown error occurred.';
@@ -1495,6 +1506,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelTorrentChecking => 'Checking';
+
+  @override
+  String get labelTorrentDownloadingMetadata => 'Downloading metadata';
+
+  @override
+  String get labelTorrentForcedMetadata => 'Forced metadata';
 
   @override
   String get labelTorrentLinkExternal => 'Not in library';
@@ -3386,6 +3403,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSelectMode => 'Select Mode';
+
+  @override
+  String get settingsCredentialsUnreadable =>
+      'Saved credentials could not be read on this device. Enter them again.';
 
   @override
   String get settingsSessionExpiredSignIn => 'Session expired · tap to sign in';

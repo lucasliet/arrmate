@@ -70,8 +70,11 @@ class QBittorrentNotifier extends AutoDisposeAsyncNotifier<List<Torrent>> {
       // A poll that fails keeps the data it has, to avoid flickering the UI.
       // An error already on screen stays: the old data it carries must not
       // replace it, or the failure would vanish by itself.
-      if (keepOnError && state.hasValue && !state.hasError) {
-        return state.value!;
+      if (keepOnError &&
+          state.hasValue &&
+          !state.hasError &&
+          e is! UnauthorizedError) {
+        return state.value as List<Torrent>;
       }
       rethrow;
     }
@@ -89,8 +92,15 @@ class QBittorrentNotifier extends AutoDisposeAsyncNotifier<List<Torrent>> {
             .then((data) {
               if (!_isDisposed) state = AsyncValue.data(data);
             })
-            .catchError((e, stack) {
-              if (!_isDisposed) state = AsyncValue.error(e, stack);
+            .catchError((Object e, StackTrace stack) {
+              if (_isDisposed) return;
+              if (state.hasValue &&
+                  !state.hasError &&
+                  e is! UnauthorizedError) {
+                state = AsyncValue.data(state.value as List<Torrent>);
+                return;
+              }
+              state = AsyncValue.error(e, stack);
             });
       }
     });
@@ -145,6 +155,8 @@ class QBittorrentNotifier extends AutoDisposeAsyncNotifier<List<Torrent>> {
     final hasActiveDownloads = torrents.any(
       (t) =>
           t.status == TorrentStatus.downloading ||
+          t.status == TorrentStatus.metaDL ||
+          t.status == TorrentStatus.forcedMetaDL ||
           t.status == TorrentStatus.checkingDL ||
           t.status == TorrentStatus.checkingResumeData,
     );
@@ -232,9 +244,13 @@ class QBittorrentNotifier extends AutoDisposeAsyncNotifier<List<Torrent>> {
     if (service == null) return [];
     try {
       return await service.getCategories();
-    } catch (e) {
-      logger.error('[QBittorrentNotifier] Failed to fetch categories', e);
-      return [];
+    } catch (e, stackTrace) {
+      logger.error(
+        '[QBittorrentNotifier] Failed to fetch categories',
+        e,
+        stackTrace,
+      );
+      throw StateError('Could not load categories');
     }
   }
 

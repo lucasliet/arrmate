@@ -16,6 +16,8 @@ extension TorrentStatusL10n on TorrentStatus {
     TorrentStatus.checkingDL ||
     TorrentStatus.checkingUP ||
     TorrentStatus.checkingResumeData => l10n.labelTorrentChecking,
+    TorrentStatus.metaDL => l10n.labelTorrentDownloadingMetadata,
+    TorrentStatus.forcedMetaDL => l10n.labelTorrentForcedMetadata,
     TorrentStatus.missingFiles => l10n.labelTorrentMissingFiles,
     TorrentStatus.error => l10n.labelError,
     TorrentStatus.unknown => l10n.commonUnknown,

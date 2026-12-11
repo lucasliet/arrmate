@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
+import '../utils/sensitive_data_redactor.dart';
 import 'log_persistence.dart';
 
 /// Represents a single log entry in the application.
@@ -22,11 +23,40 @@ class AppLogEntry {
   });
 
   /// Formats the log entry into a string suitable for file storage.
+  ///
+  /// Secrets in the message, the error and the stack trace are redacted, so
+  /// the persisted file and anything copied from it stay safe to share.
   String toLogString() {
-    final errStr = error != null ? '\nError: $error' : '';
-    final stackStr = stackTrace != null ? '\nStackTrace: $stackTrace' : '';
-    return '[${time.toIso8601String()}] ${level.name}: $message$errStr$stackStr';
+    final messageText = SensitiveDataRedactor.redact(message);
+    final errStr = error != null
+        ? '\nError: ${SensitiveDataRedactor.redact('$error')}'
+        : '';
+    final stackStr = stackTrace != null
+        ? '\nStackTrace: ${SensitiveDataRedactor.redact('$stackTrace')}'
+        : '';
+    return '[${time.toIso8601String()}] ${level.name}: $messageText$errStr$stackStr';
   }
+}
+
+/// Renders a log entry the way the clipboard should carry it.
+///
+/// The message and the exception are redacted with [SensitiveDataRedactor]
+/// before they leave the device.
+String formatLogForClipboard({
+  required DateTime time,
+  required String level,
+  required String logger,
+  required String message,
+  String? exception,
+}) {
+  final entry = StringBuffer(
+    '[${time.toLocal()}] $level ($logger): '
+    '${SensitiveDataRedactor.redact(message)}',
+  );
+  if (exception != null && exception.isNotEmpty) {
+    entry.write('\n${SensitiveDataRedactor.redact(exception)}');
+  }
+  return entry.toString();
 }
 
 /// A service to handle application logging with support for console output,

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import 'file_dialog_session.dart';
 import 'logger_service.dart';
 
 /// Raised when the system has no service able to show a file dialog.
@@ -35,17 +38,45 @@ bool isFileDialogUnavailable(Object error, {bool? isLinuxDesktop}) {
   return onLinux && text.startsWith('SocketException');
 }
 
+/// How long a file dialog may stay open before it is treated as unavailable.
+const fileDialogTimeout = Duration(seconds: 8);
+
 /// Runs [open], which shows a platform file dialog, and turns a missing
 /// dialog service into a [FileDialogUnavailableError].
 ///
+/// On Linux every call checks for a session bus first and times out, so a
+/// missing portal cannot hang the second picker after the first one failed.
 /// [open] must do nothing but open the dialog. Every other error is rethrown
 /// untouched.
 Future<T> guardFileDialog<T>(
   Future<T> Function() open, {
   bool? isLinuxDesktop,
+  bool? hasSessionBus,
+  Duration timeout = fileDialogTimeout,
 }) async {
+  final onLinux =
+      isLinuxDesktop ??
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux);
+  // A missing session bus is reported when the caller already knows, or when
+  // the dialog itself fails or times out. Skipping the dialog up front would
+  // also skip pickers that tests replace with a platform-channel mock.
+  final busAvailable = hasSessionBus ?? true;
+  if (onLinux && !busAvailable) {
+    logger.warning(
+      '[FileDialog] No D-Bus session bus; the file dialog was not opened',
+    );
+    throw const FileDialogUnavailableError();
+  }
   try {
-    return await open();
+    return await open().timeout(timeout);
+  } on TimeoutException {
+    final missingBus = onLinux && !platformHasSessionBus();
+    logger.warning(
+      missingBus
+          ? '[FileDialog] Timed out with no D-Bus session bus'
+          : '[FileDialog] File dialog timed out',
+    );
+    throw const FileDialogUnavailableError();
   } catch (error) {
     if (!isFileDialogUnavailable(error, isLinuxDesktop: isLinuxDesktop)) {
       rethrow;
