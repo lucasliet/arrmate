@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -7,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/network/instance_connection_resolver.dart';
+import '../../core/security/credential_vault.dart';
 import '../../core/services/jellyfin_session_service.dart';
 import '../../core/services/logger_service.dart';
 import '../../core/services/remote_notification_setup_service.dart';
@@ -19,6 +19,11 @@ import '../l10n/core_labels.dart';
 /// Provider for resolving the reachable URL of configured instances.
 final instanceConnectionResolverProvider = Provider<InstanceConnectionResolver>(
   (ref) => InstanceConnectionResolver(),
+);
+
+/// Encrypts instance secrets before they are written to preferences.
+final credentialVaultProvider = Provider<CredentialVault>(
+  (ref) => CredentialVault.platform(),
 );
 
 /// Provider that manages the list of configured [Instance]s.
@@ -121,61 +126,90 @@ class InstancesNotifier extends Notifier<InstancesState> {
   };
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   int _resolutionGeneration = 0;
+  int _loadGeneration = 0;
+  Future<void>? _loadFuture;
 
   @override
   InstancesState build() {
     logger.debug('[InstancesNotifier] Initializing instances provider');
     ref.onDispose(() {
       _resolutionGeneration++;
+      _loadGeneration++;
       _connectivitySubscription?.cancel();
     });
-    _loadInstances();
+    _loadFuture = _loadInstances();
     return const InstancesState();
   }
 
-  /// Loads persisted instances from SharedPreferences.
-  Future<void> _loadInstances() async {
-    final prefs = await SharedPreferences.getInstance();
-    final instancesJson = prefs.getString(_instancesKey);
+  /// Waits until the initial preference read has finished.
+  Future<void> _ensureLoaded() => _loadFuture ?? Future<void>.value();
 
-    if (instancesJson != null) {
-      try {
-        final List<dynamic> decoded = json.decode(instancesJson);
-        final instances = decoded
-            .map((e) => Instance.fromJson(e as Map<String, dynamic>))
-            .toList();
-        final selectedInstanceIds = <InstanceType, String>{};
-        for (final entry in _selectedInstanceKeys.entries) {
-          final selectedId = prefs.getString(entry.value);
-          if (selectedId != null) {
-            selectedInstanceIds[entry.key] = selectedId;
-          }
-        }
-        logger.info('[InstancesNotifier] Loaded ${instances.length} instances');
-        state = state.copyWith(
-          instances: instances,
-          selectedInstanceIds: selectedInstanceIds,
-          isLoading: false,
+  /// Loads persisted instances from SharedPreferences.
+  ///
+  /// Each entry is decoded on its own, so one malformed instance does not
+  /// drop the rest. Plaintext secrets are encrypted only after the replacement
+  /// reads back successfully.
+  Future<void> _loadInstances() async {
+    final generation = ++_loadGeneration;
+    final prefs = await SharedPreferences.getInstance();
+    if (generation != _loadGeneration) return;
+    final vault = ref.read(credentialVaultProvider);
+    final loaded = await vault.load(prefs.getString(_instancesKey));
+    if (generation != _loadGeneration) return;
+    if (loaded.needsCommit) {
+      final committed = await vault.commit(
+        original: loaded.originalPayload!,
+        encrypted: loaded.migratedPayload!,
+        write: (key, value) => prefs.setString(key, value),
+        read: prefs.getString,
+        remove: (key) async {
+          await prefs.remove(key);
+        },
+        instancesKey: _instancesKey,
+      );
+      if (!committed) {
+        logger.warning(
+          '[InstancesNotifier] Kept plaintext instance secrets; '
+          'encrypted replacement was not verified',
         );
-        _syncConnectionMonitoring();
-        _refreshResolvedUrls();
-        unawaited(_migrateJellyfinCredentials());
-      } catch (e, st) {
-        logger.error('[InstancesNotifier] Error decoding instances', e, st);
-        state = state.copyWith(isLoading: false);
       }
-    } else {
-      state = state.copyWith(isLoading: false);
-      _syncConnectionMonitoring();
+    } else if (prefs.containsKey(instancesMigrationKey)) {
+      await prefs.remove(instancesMigrationKey);
     }
+    if (generation != _loadGeneration) return;
+
+    final selectedInstanceIds = <InstanceType, String>{};
+    for (final entry in _selectedInstanceKeys.entries) {
+      final selectedId = prefs.getString(entry.value);
+      if (selectedId != null) {
+        selectedInstanceIds[entry.key] = selectedId;
+      }
+    }
+    logger.info(
+      '[InstancesNotifier] Loaded ${loaded.instances.length} instances',
+    );
+    state = state.copyWith(
+      instances: loaded.instances,
+      selectedInstanceIds: selectedInstanceIds,
+      isLoading: false,
+    );
+    _syncConnectionMonitoring();
+    _refreshResolvedUrls();
+    unawaited(_migrateJellyfinCredentials());
   }
 
   /// Persists the current list of instances to SharedPreferences.
   Future<void> _saveInstances() async {
+    if (state.isLoading) {
+      logger.warning(
+        '[InstancesNotifier] Refusing to persist instances while they are still loading',
+      );
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
-    final instancesJson = json.encode(
-      state.instances.map((e) => e.toJson()).toList(),
-    );
+    final instancesJson = await ref
+        .read(credentialVaultProvider)
+        .encode(state.instances);
     await prefs.setString(_instancesKey, instancesJson);
   }
 
@@ -187,6 +221,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
   /// *arr notifications API, and pointing it at another instance type would
   /// send its credentials to a foreign host and always fail.
   Future<void> addInstance(Instance instance) async {
+    await _ensureLoaded();
     logger.info(
       '[InstancesNotifier] Adding instance: ${instance.name ?? instance.id}',
     );
@@ -231,6 +266,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
 
   /// Updates an existing instance in the list.
   Future<void> updateInstance(Instance instance) async {
+    await _ensureLoaded();
     final instances = state.instances.map((i) {
       return i.id == instance.id ? instance : i;
     }).toList();
@@ -241,6 +277,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
 
   /// Removes an instance by its ID.
   Future<void> removeInstance(String id) async {
+    await _ensureLoaded();
     logger.info('[InstancesNotifier] Removing instance: $id');
     final instances = state.instances.where((i) => i.id != id).toList();
     final selectedInstanceIds = Map<InstanceType, String>.from(
@@ -257,6 +294,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
 
   /// Selects the active configured instance for [type].
   Future<void> selectInstance(InstanceType type, String id) async {
+    await _ensureLoaded();
     final isConfigured = state.instances.any(
       (instance) => instance.id == id && instance.type == type,
     );

@@ -227,6 +227,14 @@ class Instance extends Equatable {
   final String? name;
   final String? version;
 
+  /// Whether stored secrets could not be decrypted on this device.
+  ///
+  /// Set when a backup is restored without the OS vault key. The instance
+  /// stays in the list and [apiKey] is blank until the user enters it again.
+  /// The flag is not persisted: the ciphertext stays in storage until a new
+  /// secret replaces it.
+  final bool credentialsUnreadable;
+
   Instance({
     String? id,
     this.type = InstanceType.radarr,
@@ -245,6 +253,7 @@ class Instance extends Equatable {
     this.tags = const [],
     this.name,
     this.version,
+    this.credentialsUnreadable = false,
   }) : id = id ?? const Uuid().v4();
 
   factory Instance.fromJson(Map<String, dynamic> json) {
@@ -384,6 +393,7 @@ class Instance extends Equatable {
     List<Tag>? tags,
     String? name,
     String? version,
+    bool? credentialsUnreadable,
   }) {
     return Instance(
       id: id ?? this.id,
@@ -403,6 +413,8 @@ class Instance extends Equatable {
       tags: tags ?? this.tags,
       name: name ?? this.name,
       version: version ?? this.version,
+      credentialsUnreadable:
+          credentialsUnreadable ?? this.credentialsUnreadable,
     );
   }
 
@@ -425,6 +437,7 @@ class Instance extends Equatable {
     tags,
     name,
     version,
+    credentialsUnreadable,
   ];
 
   static Instance get radarrVoid => Instance(

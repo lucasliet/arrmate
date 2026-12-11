@@ -293,7 +293,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         final records = (logs as LogPage).records;
         text = records
             .map(
-              (e) => _formatLogForClipboard(
+              (e) => formatLogForClipboard(
                 time: e.time,
                 level: e.level,
                 logger: e.logger,
@@ -306,7 +306,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         final records = logs as List<AppLogEntry>;
         text = records
             .map(
-              (e) => _formatLogForClipboard(
+              (e) => formatLogForClipboard(
                 time: e.time,
                 level: e.level.name,
                 logger: 'Internal',
@@ -367,7 +367,7 @@ class _LogTile extends StatelessWidget {
         onPressed: () async {
           await Clipboard.setData(
             ClipboardData(
-              text: _formatLogForClipboard(
+              text: formatLogForClipboard(
                 time: time,
                 level: level,
                 logger: logger,
@@ -485,22 +485,4 @@ String _levelLabel(AppLocalizations l10n, String value) {
     'Debug' => l10n.logsLevelDebug,
     _ => value,
   };
-}
-
-/// Renders a log entry the way the clipboard should carry it.
-///
-/// The exception is the half of an entry worth pasting into a bug report, so
-/// it travels with the message instead of being left behind on the screen.
-String _formatLogForClipboard({
-  required DateTime time,
-  required String level,
-  required String logger,
-  required String message,
-  String? exception,
-}) {
-  final entry = StringBuffer('[${time.toLocal()}] $level ($logger): $message');
-  if (exception != null && exception.isNotEmpty) {
-    entry.write('\n$exception');
-  }
-  return entry.toString();
 }

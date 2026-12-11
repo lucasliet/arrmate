@@ -1,0 +1,245 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:arrmate/core/security/credential_vault.dart';
+import 'package:arrmate/core/security/credential_vault_store_io.dart';
+import 'package:arrmate/core/security/file_vault_key_store.dart';
+import 'package:arrmate/core/security/vault_key_store.dart';
+import 'package:arrmate/domain/models/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const secret = 'server-key-value';
+
+  Instance sample() {
+    return Instance(
+      id: 'radarr-home',
+      type: InstanceType.radarr,
+      label: 'Home',
+      url: 'http://radarr.local',
+      apiKey: secret,
+      headers: [InstanceHeader(name: 'X-Token', value: 'header-secret')],
+      ownedApiKey: 'owned-key',
+      userSession: const InstanceUserSession(
+        accessToken: 'session-token',
+        deviceId: 'device-1',
+      ),
+    );
+  }
+
+  test('migrates plaintext secrets once and keeps them readable', () async {
+    final vault = CredentialVault(MemoryVaultKeyStore());
+    final original = jsonEncode([sample().toJson()]);
+    final values = <String, String>{'instances': original};
+
+    final first = await vault.load(values['instances']);
+    expect(first.needsCommit, isTrue);
+    expect(first.instances.single.apiKey, secret);
+    final committed = await vault.commit(
+      original: first.originalPayload!,
+      encrypted: first.migratedPayload!,
+      write: (key, value) async {
+        values[key] = value;
+        return true;
+      },
+      read: (key) => values[key],
+      remove: (key) async {
+        values.remove(key);
+      },
+    );
+
+    expect(committed, isTrue);
+    expect(values['instances'], contains(credentialCipherPrefix));
+    expect(values['instances'], isNot(contains(secret)));
+    expect(values['instances'], isNot(contains('header-secret')));
+    expect(values['instances'], isNot(contains('session-token')));
+    expect(values.containsKey(instancesMigrationKey), isFalse);
+
+    final stored = values['instances']!;
+    final second = await vault.load(stored);
+    expect(second.needsCommit, isFalse);
+    expect(second.instances.single.apiKey, secret);
+    expect(second.instances.single.credentialsUnreadable, isFalse);
+    expect(await vault.encode(second.instances), isNot(stored));
+    final reread = await vault.load(stored);
+    expect(reread.needsCommit, isFalse);
+    expect(values['instances'], stored);
+  });
+
+  test('keeps an instance when ciphertext cannot be decrypted', () async {
+    final originalStore = MemoryVaultKeyStore();
+    final sealed = await CredentialVault(originalStore).encode([sample()]);
+    final restored = CredentialVault(MemoryVaultKeyStore());
+
+    final loaded = await restored.load(sealed);
+
+    final instance = loaded.instances.single;
+    expect(loaded.needsCommit, isFalse);
+    expect(instance.label, 'Home');
+    expect(instance.url, 'http://radarr.local');
+    expect(instance.credentialsUnreadable, isTrue);
+    expect(instance.apiKey, isEmpty);
+    expect(instance.userSession?.accessToken, isEmpty);
+    final rewritten = await restored.encode(loaded.instances);
+    expect(rewritten, contains(credentialCipherPrefix));
+    expect(rewritten, isNot(contains(secret)));
+    final readable = await CredentialVault(originalStore).load(rewritten);
+    expect(readable.instances.single.apiKey, secret);
+    expect(readable.instances.single.credentialsUnreadable, isFalse);
+  });
+
+  test(
+    'restores the previous plaintext when the encrypted write fails',
+    () async {
+      final vault = CredentialVault(MemoryVaultKeyStore());
+      final original = jsonEncode([sample().toJson()]);
+      final values = <String, String>{'instances': original};
+      final loaded = await vault.load(original);
+
+      final committed = await vault.commit(
+        original: loaded.originalPayload!,
+        encrypted: loaded.migratedPayload!,
+        write: (key, value) async {
+          if (key == 'instances') return false;
+          values[key] = value;
+          return true;
+        },
+        read: (key) => values[key],
+        remove: (key) async {
+          values.remove(key);
+        },
+      );
+
+      expect(committed, isFalse);
+      expect(values['instances'], original);
+      expect(values.containsKey(instancesMigrationKey), isFalse);
+    },
+  );
+
+  test('uses a private file when secure storage is unavailable', () async {
+    final secure = _HangingKeyStore();
+    final directory = await Directory.systemTemp.createTemp('vault-key');
+    addTearDown(() => directory.delete(recursive: true));
+    final vault = CredentialVault(
+      createPlatformVaultKeyStore(
+        useSecureStorage: false,
+        secure: secure,
+        file: FileVaultKeyStore(directory: () async => directory),
+      ),
+    );
+
+    final encoded = await vault.encode([sample()]);
+
+    expect(secure.calls, 0);
+    expect(encoded, contains(credentialCipherPrefix));
+    expect(
+      directory.listSync().map((entity) => entity.uri.pathSegments.last),
+      contains(FileVaultKeyStore.fileName),
+    );
+    final loaded = await vault.load(encoded);
+    expect(loaded.instances.single.apiKey, secret);
+  });
+
+  test('falls back when secure storage does not answer', () async {
+    final file = MemoryVaultKeyStore();
+    final vault = CredentialVault(
+      createPlatformVaultKeyStore(
+        useSecureStorage: true,
+        secure: _HangingKeyStore(),
+        file: file,
+        secureTimeout: const Duration(milliseconds: 20),
+      ),
+    );
+
+    final encoded = await vault.encode([sample()]);
+
+    expect(encoded, isNot(contains(secret)));
+    expect(await file.read(), isNotNull);
+    expect((await vault.load(encoded)).instances.single.apiKey, secret);
+  });
+
+  test('does not leave a key file when chmod fails', () async {
+    final directory = await Directory.systemTemp.createTemp('vault-chmod');
+    addTearDown(() => directory.delete(recursive: true));
+    final store = FileVaultKeyStore(
+      directory: () async => directory,
+      chmod: (_) async => 1,
+    );
+
+    await expectLater(
+      store.write(Uint8List(32)),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(directory.listSync(), isEmpty);
+  });
+
+  test('exports ciphertext as plaintext and skips a malformed entry', () async {
+    final vault = CredentialVault(MemoryVaultKeyStore());
+    final encoded = await vault.encode([sample()]);
+    final exported = await vault.exportPlaintext(encoded);
+    expect(exported, contains(secret));
+    expect(exported, isNot(contains(credentialCipherPrefix)));
+
+    final mixed = jsonEncode([
+      {'not': 'an instance'},
+      jsonDecode(encoded) as List,
+    ]);
+    final loaded = await vault.load(
+      jsonEncode([
+        {'id': 'broken'},
+        ...(jsonDecode(encoded) as List),
+      ]),
+    );
+    expect(loaded.instances, hasLength(1));
+    expect(loaded.instances.single.apiKey, secret);
+    expect(mixed, isNotEmpty);
+  });
+
+  test(
+    'leaves plaintext untouched when the platform has no keystore',
+    () async {
+      final vault = CredentialVault(const _WebKeyStore());
+      final raw = jsonEncode([sample().toJson()]);
+
+      final loaded = await vault.load(raw);
+
+      expect(loaded.needsCommit, isFalse);
+      expect(loaded.instances.single.apiKey, secret);
+      expect(await vault.encode(loaded.instances), contains(secret));
+    },
+  );
+}
+
+class _HangingKeyStore implements VaultKeyStore {
+  int calls = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() {
+    calls++;
+    return Completer<Uint8List?>().future;
+  }
+
+  @override
+  Future<void> write(Uint8List key) {
+    calls++;
+    return Completer<void>().future;
+  }
+}
+
+class _WebKeyStore implements VaultKeyStore {
+  const _WebKeyStore();
+
+  @override
+  bool get supportsKeys => false;
+
+  @override
+  Future<Uint8List?> read() async => null;
+
+  @override
+  Future<void> write(Uint8List key) async {}
+}

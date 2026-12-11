@@ -44,17 +44,35 @@ class SensitiveDataRedactor {
     caseSensitive: false,
   );
 
+  /// OAuth and session secrets written as JSON or form fields.
+  static final _namedSecret = RegExp(
+    r'''["']?(?:refresh_token|access_token|id_token|client_secret)["']?'''
+    r'''\s*[:=]\s*["']?([^"',\s}&]+)''',
+    caseSensitive: false,
+  );
+
   /// Credential assignments, authentication headers, and bearer/basic values.
   static final _token = RegExp(
     r'\b(?:bearer|basic)\s+\S+|'
     r'\b(?:authorization|x-api-key|api[-_]?key|apikey|token|password|'
     r'passkey|secret|cookie|set-cookie|sid|auth)'
-    r'\s*[:=]\s*(?:(?:bearer|basic)\s+)?[^&,\s}\]]+',
+    r'\s*[:=]\s*(?:(?:bearer|basic)\s+)?'
+    r'(?!\*\*\*MASKED\*\*\*)(?!\[token\])[^&,\s}\]]+',
     caseSensitive: false,
   );
 
+  /// Whether [input] looks like an HTML document rather than an error message.
+  static bool looksLikeHtml(String input) {
+    final trimmed = input.trimLeft().toLowerCase();
+    return trimmed.startsWith('<!doctype html') ||
+        trimmed.startsWith('<html') ||
+        trimmed.contains('<head') ||
+        trimmed.contains('<body');
+  }
+
   /// Returns [input] with every detected sensitive value replaced by a mask.
   static String redact(String input) {
+    if (looksLikeHtml(input)) return '[html]';
     var result = input;
     result = result.replaceAllMapped(
       _url,
@@ -62,12 +80,17 @@ class SensitiveDataRedactor {
     );
     result = result.replaceAll(_ipv4, '[ip]');
     result = result.replaceAllMapped(_ipv6Candidate, _redactIpv6Candidate);
-    result = result.replaceAll(_bareDomain, '[host]');
-    result = result.replaceAllMapped(
-      _hostInMessage,
-      (match) => '${match.group(1)}[host]',
-    );
+    result = result.replaceAllMapped(_bareDomain, (match) {
+      final value = match.group(0)!;
+      return _isHostname(value) ? '[host]' : value;
+    });
+    result = result.replaceAllMapped(_hostInMessage, (match) {
+      final host = match.group(2) ?? '';
+      if (!_isSingleLabelHost(host)) return match.group(0)!;
+      return '${match.group(1)}[host]';
+    });
     result = result.replaceAll(_knownBareHost, '[host]');
+    result = result.replaceAll(_namedSecret, '[token]');
     result = result.replaceAll(_token, '[token]');
     return result;
   }
@@ -77,6 +100,55 @@ class SensitiveDataRedactor {
   static String? redactOptional(String? input) {
     if (input == null) return null;
     return redact(input);
+  }
+
+  static const _fileExtensions = {
+    'ass',
+    'avi',
+    'iso',
+    'jpeg',
+    'jpg',
+    'json',
+    'mkv',
+    'mp4',
+    'nfo',
+    'png',
+    'rar',
+    'srt',
+    'sub',
+    'torrent',
+    'txt',
+    'webp',
+    'zip',
+  };
+
+  static const _notSingleLabelHosts = {
+    'a',
+    'an',
+    'my',
+    'that',
+    'the',
+    'this',
+    'your',
+  };
+
+  /// Dotted names that are hostnames, not .NET types or media file names.
+  static bool _isHostname(String value) {
+    final labels = value.split('.');
+    if (labels.isEmpty) return false;
+    if (_fileExtensions.contains(labels.last.toLowerCase())) return false;
+    for (final label in labels) {
+      if (RegExp(r'[a-z][A-Z]').hasMatch(label)) return false;
+    }
+    return true;
+  }
+
+  /// A single word after "connect to" that is a host, not an English article.
+  static bool _isSingleLabelHost(String host) {
+    if (host.isEmpty) return false;
+    if (_notSingleLabelHosts.contains(host.toLowerCase())) return false;
+    if (RegExp(r'[a-z][A-Z]').hasMatch(host)) return false;
+    return true;
   }
 
   static String _redactUrl(String value) {

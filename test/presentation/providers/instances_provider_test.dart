@@ -148,7 +148,8 @@ void main() {
     expect(saved.userSession, isNull);
     final preferences = await SharedPreferences.getInstance();
     final stored = preferences.getString('instances');
-    expect(stored, contains('server-key'));
+    expect(stored, contains('enc:v1:'));
+    expect(stored, isNot(contains('server-key')));
     expect(stored, isNot(contains(encodedPassword)));
   });
 
