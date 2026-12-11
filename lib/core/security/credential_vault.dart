@@ -413,9 +413,18 @@ class CredentialVault {
     if (existing != null || !_store.supportsKeys) return existing;
     final created = await _algorithm.newSecretKey();
     final bytes = Uint8List.fromList(await created.extractBytes());
-    await _store.write(bytes);
-    final stored = await _store.read();
+    Uint8List? stored;
+    try {
+      await _store.write(bytes);
+      stored = await _store.read();
+    } catch (_) {
+      _key = null;
+      _keyLoaded = false;
+      rethrow;
+    }
     if (stored == null || stored.length != 32 || !_sameBytes(stored, bytes)) {
+      _key = null;
+      _keyLoaded = false;
       throw StateError('Credential vault key was not stored');
     }
     _key = SecretKey(stored);

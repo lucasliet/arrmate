@@ -17,12 +17,15 @@ abstract class VaultKeyStore {
   Future<void> write(Uint8List key);
 }
 
-/// In-memory key store used by tests and when no private file can be opened.
+/// In-memory key store used by tests.
+///
+/// Production never falls back to this store. A key that exists only in RAM
+/// would encrypt preferences and then be gone on the next launch.
 class MemoryVaultKeyStore implements VaultKeyStore {
   /// Creates an empty store, or one that already holds [key].
   MemoryVaultKeyStore({Uint8List? key}) : _key = key;
 
-  /// Process-wide store used when the platform directory cannot be resolved.
+  /// Process-wide store used while `FLUTTER_TEST` is set.
   static final MemoryVaultKeyStore shared = MemoryVaultKeyStore();
 
   Uint8List? _key;
@@ -36,5 +39,27 @@ class MemoryVaultKeyStore implements VaultKeyStore {
   @override
   Future<void> write(Uint8List key) async {
     _key = Uint8List.fromList(key);
+  }
+}
+
+/// Store that cannot keep a key, so secrets stay plaintext.
+///
+/// Used after a production key store refuses a write, so the migration stops
+/// without replacing the saved plaintext.
+class PlaintextVaultKeyStore implements VaultKeyStore {
+  /// Creates a store that never persists a key.
+  const PlaintextVaultKeyStore();
+
+  @override
+  bool get supportsKeys => false;
+
+  @override
+  Future<Uint8List?> read() async => null;
+
+  @override
+  Future<void> write(Uint8List key) {
+    throw StateError(
+      'Credential vault key was not stored (${key.length} bytes)',
+    );
   }
 }

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/network/instance_connection_resolver.dart';
 import '../../core/security/credential_vault.dart';
+import '../../core/security/vault_key_store.dart';
 import '../../core/services/jellyfin_session_service.dart';
 import '../../core/services/logger_service.dart';
 import '../../core/services/remote_notification_setup_service.dart';
@@ -154,7 +155,21 @@ class InstancesNotifier extends Notifier<InstancesState> {
     final prefs = await SharedPreferences.getInstance();
     if (generation != _loadGeneration) return;
     final vault = ref.read(credentialVaultProvider);
-    final loaded = await vault.load(prefs.getString(_instancesKey));
+    final storedInstances = prefs.getString(_instancesKey);
+    InstanceLoad loaded;
+    try {
+      loaded = await vault.load(storedInstances);
+    } catch (error, stackTrace) {
+      logger.error(
+        '[InstancesNotifier] Credential key was not stored; '
+        'plaintext secrets were kept',
+        error.runtimeType,
+        stackTrace,
+      );
+      loaded = await CredentialVault(
+        const PlaintextVaultKeyStore(),
+      ).load(storedInstances);
+    }
     if (generation != _loadGeneration) return;
     if (loaded.needsCommit) {
       final committed = await vault.commit(

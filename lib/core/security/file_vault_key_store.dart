@@ -11,9 +11,9 @@ typedef VaultChmod = Future<int> Function(String filePath);
 
 /// AES key file readable only by the current user.
 ///
-/// Used when the OS secret service is unavailable, including Linux without a
-/// session bus. [chmod] `600` is fail-closed: a failed restriction deletes the
-/// temporary file and throws instead of leaving the key readable.
+/// Used only on Linux when the Secret Service is unavailable. [chmod] `600`
+/// is applied to an empty file first and is fail-closed: a failed restriction
+/// deletes the temporary file and throws before any key bytes are written.
 class FileVaultKeyStore implements VaultKeyStore {
   /// Name of the key file inside the app support directory.
   static const String fileName = 'credential_vault.key';
@@ -42,12 +42,16 @@ class FileVaultKeyStore implements VaultKeyStore {
   }
 
   /// Writes [key] to a private file. Throws when it cannot be restricted.
+  ///
+  /// The temporary file is created empty and restricted to the owner before
+  /// the key bytes are written, so a failed [chmod] never leaves the key
+  /// readable.
   @override
   Future<void> write(Uint8List key) async {
     final file = await _keyFile();
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');
-    await temporary.writeAsBytes(key, flush: true);
+    await temporary.writeAsString('');
     try {
       final exitCode = await _chmod(temporary.path);
       if (exitCode != 0) {
@@ -57,6 +61,7 @@ class FileVaultKeyStore implements VaultKeyStore {
           OSError('exit $exitCode', exitCode),
         );
       }
+      await temporary.writeAsBytes(key, flush: true);
     } catch (error) {
       logger.warning(
         '[CredentialVault] Could not restrict the vault key file '

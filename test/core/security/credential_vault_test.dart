@@ -118,6 +118,42 @@ void main() {
     },
   );
 
+  test(
+    'aborts migration without modifying preferences when the key write fails',
+    () async {
+      final vault = CredentialVault(_RejectingKeyStore());
+      final original = jsonEncode([sample().toJson()]);
+      final values = <String, String>{'instances': original};
+
+      Object? failure;
+      try {
+        final loaded = await vault.load(original);
+        if (loaded.needsCommit) {
+          await vault.commit(
+            original: loaded.originalPayload!,
+            encrypted: loaded.migratedPayload!,
+            write: (key, value) async {
+              values[key] = value;
+              return true;
+            },
+            read: (key) => values[key],
+            remove: (key) async {
+              values.remove(key);
+            },
+          );
+        }
+      } catch (error) {
+        failure = error;
+      }
+
+      expect(failure, isA<StateError>());
+      expect(failure.toString(), contains('was not stored'));
+      expect(values, {'instances': original});
+      expect(values.containsKey(instancesMigrationKey), isFalse);
+      expect(values['instances'], contains(secret));
+    },
+  );
+
   test('uses a private file when secure storage is unavailable', () async {
     final secure = _HangingKeyStore();
     final directory = await Directory.systemTemp.createTemp('vault-key');
@@ -125,6 +161,7 @@ void main() {
     final vault = CredentialVault(
       createPlatformVaultKeyStore(
         useSecureStorage: false,
+        allowFileFallback: true,
         secure: secure,
         file: FileVaultKeyStore(directory: () async => directory),
       ),
@@ -147,6 +184,7 @@ void main() {
     final vault = CredentialVault(
       createPlatformVaultKeyStore(
         useSecureStorage: true,
+        allowFileFallback: true,
         secure: _HangingKeyStore(),
         file: file,
         secureTimeout: const Duration(milliseconds: 20),
@@ -160,12 +198,148 @@ void main() {
     expect((await vault.load(encoded)).instances.single.apiKey, secret);
   });
 
+  test('does not keep a failed key write in memory', () async {
+    final before = await MemoryVaultKeyStore.shared.read();
+    final file = _RejectingKeyStore();
+    final vault = CredentialVault(
+      createPlatformVaultKeyStore(
+        allowFileFallback: true,
+        useSecureStorage: false,
+        secure: _HangingKeyStore(),
+        file: file,
+      ),
+    );
+
+    await expectLater(vault.encode([sample()]), throwsA(isA<StateError>()));
+
+    expect(file.writes, 1);
+    expect(await MemoryVaultKeyStore.shared.read(), before);
+  });
+
+  test('uses a file fallback only when the platform is Linux', () async {
+    final file = MemoryVaultKeyStore();
+    final secure = _RejectingKeyStore();
+    final store = createPlatformVaultKeyStore(
+      secure: secure,
+      file: file,
+      secureTimeout: const Duration(milliseconds: 20),
+    );
+    final key = Uint8List(32);
+
+    if (Platform.isLinux) {
+      await store.write(key);
+      expect(await file.read(), isNotNull);
+    } else {
+      await expectLater(store.write(key), throwsA(isA<StateError>()));
+      expect(secure.writes, 1);
+      expect(await file.read(), isNull);
+    }
+  });
+
+  test('does not fall back to a file outside Linux', () async {
+    final file = MemoryVaultKeyStore();
+    final secure = _RejectingKeyStore();
+    final store = createPlatformVaultKeyStore(
+      allowFileFallback: false,
+      useSecureStorage: true,
+      secure: secure,
+      file: file,
+    );
+    final original = jsonEncode([sample().toJson()]);
+    final values = <String, String>{'instances': original};
+    final vault = CredentialVault(store);
+
+    await expectLater(store.write(Uint8List(32)), throwsA(isA<StateError>()));
+    expect(secure.writes, 1);
+    expect(await file.read(), isNull);
+
+    Object? failure;
+    try {
+      final loaded = await vault.load(original);
+      if (loaded.needsCommit) {
+        await vault.commit(
+          original: loaded.originalPayload!,
+          encrypted: loaded.migratedPayload!,
+          write: (key, value) async {
+            values[key] = value;
+            return true;
+          },
+          read: (key) => values[key],
+          remove: (key) async {
+            values.remove(key);
+          },
+        );
+      }
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure, isA<StateError>());
+    expect(values, {'instances': original});
+    expect(await file.read(), isNull);
+    expect(await store.read(), isNull);
+  });
+
+  test('treats a secure-storage read failure as a missing key', () async {
+    final file = MemoryVaultKeyStore();
+    final store = createPlatformVaultKeyStore(
+      allowFileFallback: false,
+      secure: _UnreadableKeyStore(),
+      file: file,
+    );
+
+    expect(await store.read(), isNull);
+    expect(await file.read(), isNull);
+  });
+
+  test('restricts the key file before writing the key bytes', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'vault-chmod-order',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final key = Uint8List.fromList(List<int>.generate(32, (index) => index));
+    var lengthAtChmod = -1;
+    final store = FileVaultKeyStore(
+      directory: () async => directory,
+      chmod: (filePath) async {
+        lengthAtChmod = File(filePath).lengthSync();
+        return 0;
+      },
+    );
+
+    await store.write(key);
+
+    expect(lengthAtChmod, 0);
+    expect(await store.read(), key);
+    expect(
+      directory.listSync().where((entity) => entity.path.endsWith('.tmp')),
+      isEmpty,
+    );
+  });
+
   test('does not leave a key file when chmod fails', () async {
     final directory = await Directory.systemTemp.createTemp('vault-chmod');
     addTearDown(() => directory.delete(recursive: true));
     final store = FileVaultKeyStore(
       directory: () async => directory,
       chmod: (_) async => 1,
+    );
+
+    await expectLater(
+      store.write(Uint8List(32)),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(directory.listSync(), isEmpty);
+  });
+
+  test('deletes the temporary key file when chmod throws', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'vault-chmod-throw',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final store = FileVaultKeyStore(
+      directory: () async => directory,
+      chmod: (_) async => throw const FileSystemException('chmod missing'),
     );
 
     await expectLater(
@@ -210,6 +384,33 @@ void main() {
       expect(await vault.encode(loaded.instances), contains(secret));
     },
   );
+}
+
+class _RejectingKeyStore implements VaultKeyStore {
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => null;
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    throw StateError('Credential vault key was not stored');
+  }
+}
+
+class _UnreadableKeyStore implements VaultKeyStore {
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => throw StateError('bad padding');
+
+  @override
+  Future<void> write(Uint8List key) async {}
 }
 
 class _HangingKeyStore implements VaultKeyStore {

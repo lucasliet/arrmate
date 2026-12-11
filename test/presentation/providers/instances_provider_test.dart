@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:arrmate/core/network/instance_connection_resolver.dart';
+import 'package:arrmate/core/security/credential_vault.dart';
+import 'package:arrmate/core/security/vault_key_store.dart';
 import 'package:arrmate/core/services/jellyfin_session_service.dart';
 import 'package:arrmate/data/api/jellyfin_service.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -952,6 +955,53 @@ void main() {
     // Then
     expect(notifications, 0);
   });
+
+  test(
+    'keeps plaintext preferences when the vault key cannot be stored',
+    () async {
+      final original = jsonEncode([
+        Instance(
+          id: 'radarr-home',
+          type: InstanceType.radarr,
+          label: 'Home',
+          url: 'http://radarr.local',
+          apiKey: 'server-key-value',
+        ).toJson(),
+      ]);
+      SharedPreferences.setMockInitialValues({'instances': original});
+      final container = ProviderContainer(
+        overrides: [
+          credentialVaultProvider.overrideWithValue(
+            CredentialVault(_RejectingVaultKeyStore()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await _waitUntilLoaded(container);
+
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString('instances'), original);
+      expect(preferences.containsKey(instancesMigrationKey), isFalse);
+      final loaded = container.read(instancesProvider);
+      expect(loaded.isLoading, isFalse);
+      expect(loaded.instances.single.apiKey, 'server-key-value');
+      expect(loaded.instances.single.credentialsUnreadable, isFalse);
+    },
+  );
+}
+
+class _RejectingVaultKeyStore implements VaultKeyStore {
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => null;
+
+  @override
+  Future<void> write(Uint8List key) async {
+    throw StateError('Credential vault key was not stored');
+  }
 }
 
 Future<void> _waitUntilLoaded(ProviderContainer container) async {

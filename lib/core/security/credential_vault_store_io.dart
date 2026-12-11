@@ -12,21 +12,36 @@ import 'vault_key_store.dart';
 
 /// Creates the key store for the current native platform.
 ///
-/// Linux without a D-Bus session bus never calls libsecret. Secure-storage
-/// failures and timeouts fall back to a `chmod 600` file.
+/// Android, iOS, macOS, and Windows use only the OS vault. A read failure
+/// there returns null so restored ciphertext is treated as missing, and a
+/// write failure is thrown so plaintext preferences are left unchanged.
+/// Linux may use a `chmod 600` file when the session bus or libsecret is
+/// unavailable. That file is never a fallback on the other platforms, because
+/// the app support directory is included in Android Auto Backup.
+///
+/// [allowFileFallback] overrides the Linux check for tests.
 VaultKeyStore createPlatformVaultKeyStore({
   bool? useSecureStorage,
+  bool? allowFileFallback,
   VaultKeyStore? secure,
   VaultKeyStore? file,
   Duration secureTimeout = const Duration(seconds: 2),
 }) {
   // Widget tests do not answer path_provider, and a pending platform call
   // leaves instance loading unfinished. The in-memory key is process-wide
-  // so a test can save and load the same secrets.
+  // so a test can save and load the same secrets. It is never used when a
+  // caller injects [secure] or [file].
   if (Platform.environment['FLUTTER_TEST'] == 'true' &&
       file == null &&
-      secure == null) {
+      secure == null &&
+      useSecureStorage == null &&
+      allowFileFallback == null) {
     return MemoryVaultKeyStore.shared;
+  }
+  final primary = secure ?? SecureVaultKeyStore();
+  final fileAllowed = allowFileFallback ?? Platform.isLinux;
+  if (!fileAllowed) {
+    return _SecureOnlyVaultKeyStore(primary, timeout: secureTimeout);
   }
   final fallback =
       file ??
@@ -35,11 +50,10 @@ VaultKeyStore createPlatformVaultKeyStore({
           const Duration(milliseconds: 400),
         ),
       );
-  final primary = secure ?? SecureVaultKeyStore();
   final enabled = useSecureStorage ?? _secureStorageAvailable();
   return _FallbackVaultKeyStore(
     primary: primary,
-    fallback: _SafeFileVaultKeyStore(fallback),
+    fallback: fallback,
     usePrimary: enabled,
     timeout: secureTimeout,
   );
@@ -83,38 +97,35 @@ class SecureVaultKeyStore implements VaultKeyStore {
   }
 }
 
-class _SafeFileVaultKeyStore implements VaultKeyStore {
-  _SafeFileVaultKeyStore(this._file);
+/// OS vault with no file fallback.
+///
+/// A read that fails returns null. A write that fails is thrown so the caller
+/// can keep the plaintext preferences.
+class _SecureOnlyVaultKeyStore implements VaultKeyStore {
+  _SecureOnlyVaultKeyStore(this._primary, {required this.timeout});
 
-  final VaultKeyStore _file;
+  final VaultKeyStore _primary;
+  final Duration timeout;
 
   @override
-  bool get supportsKeys => true;
+  bool get supportsKeys => _primary.supportsKeys;
 
   @override
   Future<Uint8List?> read() async {
     try {
-      return await _file.read();
+      return await _primary.read().timeout(timeout);
     } catch (error) {
       logger.warning(
-        '[CredentialVault] Private key file is unavailable '
-        '(${error.runtimeType}); using an in-memory key',
+        '[CredentialVault] Secure storage could not be read '
+        '(${error.runtimeType})',
       );
-      return MemoryVaultKeyStore.shared.read();
+      return null;
     }
   }
 
   @override
-  Future<void> write(Uint8List key) async {
-    try {
-      await _file.write(key);
-    } catch (error) {
-      logger.warning(
-        '[CredentialVault] Private key file was not written '
-        '(${error.runtimeType}); using an in-memory key',
-      );
-      await MemoryVaultKeyStore.shared.write(key);
-    }
+  Future<void> write(Uint8List key) {
+    return _primary.write(key).timeout(timeout);
   }
 }
 
@@ -166,7 +177,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
     } catch (error) {
       _warnOnce(
         '[CredentialVault] Secure storage failed (${error.runtimeType}); '
-        'storing the vault key in a private file',
+        'storing the vault key in a private Linux file',
       );
       return fallbackCall();
     }
