@@ -15,6 +15,18 @@ import 'logger_service.dart';
 /// Callback type for when a new notification is received.
 typedef OnNotificationReceived = void Function(AppNotification notification);
 
+/// Reads one ntfy poll response. Tests replace the default [http.get].
+typedef NtfyPollRequest = Future<http.Response> Function(Uri url);
+
+/// Short label for [topic] that is safe to write in logs.
+///
+/// The topic is the credential for a public ntfy server, so the full value
+/// never goes into the log buffer.
+String maskedNtfyTopic(String topic) {
+  if (topic.length <= 4) return '****';
+  return '${topic.substring(0, 4)}…';
+}
+
 /// Service for connecting to an ntfy server to receive real-time notifications via SSE (Server-Sent Events).
 ///
 /// This service connects to ntfy.sh and streams notifications in real-time
@@ -39,7 +51,29 @@ class NtfyService extends ChangeNotifier {
   /// Optional callback invoked when a new notification is received.
   OnNotificationReceived? onNotificationReceived;
 
-  NtfyService(this._notificationService, {Dio? dio}) : _dio = dio ?? Dio();
+  /// How long a missed-message poll may wait before the stream connects.
+  static const Duration defaultPollTimeout = Duration(seconds: 10);
+
+  final NtfyPollRequest _poll;
+  final Duration _pollTimeout;
+  final Duration _reconnectDelay;
+  String? _sinceId;
+  String? _sinceTopic;
+
+  /// Creates the service.
+  ///
+  /// [poll] and [pollTimeout] replace the missed-message request in tests.
+  /// [reconnectDelay] replaces the pause before a dropped stream is reopened.
+  NtfyService(
+    this._notificationService, {
+    Dio? dio,
+    NtfyPollRequest? poll,
+    Duration? pollTimeout,
+    Duration? reconnectDelay,
+  }) : _dio = dio ?? Dio(),
+       _poll = poll ?? ((Uri url) => http.get(url)),
+       _pollTimeout = pollTimeout ?? defaultPollTimeout,
+       _reconnectDelay = reconnectDelay ?? const Duration(seconds: 5);
 
   void _setConnected(bool value) {
     if (_isConnected != value) {
@@ -53,20 +87,28 @@ class NtfyService extends ChangeNotifier {
   /// Disconnects from any existing connection before establishing a new one.
   Future<void> connect(String topic) async {
     if (_currentTopic == topic && _isConnected) {
-      logger.debug('[NtfyService] Already connected to topic: $topic');
+      logger.debug(
+        '[NtfyService] Already connected to topic: ${maskedNtfyTopic(topic)}',
+      );
       return;
     }
 
     await disconnect();
 
-    logger.info('[NtfyService] Connecting to topic: $topic');
+    logger.info('[NtfyService] Connecting to topic: ${maskedNtfyTopic(topic)}');
     _currentTopic = topic;
     _cancelToken = CancelToken();
 
     try {
-      // No poll param, relying on SSE
-      final url = 'https://${NotificationSettings.ntfyServer}/$topic/json';
-      logger.debug('[NtfyService] Stream URL: $url');
+      final since = await _streamSince(topic);
+      final query = since == null
+          ? ''
+          : '?since=${Uri.encodeQueryComponent(since)}';
+      final url =
+          'https://${NotificationSettings.ntfyServer}/$topic/json$query';
+      logger.debug(
+        '[NtfyService] Opening stream on ${NotificationSettings.ntfyServer}',
+      );
       logger.debug('[NtfyService] Requesting connection...');
 
       final response = await _dio.get<ResponseBody>(
@@ -87,12 +129,18 @@ class NtfyService extends ChangeNotifier {
           .listen(onMessage, onError: _onError, onDone: _onDone);
 
       _setConnected(true);
-      logger.info('[NtfyService] Connected successfully to topic: $topic');
+      logger.info(
+        '[NtfyService] Connected successfully to topic: ${maskedNtfyTopic(topic)}',
+      );
     } catch (e, stackTrace) {
       if (e is DioException && CancelToken.isCancel(e)) {
         logger.debug('[NtfyService] Connection cancelled');
       } else {
-        logger.error('[NtfyService] Failed to connect', e, stackTrace);
+        logger.error(
+          '[NtfyService] Failed to connect',
+          e.runtimeType,
+          stackTrace,
+        );
         _setConnected(false);
         _scheduleReconnect();
         rethrow;
@@ -113,17 +161,18 @@ class NtfyService extends ChangeNotifier {
       }
 
       if (json == null) {
-        logger.warning('[NtfyService] Could not parse event: $event');
+        logger.warning('[NtfyService] Could not parse event');
         return;
       }
 
-      logger.debug('[NtfyService] Received event JSON: $json');
+      logger.debug('[NtfyService] Received an event');
 
       final message = NtfyMessage.tryParse(json);
       if (message == null) {
-        logger.warning('[NtfyService] Invalid message format: $json');
+        logger.warning('[NtfyService] Invalid message format');
         return;
       }
+      _rememberMessage(message);
 
       if (message.isMessage) {
         logger.info(
@@ -152,7 +201,7 @@ class NtfyService extends ChangeNotifier {
   void _onError(Object error, [StackTrace? stackTrace]) {
     if (error is DioException && CancelToken.isCancel(error)) return;
 
-    logger.error('[NtfyService] Stream error', error, stackTrace);
+    logger.error('[NtfyService] Stream error', error.runtimeType, stackTrace);
     _setConnected(false);
     _scheduleReconnect();
   }
@@ -169,14 +218,16 @@ class NtfyService extends ChangeNotifier {
     if (_currentTopic == null) return;
 
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 5), () async {
+    _reconnectTimer = Timer(_reconnectDelay, () async {
       // Verify if we still want to reconnect (topic not null)
       if (_currentTopic != null && !_isConnected) {
         logger.info('[NtfyService] Attempting reconnection...');
         try {
           // Check _currentTopic again inside try just to be safe async
-          if (_currentTopic != null) {
-            await connect(_currentTopic!);
+          final topic = _currentTopic;
+          if (topic != null) {
+            await fetchMissedNotifications(topic);
+            await connect(topic);
           }
         } catch (e) {
           // Error already logged in connect
@@ -209,16 +260,17 @@ class NtfyService extends ChangeNotifier {
   /// that arrived while the app was closed.
   Future<void> fetchMissedNotifications(String topic) async {
     logger.info(
-      '[NtfyService] Fetching missed notifications for topic: $topic',
+      '[NtfyService] Fetching missed notifications for topic: '
+      '${maskedNtfyTopic(topic)}',
     );
 
     try {
-      final lastPoll = await InAppNotificationService.getLastPollTimestamp();
+      final since = Uri.encodeQueryComponent(await _streamSince(topic) ?? '0');
       final url = Uri.parse(
-        'https://${NotificationSettings.ntfyServer}/$topic/json?poll=1&since=$lastPoll',
+        'https://${NotificationSettings.ntfyServer}/$topic/json?poll=1&since=$since',
       );
 
-      final response = await http.get(url);
+      final response = await _poll(url).timeout(_pollTimeout);
 
       if (response.statusCode == 200) {
         final lines = const LineSplitter().convert(response.body);
@@ -230,6 +282,7 @@ class NtfyService extends ChangeNotifier {
           try {
             final json = jsonDecode(line) as Map<String, dynamic>;
             final message = NtfyMessage.tryParse(json);
+            if (message != null) _rememberMessage(message);
 
             if (message != null && message.isMessage) {
               final notification = await _notificationService
@@ -249,23 +302,40 @@ class NtfyService extends ChangeNotifier {
     } catch (e, stackTrace) {
       logger.error(
         '[NtfyService] Failed to fetch missed notifications',
-        e,
+        e.runtimeType,
         stackTrace,
       );
     }
+  }
+
+  void _rememberMessage(NtfyMessage message) {
+    if (message.id.isEmpty) return;
+    _sinceId = message.id;
+    _sinceTopic = message.topic;
+  }
+
+  /// Message id for [topic] when one was received, otherwise the last poll
+  /// time. Null when this device has never seen the topic.
+  Future<String?> _streamSince(String topic) async {
+    if (_sinceId != null && _sinceTopic == topic) return _sinceId;
+    final lastPoll = await InAppNotificationService.getLastPollTimestamp();
+    if (lastPoll > 0) return '$lastPoll';
+    return null;
   }
 
   /// Generates a random topic ID for new setups.
   static String generateTopic() {
     final uuid = const Uuid().v4().replaceAll('-', '').substring(0, 12);
     final topic = 'arrmate-$uuid';
-    logger.info('[NtfyService] Generated topic: $topic');
+    logger.info('[NtfyService] Generated topic: ${maskedNtfyTopic(topic)}');
     return topic;
   }
 
   /// Tests the connection to a specific [topic].
   Future<void> testConnection(String topic) async {
-    logger.info('[NtfyService] Testing connection to topic: $topic');
+    logger.info(
+      '[NtfyService] Testing connection to topic: ${maskedNtfyTopic(topic)}',
+    );
     try {
       final url =
           'https://${NotificationSettings.ntfyServer}/$topic/json?poll=1';
@@ -275,7 +345,11 @@ class NtfyService extends ChangeNotifier {
       );
       logger.info('[NtfyService] Connection test successful');
     } catch (e, stackTrace) {
-      logger.error('[NtfyService] Connection test failed', e, stackTrace);
+      logger.error(
+        '[NtfyService] Connection test failed',
+        e.runtimeType,
+        stackTrace,
+      );
       rethrow;
     }
   }

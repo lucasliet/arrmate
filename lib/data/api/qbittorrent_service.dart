@@ -201,10 +201,11 @@ class QBittorrentService {
             ? null
             : response.headers['set-cookie'];
         if (cookies != null && cookies.isNotEmpty) {
-          final sidCookie = cookies.firstWhere(
-            (c) => c.startsWith('SID=') || c.startsWith('QBT_SID'),
-            orElse: () => '',
-          );
+          final sidCookie = cookies.firstWhere((c) {
+            final normalized = c.toLowerCase();
+            return normalized.startsWith('sid=') ||
+                normalized.startsWith('qbt_sid');
+          }, orElse: () => '');
           if (sidCookie.isNotEmpty) {
             _sessionCookie = sidCookie.split(';')[0];
             _sessionGeneration++;
@@ -226,7 +227,7 @@ class QBittorrentService {
       // must never repeat the username or the URL.
       final status = response.statusCode;
       if (status == 200 || status == 204 || status == 401 || status == 403) {
-        throw const UnauthorizedError();
+        throw const UnauthorizedError(qbittorrentCredentialFailureMessage);
       }
       throw DioException.badResponse(
         statusCode: status ?? 0,
@@ -470,7 +471,7 @@ class QBittorrentService {
       response = await send();
       if (_isAuthRejected(response.statusCode)) {
         if (!_browserManagedSession || _browserSessionProven) {
-          throw const UnauthorizedError();
+          throw const UnauthorizedError(qbittorrentCredentialFailureMessage);
         }
         _hasBrowserSession = false;
         throw _refusal = const BrowserSessionUnavailableError();

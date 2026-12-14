@@ -128,6 +128,7 @@ class SeriesController {
     if (repository == null) return;
     await repository.updateSeries(series, moveFiles: moveFiles);
     ref.invalidate(seriesDetailsProvider(seriesId));
+    ref.invalidate(seriesProvider);
   }
 
   Future<void> deleteSeries({

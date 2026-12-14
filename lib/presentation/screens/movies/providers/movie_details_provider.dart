@@ -35,6 +35,7 @@ class MovieController {
     // So we perform action and invalidate.
     await repository.updateMovie(updatedMovie);
     ref.invalidate(movieDetailsProvider(movieId));
+    ref.invalidate(moviesProvider);
   }
 
   Future<void> deleteMovie({
@@ -56,6 +57,7 @@ class MovieController {
     if (repository == null) return;
     await repository.updateMovie(movie, moveFiles: moveFiles);
     ref.invalidate(movieDetailsProvider(movieId));
+    ref.invalidate(moviesProvider);
   }
 
   Future<void> refresh() async {

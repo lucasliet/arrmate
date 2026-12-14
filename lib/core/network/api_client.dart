@@ -190,6 +190,7 @@ class ApiClient {
       try {
         final resolvedPath = _resolvePath(path, currentBaseUrl);
         final response = await request(resolvedPath, currentBaseUrl);
+        _ensureExpectedBody<T>(response);
         _activeBaseUrl = currentBaseUrl;
         return response.data as T;
       } on DioException catch (error) {
@@ -240,21 +241,35 @@ class ApiClient {
 
     switch (statusCode) {
       case 401:
+      case 403:
         return UnauthorizedError(message);
       case 404:
         return NotFoundError(message);
+      case 409:
+        return ConflictError(message);
       case 422:
         return ValidationError(
           message: message,
           errors: data is Map ? data['errors'] : null,
         );
-      case 500:
-      case 502:
-      case 503:
-        return ServerError(message);
       default:
+        if (statusCode != null && statusCode >= 500) {
+          return ServerError(message);
+        }
         return UnknownApiError(message ?? 'HTTP $statusCode');
     }
+  }
+
+  /// Rejects a body that is not [T] before the fallback URL is promoted.
+  void _ensureExpectedBody<T>(Response<dynamic> response) {
+    final data = response.data;
+    if (data is T) return;
+    final contentType = response.headers.value('content-type');
+    logger.warning(
+      '[ApiClient] Unexpected response body '
+      '(${data.runtimeType}, ${contentType ?? 'no content type'})',
+    );
+    throw const UnexpectedResponseError();
   }
 
   /// Extracts a human-readable error message from the response data, redacting
@@ -262,13 +277,33 @@ class ApiClient {
   /// into user-facing errors or diagnostic reports.
   String? _extractErrorMessage(dynamic data) {
     if (data == null) return null;
-    String? raw;
-    if (data is String) {
-      raw = data;
-    } else if (data is Map) {
-      raw = data['message'] as String? ?? data['error'] as String?;
+    final raw = _readErrorText(data);
+    if (raw == null) return null;
+    if (SensitiveDataRedactor.looksLikeHtml(raw)) return null;
+    return SensitiveDataRedactor.redact(raw);
+  }
+
+  String? _readErrorText(dynamic data) {
+    if (data is String) return data;
+    if (data is List) {
+      final messages = <String>[];
+      for (final item in data) {
+        if (item is! Map) continue;
+        final message = item['errorMessage'];
+        if (message is String && message.trim().isNotEmpty) {
+          messages.add(message.trim());
+        }
+      }
+      if (messages.isEmpty) return null;
+      return messages.join('\n');
     }
-    return SensitiveDataRedactor.redactOptional(raw);
+    if (data is Map) {
+      final message = data['message'];
+      if (message is String && message.isNotEmpty) return message;
+      final error = data['error'];
+      if (error is String && error.isNotEmpty) return error;
+    }
+    return null;
   }
 
   static List<String> _uniqueUrls(List<String> urls) {

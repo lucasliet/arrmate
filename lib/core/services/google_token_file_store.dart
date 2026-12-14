@@ -10,6 +10,10 @@ import 'logger_service.dart';
 /// Resolves the directory that holds the token file.
 typedef TokenDirectoryResolver = Future<Directory> Function();
 
+/// Restricts [file] to its owner. Returns when the restriction is in place
+/// and throws when the file would otherwise stay readable by other users.
+typedef TokenFileRestrictor = Future<void> Function(File file);
+
 /// [GoogleTokenStore] that keeps the tokens in a JSON file readable only by
 /// the current user, inside the app support directory.
 ///
@@ -22,12 +26,16 @@ class FileGoogleTokenStore implements GoogleTokenStore {
   static const String fileName = 'google_tokens.json';
 
   final TokenDirectoryResolver _resolveDirectory;
+  final TokenFileRestrictor _restrictToOwner;
   Future<void> _pendingWrite = Future.value();
 
   /// Creates the store, optionally injecting the [resolveDirectory] used to
-  /// locate the token file for tests.
-  FileGoogleTokenStore({TokenDirectoryResolver? resolveDirectory})
-    : _resolveDirectory = resolveDirectory ?? getApplicationSupportDirectory;
+  /// locate the token file and the [restrictToOwner] used to chmod it.
+  FileGoogleTokenStore({
+    TokenDirectoryResolver? resolveDirectory,
+    TokenFileRestrictor? restrictToOwner,
+  }) : _resolveDirectory = resolveDirectory ?? getApplicationSupportDirectory,
+       _restrictToOwner = restrictToOwner ?? _chmodOwnerOnly;
 
   @override
   Future<Map<String, String>> readAll() async {
@@ -74,7 +82,7 @@ class FileGoogleTokenStore implements GoogleTokenStore {
     try {
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map<String, dynamic>) {
-        throw FormatException('Expected a JSON object', decoded.toString());
+        throw const FormatException('Expected a JSON object');
       }
       return {
         for (final entry in decoded.entries)
@@ -82,9 +90,8 @@ class FileGoogleTokenStore implements GoogleTokenStore {
       };
     } on FormatException catch (error, stackTrace) {
       logger.error(
-        '[FileGoogleTokenStore] Token file is not a JSON object, '
-        'ignoring it: ${file.path}',
-        error,
+        '[FileGoogleTokenStore] Token file is not a JSON object, ignoring it',
+        error.runtimeType,
         stackTrace,
       );
       return {};
@@ -98,17 +105,29 @@ class FileGoogleTokenStore implements GoogleTokenStore {
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');
     await temporary.writeAsString('');
-    await _restrictToOwner(temporary);
+    try {
+      await _restrictToOwner(temporary);
+    } catch (error) {
+      logger.warning(
+        '[FileGoogleTokenStore] chmod 600 failed (${error.runtimeType}); '
+        'the token was not written',
+      );
+      if (await temporary.exists()) {
+        await temporary.delete();
+      }
+      rethrow;
+    }
     await temporary.writeAsString(jsonEncode(values), flush: true);
     await temporary.rename(file.path);
   }
 
-  Future<void> _restrictToOwner(File file) async {
+  static Future<void> _chmodOwnerOnly(File file) async {
     final result = await Process.run('chmod', ['600', file.path]);
     if (result.exitCode != 0) {
-      logger.warning(
-        '[FileGoogleTokenStore] chmod 600 failed '
-        '(exit ${result.exitCode}): ${result.stderr}',
+      throw FileSystemException(
+        'chmod 600 failed',
+        file.path,
+        OSError('exit ${result.exitCode}', result.exitCode),
       );
     }
   }

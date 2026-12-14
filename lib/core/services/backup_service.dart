@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../domain/models/models.dart';
+import '../security/credential_vault.dart';
 import 'logger_service.dart';
 
 /// Summary of what a restore changed on this device.
@@ -156,6 +158,45 @@ class BackupPayload {
     );
   }
 
+  /// Rejects a payload whose instances cannot all be parsed.
+  ///
+  /// Called before any preference is removed or written so a bad file leaves
+  /// the device unchanged.
+  void validateInstances() {
+    final entry = preferences['instances'];
+    if (entry == null) return;
+    if (entry is! Map || entry['t'] != 's' || entry['v'] is! String) {
+      throw const BackupFormatException(
+        'Backup instances are not a valid list.',
+      );
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(entry['v'] as String);
+    } catch (_) {
+      throw const BackupFormatException('Backup instances are not valid JSON.');
+    }
+    if (decoded is! List) {
+      throw const BackupFormatException(
+        'Backup instances are not a valid list.',
+      );
+    }
+    for (final item in decoded) {
+      if (item is! Map) {
+        throw const BackupFormatException(
+          'Backup contains a malformed instance.',
+        );
+      }
+      try {
+        Instance.fromJson(Map<String, dynamic>.from(item));
+      } catch (_) {
+        throw const BackupFormatException(
+          'Backup contains a malformed instance.',
+        );
+      }
+    }
+  }
+
   static DateTime _parseCreatedAt(Object? raw) {
     if (raw is! String) return DateTime.fromMillisecondsSinceEpoch(0);
     return DateTime.tryParse(raw) ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -198,6 +239,7 @@ class BackupService {
     'remember_movie_release_query',
     'remember_series_release_query',
     'remember_torrent_query',
+    'selected_jellyfin_instance_id',
     'selected_qbittorrent_instance_id',
     'selected_radarr_instance_id',
     'selected_sonarr_instance_id',
@@ -220,18 +262,26 @@ class BackupService {
 
   final Future<SharedPreferences> _preferences;
   final Future<PackageInfo> _packageInfo;
+  final Future<String> Function(String stored) _exportInstances;
 
   /// Creates a backup service.
   ///
   /// [preferences] and [packageInfo] may be injected for tests; by default
-  /// both resolve lazily from the platform.
-  BackupService({SharedPreferences? preferences, PackageInfo? packageInfo})
-    : _preferences = preferences != null
-          ? Future.value(preferences)
-          : SharedPreferences.getInstance(),
-      _packageInfo = packageInfo != null
-          ? Future.value(packageInfo)
-          : PackageInfo.fromPlatform();
+  /// both resolve lazily from the platform. [exportInstances] turns stored
+  /// ciphertext back into plaintext so a backup can be imported on another
+  /// device. Plaintext values are returned unchanged.
+  BackupService({
+    SharedPreferences? preferences,
+    PackageInfo? packageInfo,
+    Future<String> Function(String stored)? exportInstances,
+  }) : _preferences = preferences != null
+           ? Future.value(preferences)
+           : SharedPreferences.getInstance(),
+       _packageInfo = packageInfo != null
+           ? Future.value(packageInfo)
+           : PackageInfo.fromPlatform(),
+       _exportInstances =
+           exportInstances ?? CredentialVault.platform().exportPlaintext;
 
   /// Snapshots the allowlisted preferences into a [BackupPayload].
   Future<BackupPayload> createPayload() async {
@@ -243,6 +293,13 @@ class BackupService {
       if (!_isAllowlisted(key)) continue;
       final entry = _encodeEntry(prefs.get(key));
       if (entry == null) continue;
+      if (key == 'instances' && entry['v'] is String) {
+        preferences[key] = {
+          't': 's',
+          'v': await _exportInstances(entry['v'] as String),
+        };
+        continue;
+      }
       preferences[key] = entry;
     }
 
@@ -266,6 +323,7 @@ class BackupService {
   /// left untouched, and payload entries outside the allowlist are not
   /// written. Returns a [BackupRestoreSummary].
   Future<BackupRestoreSummary> restore(BackupPayload payload) async {
+    payload.validateInstances();
     final prefs = await _preferences;
 
     var removedKeys = 0;

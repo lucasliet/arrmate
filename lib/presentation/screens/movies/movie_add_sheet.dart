@@ -178,6 +178,18 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      currentRadarrInstanceProvider.select((instance) => instance?.id),
+      (previous, next) {
+        if (previous == null || previous == next) return;
+        _searchController.clear();
+        _loadedDefaultsInstanceId = null;
+        _selectedMovie = null;
+        _isConfiguring = false;
+        ref.read(movieLookupProvider.notifier).reset();
+        setState(() {});
+      },
+    );
     _loadDefaults(ref.watch(currentRadarrInstanceProvider));
     if (_selectedMovie != null && _isConfiguring) {
       return _buildConfigForm();

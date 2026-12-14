@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/logger_service.dart';
+import 'ntfy_service.dart';
 import '../../domain/models/models.dart';
 import '../../domain/models/settings/notification_settings.dart';
 import '../../data/api/radarr_api.dart';
@@ -44,7 +45,8 @@ class RemoteNotificationService {
       }
 
       logger.info(
-        '[RemoteNotificationService] Configuring ${instance.name} (${instance.type.name}) with topic: $topic',
+        '[RemoteNotificationService] Configuring ${instance.name} '
+        '(${instance.type.name}) with topic: ${maskedNtfyTopic(topic)}',
       );
 
       final notifications = await _getNotifications(instance);

@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 
 import '../../core/l10n/app_locale.dart';
 import '../../core/network/api_error.dart';
+import '../../core/security/vault_key_store.dart';
 import '../../core/services/file_dialog.dart';
+import '../../core/utils/sensitive_data_redactor.dart';
 
 /// English message of [UnknownApiError] when a request is cancelled.
 ///
@@ -18,13 +20,19 @@ const _requestCancelledMessage = 'Request cancelled';
 /// reliably. A [DioException] that reached the UI without being wrapped (the
 /// download client has its own HTTP client) is translated by
 /// [_describeDioError], and a [FileDialogUnavailableError] gets its own
-/// explanation. Any other error falls back to `error.toString()`.
+/// explanation. A [VaultKeyUnavailable] tells the user the change was not
+/// saved. Any other error falls back to `error.toString()`.
 String describeError(Object error, AppLocalizations l10n) {
   if (error is DioException) return _describeDioError(error, l10n);
   if (error is FileDialogUnavailableError) {
     return l10n.errorFileDialogUnavailable;
   }
-  if (error is! ApiError) return error.toString();
+  if (error is VaultKeyUnavailable) {
+    return l10n.errorCredentialVaultUnavailable;
+  }
+  if (error is! ApiError) {
+    return _presentServerMessage(error.toString(), l10n);
+  }
   final message = error.message;
   return switch (error) {
     InvalidUrlError() => _invalidUrl(message, l10n),
@@ -34,10 +42,17 @@ String describeError(Object error, AppLocalizations l10n) {
       l10n.errorRequestTimedOut,
     BrowserSessionUnavailableError() => l10n.errorQbittorrentBrowserSession,
     BrowserCrossOriginBlockedError() => l10n.errorQbittorrentBrowserCrossOrigin,
+    UnauthorizedError() when message == qbittorrentCredentialFailureMessage =>
+      l10n.errorQbittorrentCredentials,
     UnauthorizedError() when message == const UnauthorizedError().message =>
       l10n.errorUnauthorized,
     NotFoundError() when message == const NotFoundError().message =>
       l10n.errorNotFound,
+    ConflictError() when message == const ConflictError().message =>
+      l10n.errorConflict,
+    UnexpectedResponseError()
+        when message == const UnexpectedResponseError().message =>
+      l10n.errorUnexpectedResponse,
     ServerError() when message == const ServerError().message =>
       l10n.errorServer,
     UnknownApiError() when message == const UnknownApiError().message =>
@@ -46,8 +61,16 @@ String describeError(Object error, AppLocalizations l10n) {
       l10n.errorRequestCancelled,
     ValidationError() when message == const ValidationError().message =>
       l10n.errorValidationFailed,
-    _ => message,
+    _ => _presentServerMessage(message, l10n),
   };
+}
+
+/// Redacts secrets and replaces an HTML body with a translatable message.
+String _presentServerMessage(String message, AppLocalizations l10n) {
+  if (SensitiveDataRedactor.looksLikeHtml(message)) {
+    return l10n.errorUnexpectedResponse;
+  }
+  return SensitiveDataRedactor.redact(message);
 }
 
 /// Translates the [InvalidUrlError] message, keeping the offending URL.
@@ -74,6 +97,7 @@ String _describeDioError(DioException error, AppLocalizations l10n) {
     DioExceptionType.badResponse => switch (error.response?.statusCode) {
       401 || 403 => l10n.errorUnauthorized,
       404 => l10n.errorNotFound,
+      409 => l10n.errorConflict,
       final int status when status >= 500 => l10n.errorServer,
       _ => l10n.errorUnknown,
     },

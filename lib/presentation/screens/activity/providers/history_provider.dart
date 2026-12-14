@@ -229,7 +229,7 @@ class HistoryNotifier extends AutoDisposeAsyncNotifier<List<HistoryEvent>> {
         instanceId: instance.id,
         events: const [],
         nextPage: page,
-        hasMore: false,
+        hasMore: hasMore,
         attempted: true,
         failure: InstanceLoadFailure(
           instanceId: instance.id,
