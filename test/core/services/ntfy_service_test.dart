@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 import 'package:arrmate/core/services/ntfy_service.dart';
 import 'package:arrmate/core/services/in_app_notification_service.dart';
@@ -218,14 +221,72 @@ void main() {
       test('should have fetchMissedNotifications method', () async {
         expect(ntfyService.fetchMissedNotifications, isNotNull);
       });
+
+      test('stops waiting when the poll does not answer', () async {
+        ntfyService = NtfyService(
+          mockNotificationService,
+          dio: mockDio,
+          poll: (_) => Completer<http.Response>().future,
+          pollTimeout: const Duration(milliseconds: 20),
+        );
+
+        await ntfyService
+            .fetchMissedNotifications('shows')
+            .timeout(const Duration(seconds: 1));
+      });
     });
 
     group('reconnection logic', () {
-      test('placeholder for reconnection tests', () {
-        // TODO(tracking): Restore test coverage for NtfyService reconnection logic (Issue #123)
-        markTestSkipped(
-          'Reconnection tests skipped due to stream state complexity',
+      test('reopens the stream from the last received message', () async {
+        final urls = <String>[];
+        final stream = StreamController<Uint8List>.broadcast();
+        addTearDown(stream.close);
+        when(
+          () => mockNotificationService.addFromNtfyMessage(any()),
+        ).thenAnswer(
+          (_) async => AppNotification(
+            id: 'msg-9',
+            title: 'Imported',
+            message: 'imported',
+            type: NotificationType.download,
+            priority: NotificationPriority.medium,
+            timestamp: DateTime.now(),
+          ),
         );
+        when(
+          () => mockDio.get<ResponseBody>(
+            any(),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((invocation) async {
+          urls.add(invocation.positionalArguments.first as String);
+          return Response<ResponseBody>(
+            requestOptions: RequestOptions(path: ''),
+            data: ResponseBody(stream.stream, 200),
+          );
+        });
+        ntfyService = NtfyService(
+          mockNotificationService,
+          dio: mockDio,
+          poll: (uri) async => http.Response('', 200),
+          reconnectDelay: const Duration(milliseconds: 20),
+        );
+
+        ntfyService.onMessage({
+          'id': 'msg-9',
+          'time': 1704067200,
+          'event': 'message',
+          'topic': 'shows',
+          'message': 'imported',
+        });
+        await Future<void>.delayed(Duration.zero);
+        await ntfyService.connect('shows');
+        stream.addError(StateError('dropped'));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+
+        expect(urls, hasLength(2));
+        expect(urls.every((url) => url.contains('since=msg-9')), isTrue);
       });
     });
   });
