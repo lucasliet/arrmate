@@ -102,6 +102,8 @@ class SensitiveDataRedactor {
     return redact(input);
   }
 
+  static final _ntfyJsonPath = RegExp(r'^/[^/]+/json$');
+
   static const _fileExtensions = {
     'ass',
     'avi',
@@ -161,7 +163,10 @@ class SensitiveDataRedactor {
       final port = uri.hasPort ? ':${uri.port}' : '';
       final query = uri.hasQuery ? '?[redacted]' : '';
       final fragment = uri.hasFragment ? '#[redacted]' : '';
-      return '${uri.scheme}://[host]$port${uri.path}$query$fragment';
+      final path = _ntfyJsonPath.hasMatch(uri.path)
+          ? '/[topic]/json'
+          : uri.path;
+      return '${uri.scheme}://[host]$port$path$query$fragment';
     } on FormatException {
       return '[url]';
     }

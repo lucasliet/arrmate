@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
+import 'package:arrmate/core/services/logger_service.dart';
 import 'package:arrmate/core/services/ntfy_service.dart';
 import 'package:arrmate/core/services/in_app_notification_service.dart';
 import 'package:arrmate/domain/models/notification/app_notification.dart';
@@ -233,6 +234,52 @@ void main() {
         await ntfyService
             .fetchMissedNotifications('shows')
             .timeout(const Duration(seconds: 1));
+      });
+    });
+
+    group('topic privacy', () {
+      const topic = 'arrmate-private-topic-value';
+
+      test('does not write the topic into the log buffer', () async {
+        logger.clearLogs();
+        final stream = StreamController<Uint8List>.broadcast();
+        addTearDown(stream.close);
+        when(
+          () => mockDio.get<ResponseBody>(
+            any(),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((_) async {
+          return Response<ResponseBody>(
+            requestOptions: RequestOptions(path: ''),
+            data: ResponseBody(stream.stream, 200),
+          );
+        });
+        when(
+          () => mockDio.get<dynamic>(any(), options: any(named: 'options')),
+        ).thenAnswer((_) async {
+          return Response<dynamic>(
+            requestOptions: RequestOptions(path: ''),
+            statusCode: 200,
+          );
+        });
+
+        await ntfyService.connect(topic);
+        await ntfyService.connect(topic);
+        await ntfyService.testConnection(topic);
+        final generated = NtfyService.generateTopic();
+
+        final logged = logger.logs
+            .map(
+              (entry) =>
+                  '${entry.message}\n${entry.error}\n${entry.stackTrace}\n'
+                  '${entry.toLogString()}',
+            )
+            .join('\n');
+        expect(logged, isNot(contains(topic)));
+        expect(logged, isNot(contains(generated)));
+        expect(logged, isNot(contains('/json')));
       });
     });
 
