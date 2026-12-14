@@ -1202,12 +1202,62 @@ void main() {
         expect(result.catalogDeleted, 0);
         expect(result.mediaFilesDeleted, 5);
         expect(result.torrentHashesDeleted, ['seasonhash01']);
+        verifyInOrder([
+          () => qb.getTorrents(),
+          () => seriesRepo.deleteSeriesFiles(42, seasonNumber: 1),
+        ]);
         verifyNever(
           () => seriesRepo.deleteSeries(
             any(),
             deleteFiles: any(named: 'deleteFiles'),
             addExclusion: any(named: 'addExclusion'),
           ),
+        );
+      },
+    );
+
+    test(
+      'purgeSeason leaves the files when qBittorrent cannot be read',
+      () async {
+        final seriesRepo = MockSeriesRepository();
+        final qb = MockQBittorrentService();
+        when(() => seriesRepo.getSeriesHistory(42)).thenAnswer(
+          (_) async => [
+            _historyEvent(
+              eventType: 'grabbed',
+              movieId: 0,
+              seriesId: 42,
+              downloadId: 'SEASONHASH01',
+              episodeId: 100,
+            ),
+          ],
+        );
+        when(
+          () => seriesRepo.deleteSeriesFiles(
+            42,
+            seasonNumber: any(named: 'seasonNumber'),
+          ),
+        ).thenAnswer((_) async => 5);
+        when(() => qb.getTorrents()).thenThrow(StateError('qBittorrent down'));
+
+        await expectLater(
+          _service(
+            movieRepo: MockMovieRepository(),
+            seriesRepo: seriesRepo,
+            qb: qb,
+          ).purgeSeason(42, 1, [100]),
+          throwsA(isA<StateError>()),
+        );
+
+        verifyNever(
+          () => seriesRepo.deleteSeriesFiles(
+            any(),
+            seasonNumber: any(named: 'seasonNumber'),
+          ),
+        );
+        verifyNever(
+          () =>
+              qb.deleteTorrents(any(), deleteFiles: any(named: 'deleteFiles')),
         );
       },
     );

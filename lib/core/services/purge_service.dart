@@ -366,6 +366,9 @@ class PurgeService {
   /// Purges a season: deletes its episode files and source torrents. The
   /// series stays in the catalog (`catalogDeleted: 0`).
   ///
+  /// qBittorrent is read before any episode file is deleted. A failure to
+  /// read it leaves the files in place.
+  ///
   /// [episodeIds] restricts hash collection to the given episodes. [action]
   /// controls whether below-threshold torrents are kept. A source torrent that
   /// also covers episodes outside [scopeEpisodeIds] (see [previewSeason]) is
@@ -395,14 +398,12 @@ class PurgeService {
       seriesId,
       episodeIds,
     );
-
+    final resolved = await _resolveTorrents(downloads.hashes);
     final mediaFilesDeleted = await _deleteSeriesFiles(
       repository,
       seriesId,
       seasonNumber: seasonNumber,
     );
-
-    final resolved = await _resolveTorrents(downloads.hashes);
     final torrentOutcome = await _deleteTorrents(
       resolved.source,
       resolved.crossSeed,
