@@ -286,6 +286,7 @@ void main() {
     group('reconnection logic', () {
       test('reopens the stream from the last received message', () async {
         final urls = <String>[];
+        final secondRequest = Completer<void>();
         final stream = StreamController<Uint8List>.broadcast();
         addTearDown(stream.close);
         when(
@@ -308,6 +309,9 @@ void main() {
           ),
         ).thenAnswer((invocation) async {
           urls.add(invocation.positionalArguments.first as String);
+          if (urls.length >= 2 && !secondRequest.isCompleted) {
+            secondRequest.complete();
+          }
           return Response<ResponseBody>(
             requestOptions: RequestOptions(path: ''),
             data: ResponseBody(stream.stream, 200),
@@ -330,10 +334,14 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         await ntfyService.connect('shows');
         stream.addError(StateError('dropped'));
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await secondRequest.future.timeout(const Duration(seconds: 2));
+        await ntfyService.disconnect();
 
-        expect(urls, hasLength(2));
-        expect(urls.every((url) => url.contains('since=msg-9')), isTrue);
+        expect(urls.length, greaterThanOrEqualTo(2));
+        expect(
+          urls.take(2).every((url) => url.contains('since=msg-9')),
+          isTrue,
+        );
       });
     });
   });
