@@ -9,6 +9,16 @@ import 'logger_service.dart';
 /// Saves a `.torrent` file exported from the download client through the
 /// platform save dialog.
 class TorrentFileExportService {
+  /// Creates the service.
+  ///
+  /// [hasSessionBus] overrides the process check. Tests that replace the
+  /// picker pass `true` so a Linux host without D-Bus still exercises the
+  /// save path.
+  TorrentFileExportService({this.hasSessionBus});
+
+  /// Whether a session bus is present, or null to ask the process.
+  final bool? hasSessionBus;
+
   /// File extension carried by exported torrent files.
   static const String fileExtension = 'torrent';
 
@@ -43,6 +53,7 @@ class TorrentFileExportService {
     // registered for `.torrent`. The suggested name already carries it.
     final path = await guardFileDialog(
       () => FilePicker.platform.saveFile(fileName: fileName, bytes: bytes),
+      hasSessionBus: hasSessionBus,
     );
     if (path == null && !kIsWeb) return null;
     final writesNativeFile =
