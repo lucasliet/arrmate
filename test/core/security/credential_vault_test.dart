@@ -146,8 +146,8 @@ void main() {
         failure = error;
       }
 
-      expect(failure, isA<StateError>());
-      expect(failure.toString(), contains('was not stored'));
+      expect(failure, isA<VaultKeyUnavailable>());
+      expect(failure.toString(), contains('could not be opened'));
       expect(values, {'instances': original});
       expect(values.containsKey(instancesMigrationKey), isFalse);
       expect(values['instances'], contains(secret));
@@ -179,8 +179,9 @@ void main() {
     expect(loaded.instances.single.apiKey, secret);
   });
 
-  test('falls back when secure storage does not answer', () async {
+  test('does not create a file key when secure storage times out', () async {
     final file = MemoryVaultKeyStore();
+    final before = await file.read();
     final vault = CredentialVault(
       createPlatformVaultKeyStore(
         useSecureStorage: true,
@@ -191,11 +192,69 @@ void main() {
       ),
     );
 
-    final encoded = await vault.encode([sample()]);
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
 
-    expect(encoded, isNot(contains(secret)));
-    expect(await file.read(), isNotNull);
-    expect((await vault.load(encoded)).instances.single.apiKey, secret);
+    expect(await file.read(), before);
+  });
+
+  test('does not replace the key when the first read fails', () async {
+    final key = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final sealed = await CredentialVault(
+      MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+    ).encode([sample()]);
+    final store = _FailFirstReadStore(key);
+    final vault = CredentialVault(store);
+
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(store.writes, 0);
+
+    final encoded = await vault.encode([sample()]);
+    expect(store.writes, 0);
+    expect(encoded, contains(credentialCipherPrefix));
+    expect(
+      (await CredentialVault(
+        MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+      ).load(encoded)).instances.single.apiKey,
+      secret,
+    );
+    expect(
+      (await CredentialVault(store).load(sealed)).instances.single.apiKey,
+      secret,
+    );
+    expect(store.writes, 0);
+  });
+
+  test('keeps the instance when the key file cannot be read', () async {
+    final key = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final sealed = await CredentialVault(
+      MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+    ).encode([sample()]);
+    final store = _ThrowingReadStore();
+
+    final loaded = await CredentialVault(store).load(sealed);
+
+    expect(loaded.instances, hasLength(1));
+    expect(loaded.instances.single.label, 'Home');
+    expect(loaded.instances.single.credentialsUnreadable, isTrue);
+    expect(loaded.instances.single.apiKey, isEmpty);
+    expect(loaded.needsCommit, isFalse);
+    expect(store.writes, 0);
+    expect(
+      (await CredentialVault(
+        MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+      ).load(sealed)).instances.single.apiKey,
+      secret,
+    );
   });
 
   test('does not keep a failed key write in memory', () async {
@@ -210,7 +269,10 @@ void main() {
       ),
     );
 
-    await expectLater(vault.encode([sample()]), throwsA(isA<StateError>()));
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
 
     expect(file.writes, 1);
     expect(await MemoryVaultKeyStore.shared.read(), before);
@@ -220,6 +282,7 @@ void main() {
     final file = MemoryVaultKeyStore();
     final secure = _RejectingKeyStore();
     final store = createPlatformVaultKeyStore(
+      useSecureStorage: false,
       secure: secure,
       file: file,
       secureTimeout: const Duration(milliseconds: 20),
@@ -230,7 +293,7 @@ void main() {
       await store.write(key);
       expect(await file.read(), isNotNull);
     } else {
-      await expectLater(store.write(key), throwsA(isA<StateError>()));
+      await expectLater(store.write(key), throwsA(isA<VaultKeyUnavailable>()));
       expect(secure.writes, 1);
       expect(await file.read(), isNull);
     }
@@ -249,7 +312,10 @@ void main() {
     final values = <String, String>{'instances': original};
     final vault = CredentialVault(store);
 
-    await expectLater(store.write(Uint8List(32)), throwsA(isA<StateError>()));
+    await expectLater(
+      store.write(Uint8List(32)),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
     expect(secure.writes, 1);
     expect(await file.read(), isNull);
 
@@ -274,22 +340,32 @@ void main() {
       failure = error;
     }
 
-    expect(failure, isA<StateError>());
+    expect(failure, isA<VaultKeyUnavailable>());
     expect(values, {'instances': original});
     expect(await file.read(), isNull);
     expect(await store.read(), isNull);
   });
 
-  test('treats a secure-storage read failure as a missing key', () async {
-    final file = MemoryVaultKeyStore();
-    final store = createPlatformVaultKeyStore(
-      allowFileFallback: false,
-      secure: _UnreadableKeyStore(),
-      file: file,
-    );
+  test(
+    'does not treat a secure-storage read failure as a missing key',
+    () async {
+      final file = MemoryVaultKeyStore();
+      final store = createPlatformVaultKeyStore(
+        allowFileFallback: false,
+        secure: _UnreadableKeyStore(),
+        file: file,
+      );
 
-    expect(await store.read(), isNull);
-    expect(await file.read(), isNull);
+      await expectLater(store.read(), throwsA(isA<VaultKeyUnavailable>()));
+      expect(await file.read(), isNull);
+    },
+  );
+
+  test('uses the login keychain on macOS', () {
+    expect(
+      SecureVaultKeyStore.macOsOptions.usesDataProtectionKeychain,
+      isFalse,
+    );
   });
 
   test('restricts the key file before writing the key bytes', () async {
@@ -384,6 +460,46 @@ void main() {
       expect(await vault.encode(loaded.instances), contains(secret));
     },
   );
+}
+
+class _FailFirstReadStore implements VaultKeyStore {
+  _FailFirstReadStore(Uint8List key) : _key = Uint8List.fromList(key);
+
+  Uint8List _key;
+  int reads = 0;
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async {
+    reads++;
+    if (reads == 1) throw TimeoutException('keystore');
+    return Uint8List.fromList(_key);
+  }
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    _key = Uint8List.fromList(key);
+  }
+}
+
+class _ThrowingReadStore implements VaultKeyStore {
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async =>
+      throw const FileSystemException('key file');
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+  }
 }
 
 class _RejectingKeyStore implements VaultKeyStore {

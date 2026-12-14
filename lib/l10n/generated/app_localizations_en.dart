@@ -780,6 +780,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The request conflicts with the current state of the item.';
 
   @override
+  String get errorCredentialVaultUnavailable =>
+      'The credential vault could not be opened, so this change was not saved. Try again.';
+
+  @override
   String get errorConnectionFailed =>
       'Connection failed. Please check your network.';
 

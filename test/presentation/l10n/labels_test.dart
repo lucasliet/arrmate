@@ -1,6 +1,7 @@
 import 'package:arrmate/core/extensions/date_extensions.dart';
 import 'package:arrmate/core/l10n/app_locale.dart';
 import 'package:arrmate/core/network/api_error.dart';
+import 'package:arrmate/core/security/vault_key_store.dart';
 import 'package:arrmate/core/services/file_dialog.dart';
 import 'package:arrmate/core/utils/formatters.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -93,6 +94,21 @@ void main() {
   });
 
   group('describeError', () {
+    test('explains a credential vault that could not be opened', () {
+      expect(
+        describeError(const VaultKeyUnavailable(), en),
+        'The credential vault could not be opened, so this change was not saved. Try again.',
+      );
+      expect(
+        describeError(const VaultKeyUnavailable(), ptBR),
+        contains('cofre de credenciais'),
+      );
+      expect(
+        describeError(const VaultKeyUnavailable(), es),
+        contains('almacén de credenciales'),
+      );
+    });
+
     test('explains a system without a file dialog', () {
       expect(
         describeError(const FileDialogUnavailableError(), ptBR),

@@ -788,6 +788,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La solicitud entra en conflicto con el estado actual del elemento.';
 
   @override
+  String get errorCredentialVaultUnavailable =>
+      'No se pudo abrir el almacén de credenciales, así que este cambio no se guardó. Inténtalo de nuevo.';
+
+  @override
   String get errorConnectionFailed => 'Error de conexión. Comprueba tu red.';
 
   @override

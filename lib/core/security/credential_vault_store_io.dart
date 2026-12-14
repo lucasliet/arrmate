@@ -12,12 +12,14 @@ import 'vault_key_store.dart';
 
 /// Creates the key store for the current native platform.
 ///
-/// Android, iOS, macOS, and Windows use only the OS vault. A read failure
-/// there returns null so restored ciphertext is treated as missing, and a
-/// write failure is thrown so plaintext preferences are left unchanged.
-/// Linux may use a `chmod 600` file when the session bus or libsecret is
-/// unavailable. That file is never a fallback on the other platforms, because
-/// the app support directory is included in Android Auto Backup.
+/// Android, iOS, macOS, and Windows use only the OS vault. A missing key
+/// comes back as null. A read or write failure throws [VaultKeyUnavailable]
+/// so the caller does not replace the stored key or the saved ciphertext.
+/// Linux uses a `chmod 600` file only when the session bus is missing. A
+/// timeout or error from libsecret is a failure, not a reason to create a
+/// second key in a file. That file is never a fallback on the other
+/// platforms, because the app support directory is included in Android Auto
+/// Backup.
 ///
 /// [allowFileFallback] overrides the Linux check for tests.
 VaultKeyStore createPlatformVaultKeyStore({
@@ -67,9 +69,16 @@ bool _secureStorageAvailable() {
 
 /// OS secure storage (Keystore, Keychain, DPAPI, libsecret).
 class SecureVaultKeyStore implements VaultKeyStore {
+  /// macOS login-keychain options.
+  ///
+  /// Ad-hoc signed builds have no `keychain-access-groups` entitlement, so
+  /// the data-protection keychain fails with error -34018. The login
+  /// keychain is the same choice the Google token store makes.
+  static const macOsOptions = MacOsOptions(usesDataProtectionKeychain: false);
+
   /// Creates the store, optionally injecting [storage] for tests.
   SecureVaultKeyStore({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage(mOptions: macOsOptions);
 
   static const _keyName = 'arrmate_credential_vault_key';
 
@@ -99,8 +108,9 @@ class SecureVaultKeyStore implements VaultKeyStore {
 
 /// OS vault with no file fallback.
 ///
-/// A read that fails returns null. A write that fails is thrown so the caller
-/// can keep the plaintext preferences.
+/// A missing key is null. A timeout or any other failure is
+/// [VaultKeyUnavailable], so the caller cannot mistake it for a missing key
+/// and create a new one.
 class _SecureOnlyVaultKeyStore implements VaultKeyStore {
   _SecureOnlyVaultKeyStore(this._primary, {required this.timeout});
 
@@ -111,21 +121,29 @@ class _SecureOnlyVaultKeyStore implements VaultKeyStore {
   bool get supportsKeys => _primary.supportsKeys;
 
   @override
-  Future<Uint8List?> read() async {
-    try {
-      return await _primary.read().timeout(timeout);
-    } catch (error) {
-      logger.warning(
-        '[CredentialVault] Secure storage could not be read '
-        '(${error.runtimeType})',
-      );
-      return null;
-    }
+  Future<Uint8List?> read() {
+    return _requireVault(_primary.read(), timeout);
   }
 
   @override
   Future<void> write(Uint8List key) {
-    return _primary.write(key).timeout(timeout);
+    return _requireVault(_primary.write(key), timeout);
+  }
+}
+
+/// Runs [action] and turns a timeout or platform error into
+/// [VaultKeyUnavailable]. A result of null is left as null.
+Future<T> _requireVault<T>(Future<T> action, Duration timeout) async {
+  try {
+    return await action.timeout(timeout);
+  } on VaultKeyUnavailable {
+    rethrow;
+  } catch (error) {
+    logger.warning(
+      '[CredentialVault] Secure storage could not be used '
+      '(${error.runtimeType})',
+    );
+    throw const VaultKeyUnavailable();
   }
 }
 
@@ -154,17 +172,17 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
   }
 
   @override
-  Future<Uint8List?> read() => _read(primary.read, fallback.read);
+  Future<Uint8List?> read() => _call(primary.read, fallback.read);
 
   @override
   Future<void> write(Uint8List key) {
-    return _read(() => primary.write(key), () => fallback.write(key));
+    return _call(() => primary.write(key), () => fallback.write(key));
   }
 
-  Future<T> _read<T>(
+  Future<T> _call<T>(
     Future<T> Function() primaryCall,
     Future<T> Function() fallbackCall,
-  ) async {
+  ) {
     if (!usePrimary) {
       _warnOnce(
         '[CredentialVault] No D-Bus session bus; storing the vault key in a '
@@ -172,14 +190,6 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
       );
       return fallbackCall();
     }
-    try {
-      return await primaryCall().timeout(timeout);
-    } catch (error) {
-      _warnOnce(
-        '[CredentialVault] Secure storage failed (${error.runtimeType}); '
-        'storing the vault key in a private Linux file',
-      );
-      return fallbackCall();
-    }
+    return _requireVault(primaryCall(), timeout);
   }
 }

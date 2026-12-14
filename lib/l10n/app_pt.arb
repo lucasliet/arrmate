@@ -217,6 +217,7 @@
   "discoveryRuntimeMinutes": "{minutes} min",
   "discoverySearchPrompt": "Busque por título, ID do provedor ou URL",
   "errorConflict": "A solicitação conflita com o estado atual do item.",
+  "errorCredentialVaultUnavailable": "Não foi possível abrir o cofre de credenciais, então esta alteração não foi salva. Tente de novo.",
   "errorConnectionFailed": "Falha na conexão. Verifique sua rede.",
   "errorFileDialogUnavailable": "A janela de arquivos do sistema não está disponível. No Linux, instale um portal de desktop, como o xdg-desktop-portal-gtk, e tente de novo.",
   "errorInvalidUrl": "URL inválida: {url}",

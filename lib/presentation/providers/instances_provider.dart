@@ -213,6 +213,24 @@ class InstancesNotifier extends Notifier<InstancesState> {
     unawaited(_migrateJellyfinCredentials());
   }
 
+  /// Shows [next] and writes it. Restores the previous list when the vault
+  /// refuses the write, so a failure cannot look like a successful save.
+  Future<void> _persistState(InstancesState next) async {
+    final previous = state;
+    state = next;
+    try {
+      await _saveInstances();
+    } catch (error, stackTrace) {
+      state = previous;
+      logger.error(
+        '[InstancesNotifier] Instance list was not saved',
+        error.runtimeType,
+        stackTrace,
+      );
+      rethrow;
+    }
+  }
+
   /// Persists the current list of instances to SharedPreferences.
   Future<void> _saveInstances() async {
     if (state.isLoading) {
@@ -240,8 +258,9 @@ class InstancesNotifier extends Notifier<InstancesState> {
     logger.info(
       '[InstancesNotifier] Adding instance: ${instance.name ?? instance.id}',
     );
-    state = state.copyWith(instances: [...state.instances, instance]);
-    await _saveInstances();
+    await _persistState(
+      state.copyWith(instances: [...state.instances, instance]),
+    );
     _syncConnectionMonitoring();
 
     // Auto-configure notifications if enabled
@@ -285,8 +304,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
     final instances = state.instances.map((i) {
       return i.id == instance.id ? instance : i;
     }).toList();
-    state = state.copyWith(instances: instances);
-    await _saveInstances();
+    await _persistState(state.copyWith(instances: instances));
     _syncConnectionMonitoring();
   }
 
@@ -298,11 +316,12 @@ class InstancesNotifier extends Notifier<InstancesState> {
     final selectedInstanceIds = Map<InstanceType, String>.from(
       state.selectedInstanceIds,
     )..removeWhere((_, selectedId) => selectedId == id);
-    state = state.copyWith(
-      instances: instances,
-      selectedInstanceIds: selectedInstanceIds,
+    await _persistState(
+      state.copyWith(
+        instances: instances,
+        selectedInstanceIds: selectedInstanceIds,
+      ),
     );
-    await _saveInstances();
     await _saveSelectedInstances();
     _syncConnectionMonitoring();
   }

@@ -787,6 +787,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A solicitação conflita com o estado atual do item.';
 
   @override
+  String get errorCredentialVaultUnavailable =>
+      'Não foi possível abrir o cofre de credenciais, então esta alteração não foi salva. Tente de novo.';
+
+  @override
   String get errorConnectionFailed => 'Falha na conexão. Verifique sua rede.';
 
   @override
@@ -5818,6 +5822,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get errorConflict =>
       'A solicitação conflita com o estado atual do item.';
+
+  @override
+  String get errorCredentialVaultUnavailable =>
+      'Não foi possível abrir o cofre de credenciais, então esta alteração não foi salva. Tente de novo.';
 
   @override
   String get errorConnectionFailed => 'Falha na conexão. Verifique sua rede.';

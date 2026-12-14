@@ -480,6 +480,7 @@
   },
   "discoverySearchPrompt": "Search by title, provider ID, or URL",
   "errorConflict": "The request conflicts with the current state of the item.",
+  "errorCredentialVaultUnavailable": "The credential vault could not be opened, so this change was not saved. Try again.",
   "errorConnectionFailed": "Connection failed. Please check your network.",
   "errorFileDialogUnavailable": "The system file dialog is not available. On Linux, install a desktop portal such as xdg-desktop-portal-gtk and try again.",
   "errorInvalidUrl": "Invalid URL: {url}",

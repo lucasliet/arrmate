@@ -989,6 +989,77 @@ void main() {
       expect(loaded.instances.single.credentialsUnreadable, isFalse);
     },
   );
+
+  test('keeps stored instances when the vault key cannot be read', () async {
+    final key = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final sealed =
+        await CredentialVault(
+          MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+        ).encode([
+          Instance(
+            id: 'radarr-home',
+            type: InstanceType.radarr,
+            label: 'Home',
+            url: 'http://radarr.local',
+            apiKey: 'server-key-value',
+          ),
+        ]);
+    SharedPreferences.setMockInitialValues({'instances': sealed});
+    final store = _ThrowingReadVault();
+    final container = ProviderContainer(
+      overrides: [
+        credentialVaultProvider.overrideWithValue(CredentialVault(store)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await _waitUntilLoaded(container);
+
+    final loaded = container.read(instancesProvider);
+    expect(loaded.isLoading, isFalse);
+    expect(loaded.instances, hasLength(1));
+    expect(loaded.instances.single.label, 'Home');
+    expect(loaded.instances.single.credentialsUnreadable, isTrue);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('instances'), sealed);
+    expect(store.writes, 0);
+
+    await expectLater(
+      container
+          .read(instancesProvider.notifier)
+          .addInstance(
+            Instance(
+              id: 'sonarr-home',
+              type: InstanceType.sonarr,
+              label: 'Shows',
+              url: 'http://sonarr.local',
+              apiKey: 'sonarr-key',
+            ),
+          ),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+
+    expect(container.read(instancesProvider).instances, hasLength(1));
+    expect(preferences.getString('instances'), sealed);
+    expect(store.writes, 0);
+  });
+}
+
+class _ThrowingReadVault implements VaultKeyStore {
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => throw StateError('keystore');
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+  }
 }
 
 class _RejectingVaultKeyStore implements VaultKeyStore {

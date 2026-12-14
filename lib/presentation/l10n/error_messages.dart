@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/l10n/app_locale.dart';
 import '../../core/network/api_error.dart';
+import '../../core/security/vault_key_store.dart';
 import '../../core/services/file_dialog.dart';
 import '../../core/utils/sensitive_data_redactor.dart';
 
@@ -19,11 +20,15 @@ const _requestCancelledMessage = 'Request cancelled';
 /// reliably. A [DioException] that reached the UI without being wrapped (the
 /// download client has its own HTTP client) is translated by
 /// [_describeDioError], and a [FileDialogUnavailableError] gets its own
-/// explanation. Any other error falls back to `error.toString()`.
+/// explanation. A [VaultKeyUnavailable] tells the user the change was not
+/// saved. Any other error falls back to `error.toString()`.
 String describeError(Object error, AppLocalizations l10n) {
   if (error is DioException) return _describeDioError(error, l10n);
   if (error is FileDialogUnavailableError) {
     return l10n.errorFileDialogUnavailable;
+  }
+  if (error is VaultKeyUnavailable) {
+    return l10n.errorCredentialVaultUnavailable;
   }
   if (error is! ApiError) {
     return _presentServerMessage(error.toString(), l10n);

@@ -1403,6 +1403,12 @@ abstract class AppLocalizations {
   /// **'The request conflicts with the current state of the item.'**
   String get errorConflict;
 
+  /// No description provided for @errorCredentialVaultUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The credential vault could not be opened, so this change was not saved. Try again.'**
+  String get errorCredentialVaultUnavailable;
+
   /// No description provided for @errorConnectionFailed.
   ///
   /// In en, this message translates to:

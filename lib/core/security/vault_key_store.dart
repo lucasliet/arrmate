@@ -1,5 +1,17 @@
 import 'dart:typed_data';
 
+/// The vault could not be read or written.
+///
+/// This is not a missing key. The stored key may still be there, so callers
+/// must not create a replacement or overwrite what is already saved.
+class VaultKeyUnavailable implements Exception {
+  /// Creates the error.
+  const VaultKeyUnavailable();
+
+  @override
+  String toString() => 'Credential vault could not be opened';
+}
+
 /// Persists the AES-256 key that protects instance secrets.
 ///
 /// Implementations must not hang when the platform secret service is missing.

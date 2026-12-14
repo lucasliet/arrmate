@@ -136,7 +136,10 @@ class CredentialVault {
       final sealed = instance.credentialsUnreadable
           ? _sealed[instance.id]
           : null;
-      if (sealed != null) {
+      if (instance.credentialsUnreadable) {
+        if (sealed == null) {
+          throw const VaultKeyUnavailable();
+        }
         map['apiKey'] = sealed['apiKey'];
         map['ownedApiKey'] = sealed['ownedApiKey'];
         map['headers'] = sealed['headers'];
@@ -400,9 +403,23 @@ class CredentialVault {
 
   Future<SecretKey?> _existingKey() async {
     if (_keyLoaded) return _key;
+    if (!_store.supportsKeys) {
+      _keyLoaded = true;
+      return null;
+    }
+    final Uint8List? bytes;
+    try {
+      bytes = await _store.read();
+    } catch (error) {
+      _key = null;
+      _keyLoaded = false;
+      if (error is VaultKeyUnavailable) rethrow;
+      logger.warning(
+        '[CredentialVault] Vault key could not be read (${error.runtimeType})',
+      );
+      throw const VaultKeyUnavailable();
+    }
     _keyLoaded = true;
-    if (!_store.supportsKeys) return null;
-    final bytes = await _store.read();
     if (bytes == null || bytes.length != 32) return null;
     _key = SecretKey(bytes);
     return _key;
@@ -417,15 +434,19 @@ class CredentialVault {
     try {
       await _store.write(bytes);
       stored = await _store.read();
-    } catch (_) {
+    } catch (error) {
       _key = null;
       _keyLoaded = false;
-      rethrow;
+      if (error is VaultKeyUnavailable) rethrow;
+      logger.warning(
+        '[CredentialVault] Vault key was not stored (${error.runtimeType})',
+      );
+      throw const VaultKeyUnavailable();
     }
     if (stored == null || stored.length != 32 || !_sameBytes(stored, bytes)) {
       _key = null;
       _keyLoaded = false;
-      throw StateError('Credential vault key was not stored');
+      throw const VaultKeyUnavailable();
     }
     _key = SecretKey(stored);
     _keyLoaded = true;
@@ -444,7 +465,12 @@ class CredentialVault {
 
   Future<String?> _unprotect(String stored) async {
     if (!stored.startsWith(credentialCipherPrefix)) return stored;
-    final key = await _existingKey();
+    final SecretKey? key;
+    try {
+      key = await _existingKey();
+    } on VaultKeyUnavailable {
+      return null;
+    }
     if (key == null) return null;
     try {
       final bytes = base64Decode(
