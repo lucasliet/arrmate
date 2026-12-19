@@ -177,7 +177,7 @@ void main() {
     expect(find.text('user@mail'), findsOneWidget);
     expect(find.byKey(const Key('backupNowButton')), findsOneWidget);
     expect(find.byKey(const Key('backupRestoreButton')), findsOneWidget);
-    final expected = DateFormat('d MMM y HH:mm').format(lastBackupAt);
+    final expected = DateFormat('d MMM y HH:mm').format(lastBackupAt.toLocal());
     expect(find.textContaining(expected), findsOneWidget);
     expect(find.textContaining('never'), findsNothing);
   });
@@ -275,7 +275,9 @@ void main() {
     // Then
     expect(find.byKey(const Key('backupRemoteBackupCard')), findsOneWidget);
     expect(find.textContaining('never'), findsNothing);
-    final expected = DateFormat('d MMM y HH:mm').format(remoteBackupAt);
+    final expected = DateFormat(
+      'd MMM y HH:mm',
+    ).format(remoteBackupAt.toLocal());
     expect(find.textContaining(expected), findsWidgets);
 
     // When
