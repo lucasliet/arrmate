@@ -244,7 +244,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
         _primaryHasKey = true;
         return value;
       }
-      return _migrateFileKeyIntoPrimary();
+      return await _migrateFileKeyIntoPrimary();
     } on VaultKeyUnavailable {
       rethrow;
     } on TimeoutException {
