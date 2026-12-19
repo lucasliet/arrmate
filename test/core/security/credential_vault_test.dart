@@ -496,6 +496,141 @@ void main() {
     expect(store.writes, 0);
   });
 
+  test(
+    'migrates a Linux file key into Secret Service when it becomes available',
+    () async {
+      final key = Uint8List.fromList(
+        List<int>.generate(32, (index) => index + 3),
+      );
+      final file = MemoryVaultKeyStore(key: Uint8List.fromList(key));
+      final sealed = await CredentialVault(
+        MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+      ).encode([sample()]);
+      final primary = MemoryVaultKeyStore();
+      final vault = CredentialVault(
+        createPlatformVaultKeyStore(
+          useSecureStorage: true,
+          allowFileFallback: true,
+          secure: primary,
+          file: file,
+        ),
+      );
+
+      final loaded = await vault.load(sealed);
+
+      expect(loaded.instances.single.apiKey, secret);
+      expect(await primary.read(), key);
+      expect(await file.read(), isNull);
+    },
+  );
+
+  test(
+    'keeps the Linux file key when Secret Service migration fails',
+    () async {
+      final key = Uint8List.fromList(
+        List<int>.generate(32, (index) => index + 3),
+      );
+      final file = MemoryVaultKeyStore(key: Uint8List.fromList(key));
+      final sealed = await CredentialVault(
+        MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+      ).encode([sample()]);
+      final vault = CredentialVault(
+        createPlatformVaultKeyStore(
+          useSecureStorage: true,
+          allowFileFallback: true,
+          secure: _RejectingKeyStore(),
+          file: file,
+        ),
+      );
+
+      final loaded = await vault.load(sealed);
+
+      expect(loaded.instances.single.apiKey, secret);
+      expect(await file.read(), key);
+    },
+  );
+
+  test(
+    'keeps the Linux file key when Secret Service read-back does not match',
+    () async {
+      final key = Uint8List.fromList(
+        List<int>.generate(32, (index) => index + 3),
+      );
+      final file = MemoryVaultKeyStore(key: Uint8List.fromList(key));
+      final sealed = await CredentialVault(
+        MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+      ).encode([sample()]);
+      final vault = CredentialVault(
+        createPlatformVaultKeyStore(
+          useSecureStorage: true,
+          allowFileFallback: true,
+          secure: _MismatchedReadBackStore(),
+          file: file,
+        ),
+      );
+
+      final loaded = await vault.load(sealed);
+
+      expect(loaded.instances.single.apiKey, secret);
+      expect(await file.read(), key);
+    },
+  );
+
+  test('does not overwrite a Secret Service key with the Linux file', () async {
+    final primaryKey = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final fileKey = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 9),
+    );
+    final file = MemoryVaultKeyStore(key: Uint8List.fromList(fileKey));
+    final primary = MemoryVaultKeyStore(key: Uint8List.fromList(primaryKey));
+    final store = createPlatformVaultKeyStore(
+      useSecureStorage: true,
+      allowFileFallback: true,
+      secure: primary,
+      file: file,
+    );
+
+    expect(await store.read(), primaryKey);
+    expect(await primary.read(), primaryKey);
+    expect(await file.read(), fileKey);
+  });
+
+  test(
+    'does not read the Linux file when Secret Service times out or stays locked',
+    () async {
+      final fileKey = Uint8List.fromList(
+        List<int>.generate(32, (index) => index + 4),
+      );
+      final timeoutFile = MemoryVaultKeyStore(key: Uint8List.fromList(fileKey));
+      final lockedFile = MemoryVaultKeyStore(key: Uint8List.fromList(fileKey));
+      final timeoutStore = createPlatformVaultKeyStore(
+        useSecureStorage: true,
+        allowFileFallback: true,
+        secure: _TimeoutKeyStore(),
+        file: timeoutFile,
+      );
+      final lockedStore = createPlatformVaultKeyStore(
+        useSecureStorage: true,
+        allowFileFallback: true,
+        secure: _LockedKeyStore(),
+        file: lockedFile,
+      );
+
+      await expectLater(
+        timeoutStore.read(),
+        throwsA(isA<VaultKeyUnavailable>()),
+      );
+      await expectLater(
+        lockedStore.read(),
+        throwsA(isA<VaultKeyUnavailable>()),
+      );
+      expect(await timeoutFile.read(), fileKey);
+      expect(await lockedFile.read(), fileKey);
+    },
+  );
+
   test('allows a vault write that finishes after the read timeout', () async {
     final secure = _DelayedWriteKeyStore(
       delay: const Duration(milliseconds: 60),
@@ -658,6 +793,9 @@ class _FailFirstReadStore implements VaultKeyStore {
     writes++;
     _key = Uint8List.fromList(key);
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _ThrowingReadStore implements VaultKeyStore {
@@ -674,6 +812,9 @@ class _ThrowingReadStore implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     writes++;
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _NoSecretServiceStore implements VaultKeyStore {
@@ -691,6 +832,9 @@ class _NoSecretServiceStore implements VaultKeyStore {
     'org.freedesktop.DBus.Error.ServiceUnknown: The name '
     'org.freedesktop.secrets was not provided by any .service files',
   );
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _TimeoutKeyStore implements VaultKeyStore {
@@ -707,6 +851,9 @@ class _TimeoutKeyStore implements VaultKeyStore {
     writes++;
     throw TimeoutException('keystore');
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _LockedKeyStore implements VaultKeyStore {
@@ -727,6 +874,9 @@ class _LockedKeyStore implements VaultKeyStore {
       'org.freedesktop.Secret.Error.IsLocked: The unlock prompt was cancelled',
     );
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _ExistingKeyThenAbsent implements VaultKeyStore {
@@ -749,6 +899,9 @@ class _ExistingKeyThenAbsent implements VaultKeyStore {
       'org.freedesktop.secrets was not provided by any .service files',
     );
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _CountingFailRead implements VaultKeyStore {
@@ -768,6 +921,29 @@ class _CountingFailRead implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     writes++;
   }
+
+  @override
+  Future<void> delete() async {}
+}
+
+class _MismatchedReadBackStore implements VaultKeyStore {
+  var _reads = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async {
+    _reads++;
+    if (_reads == 1) return null;
+    return Uint8List(32);
+  }
+
+  @override
+  Future<void> write(Uint8List key) async {}
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _RejectingKeyStore implements VaultKeyStore {
@@ -784,6 +960,9 @@ class _RejectingKeyStore implements VaultKeyStore {
     writes++;
     throw StateError('Credential vault key was not stored');
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _UnreadableKeyStore implements VaultKeyStore {
@@ -795,6 +974,9 @@ class _UnreadableKeyStore implements VaultKeyStore {
 
   @override
   Future<void> write(Uint8List key) async {}
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _DelayedWriteKeyStore implements VaultKeyStore {
@@ -817,6 +999,9 @@ class _DelayedWriteKeyStore implements VaultKeyStore {
     await Future<void>.delayed(delay);
     _key = Uint8List.fromList(key);
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _HangingKeyStore implements VaultKeyStore {
@@ -836,6 +1021,9 @@ class _HangingKeyStore implements VaultKeyStore {
     calls++;
     return Completer<void>().future;
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _WebKeyStore implements VaultKeyStore {
@@ -849,4 +1037,7 @@ class _WebKeyStore implements VaultKeyStore {
 
   @override
   Future<void> write(Uint8List key) async {}
+
+  @override
+  Future<void> delete() async {}
 }

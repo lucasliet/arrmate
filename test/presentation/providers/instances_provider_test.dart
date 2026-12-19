@@ -1060,6 +1060,9 @@ class _ThrowingReadVault implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     writes++;
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 class _RejectingVaultKeyStore implements VaultKeyStore {
@@ -1073,6 +1076,9 @@ class _RejectingVaultKeyStore implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     throw StateError('Credential vault key was not stored');
   }
+
+  @override
+  Future<void> delete() async {}
 }
 
 Future<void> _waitUntilLoaded(ProviderContainer container) async {

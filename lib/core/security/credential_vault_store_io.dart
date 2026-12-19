@@ -146,6 +146,11 @@ class SecureVaultKeyStore implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     await _storage.write(key: _keyName, value: base64Encode(key));
   }
+
+  @override
+  Future<void> delete() async {
+    await _storage.delete(key: _keyName);
+  }
 }
 
 /// OS vault with no file fallback.
@@ -176,6 +181,9 @@ class _SecureOnlyVaultKeyStore implements VaultKeyStore {
   Future<void> write(Uint8List key) {
     return _requireVault(_primary.write(key), writeTimeout);
   }
+
+  @override
+  Future<void> delete() => _primary.delete();
 }
 
 /// Runs [action] and turns a timeout or platform error into
@@ -232,8 +240,11 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
     }
     try {
       final value = await primary.read().timeout(timeout);
-      if (value != null) _primaryHasKey = true;
-      return value;
+      if (value != null) {
+        _primaryHasKey = true;
+        return value;
+      }
+      return _migrateFileKeyIntoPrimary();
     } on VaultKeyUnavailable {
       rethrow;
     } on TimeoutException {
@@ -251,6 +262,42 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
         'key in a private Linux file',
       );
       return fallback.read();
+    }
+  }
+
+  Future<Uint8List?> _migrateFileKeyIntoPrimary() async {
+    final Uint8List? fileKey;
+    try {
+      fileKey = await fallback.read();
+    } catch (error) {
+      logger.warning(
+        '[CredentialVault] Vault key file could not be read '
+        '(${error.runtimeType})',
+      );
+      throw const VaultKeyUnavailable();
+    }
+    if (fileKey == null || fileKey.length != 32) return null;
+    try {
+      await primary.write(fileKey).timeout(writeTimeout);
+      final stored = await primary.read().timeout(timeout);
+      if (stored == null ||
+          stored.length != 32 ||
+          !_sameKeyBytes(stored, fileKey)) {
+        logger.warning(
+          '[CredentialVault] Secret Service did not keep the migrated vault '
+          'key; the Linux key file was left in place',
+        );
+        return fileKey;
+      }
+      await fallback.delete();
+      _primaryHasKey = true;
+      return stored;
+    } catch (error) {
+      logger.warning(
+        '[CredentialVault] Vault key file was not migrated '
+        '(${error.runtimeType})',
+      );
+      return fileKey;
     }
   }
 
@@ -285,4 +332,21 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
       await fallback.write(key);
     }
   }
+
+  @override
+  Future<void> delete() async {
+    if (!usePrimary) {
+      await fallback.delete();
+      return;
+    }
+    await primary.delete();
+  }
+}
+
+bool _sameKeyBytes(List<int> left, List<int> right) {
+  if (left.length != right.length) return false;
+  for (var index = 0; index < left.length; index++) {
+    if (left[index] != right[index]) return false;
+  }
+  return true;
 }

@@ -41,6 +41,15 @@ class FileVaultKeyStore implements VaultKeyStore {
     return bytes;
   }
 
+  /// Deletes the key file when it exists.
+  @override
+  Future<void> delete() async {
+    final file = await _keyFile();
+    if (await file.exists()) {
+      await file.delete();
+    }
+  }
+
   /// Writes [key] to a private file. Throws when it cannot be restricted.
   ///
   /// The temporary file is created empty and restricted to the owner before

@@ -27,6 +27,9 @@ abstract class VaultKeyStore {
 
   /// Persists [key]. Throws when the key could not be stored privately.
   Future<void> write(Uint8List key);
+
+  /// Removes the stored key when this store can delete it.
+  Future<void> delete();
 }
 
 /// In-memory key store used by tests.
@@ -52,6 +55,11 @@ class MemoryVaultKeyStore implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     _key = Uint8List.fromList(key);
   }
+
+  @override
+  Future<void> delete() async {
+    _key = null;
+  }
 }
 
 /// Store that cannot keep a key, so secrets stay plaintext.
@@ -74,4 +82,7 @@ class PlaintextVaultKeyStore implements VaultKeyStore {
       'Credential vault key was not stored (${key.length} bytes)',
     );
   }
+
+  @override
+  Future<void> delete() async {}
 }

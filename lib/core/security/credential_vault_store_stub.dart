@@ -19,4 +19,7 @@ class _UnavailableVaultKeyStore implements VaultKeyStore {
 
   @override
   Future<void> write(Uint8List key) async {}
+
+  @override
+  Future<void> delete() async {}
 }
