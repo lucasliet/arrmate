@@ -389,6 +389,12 @@ abstract class AppLocalizations {
   /// **'Save a .json copy on this device'**
   String get backupExportToFileSubtitle;
 
+  /// No description provided for @backupExportPlaintextNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The exported backup file contains instance credentials in plaintext. Keep the file private.'**
+  String get backupExportPlaintextNotice;
+
   /// No description provided for @backupExported.
   ///
   /// In en, this message translates to:

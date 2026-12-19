@@ -179,6 +179,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardar una copia .json en este dispositivo';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'El archivo de copia exportado contiene las credenciales de las instancias en texto plano. Guarda el archivo en privado.';
+
+  @override
   String backupExported(String fileName) {
     return 'Copia exportada a $fileName';
   }

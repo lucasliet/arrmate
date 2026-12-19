@@ -177,6 +177,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportToFileSubtitle => 'Save a .json copy on this device';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'The exported backup file contains instance credentials in plaintext. Keep the file private.';
+
+  @override
   String backupExported(String fileName) {
     return 'Backup exported to $fileName';
   }

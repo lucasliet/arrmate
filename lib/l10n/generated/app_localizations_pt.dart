@@ -179,6 +179,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Salvar uma cópia .json neste dispositivo';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'O arquivo de backup exportado contém as credenciais das instâncias em texto puro. Mantenha o arquivo privado.';
+
+  @override
   String backupExported(String fileName) {
     return 'Backup exportado para $fileName';
   }
@@ -5218,6 +5222,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get backupExportToFileSubtitle =>
       'Salvar uma cópia .json neste dispositivo';
+
+  @override
+  String get backupExportPlaintextNotice =>
+      'O arquivo de backup exportado contém as credenciais das instâncias em texto puro. Mantenha o arquivo privado.';
 
   @override
   String backupExported(String fileName) {

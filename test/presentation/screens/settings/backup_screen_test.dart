@@ -382,6 +382,23 @@ void main() {
     expect(find.byKey(const Key('backupImportFileButton')), findsOneWidget);
   });
 
+  testWidgets('warns that an exported backup stores credentials in plaintext', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, const BackupState(isConfigured: false));
+
+    expect(
+      find.byKey(const Key('backupExportPlaintextNotice')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'The exported backup file contains instance credentials in plaintext. Keep the file private.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shouldShowLocalBackupActions_whenBuildLacksCredentials', (
     tester,
   ) async {

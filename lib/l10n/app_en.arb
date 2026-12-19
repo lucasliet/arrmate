@@ -76,6 +76,7 @@
   "backupDriveUnavailableTitle": "Google Drive backup not available",
   "backupExportToFile": "Export backup to file",
   "backupExportToFileSubtitle": "Save a .json copy on this device",
+  "backupExportPlaintextNotice": "The exported backup file contains instance credentials in plaintext. Keep the file private.",
   "backupExported": "Backup exported to {fileName}",
   "@backupExported": {
     "placeholders": {

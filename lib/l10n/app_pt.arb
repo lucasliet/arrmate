@@ -48,6 +48,7 @@
   "backupDriveUnavailableTitle": "Backup no Google Drive indisponível",
   "backupExportToFile": "Exportar backup para arquivo",
   "backupExportToFileSubtitle": "Salvar uma cópia .json neste dispositivo",
+  "backupExportPlaintextNotice": "O arquivo de backup exportado contém as credenciais das instâncias em texto puro. Mantenha o arquivo privado.",
   "backupExported": "Backup exportado para {fileName}",
   "backupFoundMessage": "Salvo em {time}. Restaure-o para trazer as configurações e instâncias para este dispositivo. Os backups automáticos ficam pausados até você restaurar ou fazer um backup manual.",
   "backupFoundTitle": "Backup encontrado no seu Google Drive",
