@@ -211,6 +211,31 @@ void main() {
     });
   });
 
+  group('GoogleOAuthServiceImpl restoreSession', () {
+    test('returns null when account fetch fails', () async {
+      when(() => tokenStore.readAll()).thenAnswer(
+        (_) async => <String, String>{'refresh_token': 'stored-refresh'},
+      );
+      stubTokenExchange();
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: '/userinfo'),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+      final service = createService(
+        FakeGoogleCodeListener(result: 'auth-code'),
+      );
+
+      expect(await service.restoreSession(), isNull);
+    });
+  });
+
   group('GoogleOAuthServiceImpl access tokens', () {
     test('shouldRefreshExpiredAccessToken', () async {
       // Given
