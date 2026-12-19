@@ -51,6 +51,17 @@ void main() {
       );
       expect(redacted, 'https://[host]/[topic]/json?[redacted]');
       expect(redacted, isNot(contains(topic)));
+      for (final suffix in ['sse', 'raw', 'ws']) {
+        final other = SensitiveDataRedactor.redact(
+          'https://ntfy.sh/$topic/$suffix',
+        );
+        expect(other, 'https://[host]/[topic]/$suffix');
+        expect(other, isNot(contains(topic)));
+      }
+      expect(
+        SensitiveDataRedactor.redact(redacted),
+        'https://[host]/[topic]/json?[redacted]',
+      );
     });
 
     test('should redact complete URL queries and fragments', () {

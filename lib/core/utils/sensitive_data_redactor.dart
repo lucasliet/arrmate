@@ -102,7 +102,16 @@ class SensitiveDataRedactor {
     return redact(input);
   }
 
-  static final _ntfyJsonPath = RegExp(r'^/[^/]+/json$');
+  static final _ntfyTopicPath = RegExp(r'^/([^/]+)/(json|sse|raw|ws)$');
+
+  /// URL whose authority was already replaced with `[host]` or `[ip]`.
+  ///
+  /// [Uri.tryParse] rejects those authorities, so a second redaction pass
+  /// would otherwise collapse the whole URL to `[url]`.
+  static final _maskedUrl = RegExp(
+    r'^(https?)://(\[(?:host|ip)\])(:\d{1,5})?(/[^?#]*)?(\?[^#]*)?(#.*)?$',
+    caseSensitive: false,
+  );
 
   static const _fileExtensions = {
     'ass',
@@ -155,6 +164,9 @@ class SensitiveDataRedactor {
 
   static String _redactUrl(String value) {
     try {
+      final masked = _redactMaskedUrl(value);
+      if (masked != null) return masked;
+
       final uri = Uri.tryParse(value);
       if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
         return '[url]';
@@ -163,13 +175,28 @@ class SensitiveDataRedactor {
       final port = uri.hasPort ? ':${uri.port}' : '';
       final query = uri.hasQuery ? '?[redacted]' : '';
       final fragment = uri.hasFragment ? '#[redacted]' : '';
-      final path = _ntfyJsonPath.hasMatch(uri.path)
-          ? '/[topic]/json'
-          : uri.path;
+      final topicPath = _ntfyTopicPath.firstMatch(uri.path);
+      final path = topicPath == null
+          ? uri.path
+          : '/[topic]/${topicPath.group(2)}';
       return '${uri.scheme}://[host]$port$path$query$fragment';
     } on FormatException {
       return '[url]';
     }
+  }
+
+  static String? _redactMaskedUrl(String value) {
+    final match = _maskedUrl.firstMatch(value);
+    if (match == null) return null;
+    final path = match.group(4) ?? '';
+    final topicPath = _ntfyTopicPath.firstMatch(path);
+    final safePath = topicPath == null
+        ? path
+        : '/[topic]/${topicPath.group(2)}';
+    final port = match.group(3) ?? '';
+    final query = match.group(5) == null ? '' : '?[redacted]';
+    final fragment = match.group(6) == null ? '' : '#[redacted]';
+    return '${match.group(1)}://${match.group(2)}$port$safePath$query$fragment';
   }
 
   static String _redactIpv6Candidate(Match match) {
