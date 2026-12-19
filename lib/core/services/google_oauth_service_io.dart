@@ -66,7 +66,11 @@ class GoogleOAuthServiceImpl extends GoogleOAuthService {
       }
       return _fetchAccount(accessToken);
     } catch (error, stackTrace) {
-      logger.warning('[GoogleOAuth] Session restore failed', error, stackTrace);
+      logger.warning(
+        '[GoogleOAuth] Session restore failed',
+        error.runtimeType,
+        stackTrace,
+      );
       return null;
     }
   }
