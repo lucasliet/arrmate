@@ -232,16 +232,22 @@ void main() {
         when(
           () => mockApi.getEpisodes(any()),
         ).thenAnswer((_) async => episodes);
-        when(() => mockApi.deleteSeriesFiles(any())).thenAnswer((_) async {});
-        when(
-          () => mockApi.monitorEpisodes(any(), any()),
-        ).thenAnswer((_) async {});
+        final order = <String>[];
+        when(() => mockApi.deleteSeriesFiles(any())).thenAnswer((_) async {
+          order.add('delete');
+        });
+        when(() => mockApi.monitorEpisodes(any(), any())).thenAnswer((
+          _,
+        ) async {
+          order.add('unmonitor');
+        });
 
         // When
         final count = await repository.deleteSeriesFiles(7, seasonNumber: 1);
 
         // Then
         expect(count, 2);
+        expect(order, ['unmonitor', 'delete']);
         verify(() => mockApi.getEpisodes(7)).called(1);
         verifyNever(() => mockApi.getSeriesFiles(any()));
         final fileIds =
@@ -256,6 +262,34 @@ void main() {
                 as List<int>;
         expect(fileIds.toSet(), {100, 101});
         expect(episodeIds.toSet(), {1, 2, 3});
+      },
+    );
+
+    test(
+      'deleteSeriesFiles does not delete files when unmonitor fails',
+      () async {
+        when(() => mockApi.getEpisodes(any())).thenAnswer(
+          (_) async => const [
+            Episode(
+              id: 1,
+              seriesId: 7,
+              seasonNumber: 1,
+              episodeNumber: 1,
+              hasFile: true,
+              episodeFileId: 100,
+            ),
+          ],
+        );
+        when(
+          () => mockApi.monitorEpisodes(any(), any()),
+        ).thenThrow(StateError('unmonitor failed'));
+        when(() => mockApi.deleteSeriesFiles(any())).thenAnswer((_) async {});
+
+        await expectLater(
+          repository.deleteSeriesFiles(7, seasonNumber: 1),
+          throwsA(isA<StateError>()),
+        );
+        verifyNever(() => mockApi.deleteSeriesFiles(any()));
       },
     );
 
