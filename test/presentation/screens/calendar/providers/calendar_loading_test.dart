@@ -15,6 +15,10 @@ final _mutableCalendarNowProvider = StateProvider<DateTime>(
   (ref) => DateTime.utc(2026, 7, 29),
 );
 
+final _mutableRadarrInstancesProvider = StateProvider<List<Instance>>(
+  (ref) => const [],
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -278,6 +282,41 @@ void main() {
         );
       },
     );
+  });
+
+  test('should load events after the first Radarr instance is added', () async {
+    final home = _instance('home', 'Home');
+    final repository = _MockMovieRepository();
+    final now = DateTime.utc(2026, 7, 29);
+    when(
+      () => repository.getCalendar(
+        start: any(named: 'start'),
+        end: any(named: 'end'),
+      ),
+    ).thenAnswer((_) async => [_movie(1, now.add(const Duration(days: 1)))]);
+    final container = ProviderContainer(
+      overrides: [
+        calendarNowProvider.overrideWithValue(now),
+        instancesByTypeProvider(
+          InstanceType.radarr,
+        ).overrideWith((ref) => ref.watch(_mutableRadarrInstancesProvider)),
+        instancesByTypeProvider(
+          InstanceType.sonarr,
+        ).overrideWithValue(const []),
+        movieRepositoryForInstanceProvider(home).overrideWithValue(repository),
+      ],
+    );
+    final subscription = container.listen(calendarProvider, (_, _) {});
+    addTearDown(subscription.close);
+    addTearDown(container.dispose);
+
+    expect(await container.read(calendarProvider.future), isEmpty);
+
+    container.read(_mutableRadarrInstancesProvider.notifier).state = [home];
+    final events = await container.read(calendarProvider.future);
+
+    expect(events, hasLength(1));
+    expect(events.single.instanceId, home.id);
   });
 }
 
