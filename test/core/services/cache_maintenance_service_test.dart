@@ -17,14 +17,18 @@ void main() {
         // Given
         final cacheManager = MockCacheManager();
         when(cacheManager.emptyCache).thenAnswer((_) async {});
-        final service = CacheMaintenanceService(cacheManager: cacheManager);
+        final clearedAt = DateTime.utc(2026, 3, 4, 5, 6);
+        final service = CacheMaintenanceService(
+          cacheManager: cacheManager,
+          clock: () => clearedAt,
+        );
 
         // When
         await service.clearImageCache();
 
         // Then
         verify(cacheManager.emptyCache).called(1);
-        expect(service.lastClearedAt, isNotNull);
+        expect(service.lastClearedAt, clearedAt);
       },
     );
 
@@ -34,13 +38,17 @@ void main() {
         // Given
         final cacheManager = MockCacheManager();
         when(cacheManager.emptyCache).thenThrow(Exception('disk unavailable'));
-        final service = CacheMaintenanceService(cacheManager: cacheManager);
+        final clearedAt = DateTime.utc(2026, 3, 4, 5, 6);
+        final service = CacheMaintenanceService(
+          cacheManager: cacheManager,
+          clock: () => clearedAt,
+        );
 
         // When
         await service.clearImageCache();
 
         // Then
-        expect(service.lastClearedAt, isNotNull);
+        expect(service.lastClearedAt, clearedAt);
         verify(cacheManager.emptyCache).called(1);
       },
     );
