@@ -319,6 +319,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
       action = await resolveSeedingAction(
         context: context,
         minimumSeedingDays: minimumSeedingDays,
+        footnote: l10n.purgeSeasonFilesRemovedEitherWay,
         preview: (seconds) => purgeService.previewSeason(
           series.id,
           episodeIds,

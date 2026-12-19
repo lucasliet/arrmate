@@ -2458,6 +2458,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get purgeSharedPackFoundTitle => 'Pack de várias temporadas';
 
   @override
+  String get purgeSeasonFilesRemovedEitherWay =>
+      'De qualquer forma, os arquivos da temporada serão excluídos. A série continua na biblioteca.';
+
+  @override
   String get purgeTitleRemovedEitherWay =>
       'De qualquer forma, o título será removido da biblioteca e seus arquivos serão excluídos.';
 
@@ -7493,6 +7497,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get purgeSharedPackFoundTitle => 'Pack de várias temporadas';
+
+  @override
+  String get purgeSeasonFilesRemovedEitherWay =>
+      'De qualquer forma, os arquivos da temporada serão excluídos. A série continua na biblioteca.';
 
   @override
   String get purgeTitleRemovedEitherWay =>

@@ -681,6 +681,7 @@
   "purgeSeededFor": "Semeado por {duration}",
   "purgeSharedPackFoundContent": "Este torrent também contém episódios de temporadas que você não está expurgando. Excluí-lo remove esses downloads também. Excluir mesmo assim?",
   "purgeSharedPackFoundTitle": "Pack de várias temporadas",
+  "purgeSeasonFilesRemovedEitherWay": "De qualquer forma, os arquivos da temporada serão excluídos. A série continua na biblioteca.",
   "purgeTitleRemovedEitherWay": "De qualquer forma, o título será removido da biblioteca e seus arquivos serão excluídos.",
   "purgeTorrentBelowMinimum": "Este torrent semeou por menos que o mínimo de {days, plural, =0{0 dias} =1{1 dia} other{{days} dias}}:",
   "purgeTorrentStillSeeding": "Torrent ainda semeando",

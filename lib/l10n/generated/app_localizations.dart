@@ -4187,6 +4187,12 @@ abstract class AppLocalizations {
   /// **'Multi-season pack found'**
   String get purgeSharedPackFoundTitle;
 
+  /// No description provided for @purgeSeasonFilesRemovedEitherWay.
+  ///
+  /// In en, this message translates to:
+  /// **'The season\'s files will still be deleted either way. The series stays in the library.'**
+  String get purgeSeasonFilesRemovedEitherWay;
+
   /// No description provided for @purgeTitleRemovedEitherWay.
   ///
   /// In en, this message translates to:
