@@ -15,11 +15,11 @@ import 'vault_key_store.dart';
 /// Android, iOS, macOS, and Windows use only the OS vault. A missing key
 /// comes back as null. A read or write failure throws [VaultKeyUnavailable]
 /// so the caller does not replace the stored key or the saved ciphertext.
-/// Linux uses a `chmod 600` file only when the session bus is missing. A
-/// timeout or error from libsecret is a failure, not a reason to create a
-/// second key in a file. That file is never a fallback on the other
-/// platforms, because the app support directory is included in Android Auto
-/// Backup.
+/// Linux uses a `chmod 600` file when the session bus is missing, or when
+/// the Secret Service is not on the bus. A timeout, a locked keyring, or a
+/// cancelled unlock stays a failure and does not create a second key. That
+/// file is never a fallback on the other platforms, because the app support
+/// directory is included in Android Auto Backup.
 ///
 /// [allowFileFallback] overrides the Linux check for tests.
 VaultKeyStore createPlatformVaultKeyStore({
@@ -65,6 +65,38 @@ bool _secureStorageAvailable() {
   if (!Platform.isLinux) return true;
   final bus = Platform.environment['DBUS_SESSION_BUS_ADDRESS'];
   return bus != null && bus.isNotEmpty;
+}
+
+/// Whether [error] means the Secret Service is not running.
+///
+/// A timeout, a locked keyring, or a cancelled unlock is not absence: the
+/// key may still be stored and must not be replaced by a file.
+bool secretServiceIsAbsent(Object error) {
+  if (error is TimeoutException) return false;
+  final text = '$error'.toLowerCase();
+  if (text.contains('timeout') ||
+      text.contains('locked') ||
+      text.contains('islocked') ||
+      text.contains('cancel') ||
+      text.contains('dismiss')) {
+    return false;
+  }
+  final mentionsSecrets =
+      text.contains('org.freedesktop.secrets') ||
+      text.contains('org.freedesktop.secret.');
+  final serviceUnknown =
+      text.contains('serviceunknown') ||
+      text.contains('service unknown') ||
+      text.contains('was not provided by any .service') ||
+      text.contains('no owner') ||
+      text.contains('name has no owner');
+  final noProvider =
+      text.contains('no provider') ||
+      text.contains('no secret service') ||
+      text.contains('secret service is unavailable') ||
+      text.contains('cannot find secret service');
+  if (noProvider) return true;
+  return mentionsSecrets && (serviceUnknown || text.contains('not provided'));
 }
 
 /// OS secure storage (Keystore, Keychain, DPAPI, libsecret).
@@ -160,6 +192,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
   final bool usePrimary;
   final Duration timeout;
   var _warned = false;
+  var _primaryHasKey = false;
 
   @override
   bool get supportsKeys =>
@@ -172,24 +205,67 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
   }
 
   @override
-  Future<Uint8List?> read() => _call(primary.read, fallback.read);
-
-  @override
-  Future<void> write(Uint8List key) {
-    return _call(() => primary.write(key), () => fallback.write(key));
-  }
-
-  Future<T> _call<T>(
-    Future<T> Function() primaryCall,
-    Future<T> Function() fallbackCall,
-  ) {
+  Future<Uint8List?> read() async {
     if (!usePrimary) {
       _warnOnce(
         '[CredentialVault] No D-Bus session bus; storing the vault key in a '
         'private file',
       );
-      return fallbackCall();
+      return fallback.read();
     }
-    return _requireVault(primaryCall(), timeout);
+    try {
+      final value = await primary.read().timeout(timeout);
+      if (value != null) _primaryHasKey = true;
+      return value;
+    } on VaultKeyUnavailable {
+      rethrow;
+    } on TimeoutException {
+      throw const VaultKeyUnavailable();
+    } catch (error) {
+      if (_primaryHasKey || !secretServiceIsAbsent(error)) {
+        logger.warning(
+          '[CredentialVault] Secure storage could not be read '
+          '(${error.runtimeType})',
+        );
+        throw const VaultKeyUnavailable();
+      }
+      _warnOnce(
+        '[CredentialVault] Secret Service is unavailable; storing the vault '
+        'key in a private Linux file',
+      );
+      return fallback.read();
+    }
+  }
+
+  @override
+  Future<void> write(Uint8List key) async {
+    if (!usePrimary) {
+      _warnOnce(
+        '[CredentialVault] No D-Bus session bus; storing the vault key in a '
+        'private file',
+      );
+      await fallback.write(key);
+      return;
+    }
+    try {
+      await primary.write(key).timeout(timeout);
+    } on VaultKeyUnavailable {
+      rethrow;
+    } on TimeoutException {
+      throw const VaultKeyUnavailable();
+    } catch (error) {
+      if (_primaryHasKey || !secretServiceIsAbsent(error)) {
+        logger.warning(
+          '[CredentialVault] Secure storage could not be written '
+          '(${error.runtimeType})',
+        );
+        throw const VaultKeyUnavailable();
+      }
+      _warnOnce(
+        '[CredentialVault] Secret Service is unavailable; storing the vault '
+        'key in a private Linux file',
+      );
+      await fallback.write(key);
+    }
   }
 }

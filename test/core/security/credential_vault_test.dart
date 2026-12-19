@@ -13,6 +13,16 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const secret = 'server-key-value';
 
+  Instance named(String id) {
+    return Instance(
+      id: id,
+      type: InstanceType.radarr,
+      label: id,
+      url: 'http://radarr.local',
+      apiKey: secret,
+    );
+  }
+
   Instance sample() {
     return Instance(
       id: 'radarr-home',
@@ -214,9 +224,16 @@ void main() {
       vault.encode([sample()]),
       throwsA(isA<VaultKeyUnavailable>()),
     );
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(store.reads, 1);
     expect(store.writes, 0);
 
+    vault.retryKeyRead();
     final encoded = await vault.encode([sample()]);
+    expect(store.reads, 2);
     expect(store.writes, 0);
     expect(encoded, contains(credentialCipherPrefix));
     expect(
@@ -361,6 +378,124 @@ void main() {
     },
   );
 
+  test(
+    'uses the Linux key file when the Secret Service has no provider',
+    () async {
+      final file = MemoryVaultKeyStore();
+      final secure = _NoSecretServiceStore();
+      final vault = CredentialVault(
+        createPlatformVaultKeyStore(
+          useSecureStorage: true,
+          allowFileFallback: true,
+          secure: secure,
+          file: file,
+        ),
+      );
+
+      final encoded = await vault.encode([sample()]);
+
+      expect(encoded, isNot(contains(secret)));
+      expect(await file.read(), isNotNull);
+      expect((await vault.load(encoded)).instances.single.apiKey, secret);
+    },
+  );
+
+  test('does not write a file key when Secret Service times out', () async {
+    final file = MemoryVaultKeyStore();
+    final secure = _TimeoutKeyStore();
+    final vault = CredentialVault(
+      createPlatformVaultKeyStore(
+        useSecureStorage: true,
+        allowFileFallback: true,
+        secure: secure,
+        file: file,
+      ),
+    );
+
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(secure.writes, 0);
+    expect(await file.read(), isNull);
+  });
+
+  test('does not write a file key when the keyring stays locked', () async {
+    final file = MemoryVaultKeyStore();
+    final secure = _LockedKeyStore();
+    final vault = CredentialVault(
+      createPlatformVaultKeyStore(
+        useSecureStorage: true,
+        allowFileFallback: true,
+        secure: secure,
+        file: file,
+      ),
+    );
+
+    await expectLater(
+      vault.encode([sample()]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(secure.writes, 0);
+    expect(await file.read(), isNull);
+  });
+
+  test('does not copy an existing Secret Service key into the file', () async {
+    final key = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final file = MemoryVaultKeyStore();
+    final secure = _ExistingKeyThenAbsent(key);
+    final store = createPlatformVaultKeyStore(
+      useSecureStorage: true,
+      allowFileFallback: true,
+      secure: secure,
+      file: file,
+    );
+
+    expect(await store.read(), key);
+    await expectLater(
+      store.write(Uint8List(32)),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(secure.writes, 1);
+    expect(await file.read(), isNull);
+  });
+
+  test('asks the vault once per session when a read fails', () async {
+    final key = Uint8List.fromList(
+      List<int>.generate(32, (index) => index + 1),
+    );
+    final sealed = await CredentialVault(
+      MemoryVaultKeyStore(key: Uint8List.fromList(key)),
+    ).encode([named('one'), named('two'), named('three')]);
+    final store = _CountingFailRead();
+    final vault = CredentialVault(store);
+
+    final loaded = await vault.load(sealed);
+
+    expect(store.reads, 1);
+    expect(loaded.instances, hasLength(3));
+    expect(
+      loaded.instances.every((instance) => instance.credentialsUnreadable),
+      isTrue,
+    );
+    await expectLater(
+      vault.encode([named('four')]),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(store.reads, 1);
+    expect(store.writes, 0);
+
+    await vault.load(sealed);
+    expect(store.reads, 1);
+
+    vault.retryKeyRead();
+    await vault.load(sealed);
+    expect(store.reads, 2);
+    expect(store.writes, 0);
+  });
+
   test('uses the login keychain on macOS', () {
     expect(
       SecureVaultKeyStore.macOsOptions.usesDataProtectionKeychain,
@@ -495,6 +630,100 @@ class _ThrowingReadStore implements VaultKeyStore {
   @override
   Future<Uint8List?> read() async =>
       throw const FileSystemException('key file');
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+  }
+}
+
+class _NoSecretServiceStore implements VaultKeyStore {
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => throw StateError(
+    'org.freedesktop.DBus.Error.ServiceUnknown: The name '
+    'org.freedesktop.secrets was not provided by any .service files',
+  );
+
+  @override
+  Future<void> write(Uint8List key) async => throw StateError(
+    'org.freedesktop.DBus.Error.ServiceUnknown: The name '
+    'org.freedesktop.secrets was not provided by any .service files',
+  );
+}
+
+class _TimeoutKeyStore implements VaultKeyStore {
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => throw TimeoutException('keystore');
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    throw TimeoutException('keystore');
+  }
+}
+
+class _LockedKeyStore implements VaultKeyStore {
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => throw StateError(
+    'org.freedesktop.Secret.Error.IsLocked: The unlock prompt was cancelled',
+  );
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    throw StateError(
+      'org.freedesktop.Secret.Error.IsLocked: The unlock prompt was cancelled',
+    );
+  }
+}
+
+class _ExistingKeyThenAbsent implements VaultKeyStore {
+  _ExistingKeyThenAbsent(this.key);
+
+  final Uint8List key;
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async => Uint8List.fromList(key);
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    throw StateError(
+      'org.freedesktop.DBus.Error.ServiceUnknown: The name '
+      'org.freedesktop.secrets was not provided by any .service files',
+    );
+  }
+}
+
+class _CountingFailRead implements VaultKeyStore {
+  int reads = 0;
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async {
+    reads++;
+    throw TimeoutException('locked prompt');
+  }
 
   @override
   Future<void> write(Uint8List key) async {

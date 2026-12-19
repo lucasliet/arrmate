@@ -61,6 +61,18 @@ class CredentialVault {
   final Map<String, Map<String, dynamic>> _sealed = {};
   SecretKey? _key;
   var _keyLoaded = false;
+  var _readUnavailable = false;
+
+  /// Clears a remembered read failure so the next read asks the vault again.
+  ///
+  /// A failed read stays unavailable for the rest of this vault's life, which
+  /// is one app session. Opening the app again builds a new vault. This is
+  /// the explicit retry.
+  void retryKeyRead() {
+    _readUnavailable = false;
+    _keyLoaded = false;
+    _key = null;
+  }
 
   /// Original ciphertext for [instanceId] when its secrets cannot be read.
   Map<String, dynamic>? sealedSecrets(String instanceId) => _sealed[instanceId];
@@ -402,6 +414,7 @@ class CredentialVault {
   }
 
   Future<SecretKey?> _existingKey() async {
+    if (_readUnavailable) throw const VaultKeyUnavailable();
     if (_keyLoaded) return _key;
     if (!_store.supportsKeys) {
       _keyLoaded = true;
@@ -413,6 +426,7 @@ class CredentialVault {
     } catch (error) {
       _key = null;
       _keyLoaded = false;
+      _readUnavailable = true;
       if (error is VaultKeyUnavailable) rethrow;
       logger.warning(
         '[CredentialVault] Vault key could not be read (${error.runtimeType})',
@@ -426,6 +440,7 @@ class CredentialVault {
   }
 
   Future<SecretKey?> _keyForWrite() async {
+    if (_readUnavailable) throw const VaultKeyUnavailable();
     final existing = await _existingKey();
     if (existing != null || !_store.supportsKeys) return existing;
     final created = await _algorithm.newSecretKey();
