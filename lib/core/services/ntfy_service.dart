@@ -172,9 +172,8 @@ class NtfyService extends ChangeNotifier {
         logger.warning('[NtfyService] Invalid message format');
         return;
       }
-      _rememberMessage(message);
-
       if (message.isMessage) {
+        _rememberMessage(message);
         logger.info(
           '[NtfyService] Adding in-app notification: ${message.title ?? "Arrmate"}',
         );
@@ -282,9 +281,9 @@ class NtfyService extends ChangeNotifier {
           try {
             final json = jsonDecode(line) as Map<String, dynamic>;
             final message = NtfyMessage.tryParse(json);
-            if (message != null) _rememberMessage(message);
 
             if (message != null && message.isMessage) {
+              _rememberMessage(message);
               final notification = await _notificationService
                   .addFromNtfyMessage(message);
               onNotificationReceived?.call(notification);

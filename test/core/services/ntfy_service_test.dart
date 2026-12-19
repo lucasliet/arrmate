@@ -343,6 +343,67 @@ void main() {
           isTrue,
         );
       });
+
+      test('does not resume from open or keepalive events', () async {
+        final urls = <String>[];
+        final stream = StreamController<Uint8List>.broadcast();
+        addTearDown(stream.close);
+        when(
+          () => mockNotificationService.addFromNtfyMessage(any()),
+        ).thenAnswer(
+          (_) async => AppNotification(
+            id: 'msg-9',
+            title: 'Imported',
+            message: 'imported',
+            type: NotificationType.download,
+            priority: NotificationPriority.medium,
+            timestamp: DateTime.now(),
+          ),
+        );
+        when(
+          () => mockDio.get<ResponseBody>(
+            any(),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((invocation) async {
+          urls.add(invocation.positionalArguments.first as String);
+          return Response<ResponseBody>(
+            requestOptions: RequestOptions(path: ''),
+            data: ResponseBody(stream.stream, 200),
+          );
+        });
+
+        ntfyService.onMessage({
+          'id': 'open-1',
+          'time': 1,
+          'event': 'open',
+          'topic': 'shows',
+        });
+        ntfyService.onMessage({
+          'id': 'ka-1',
+          'time': 2,
+          'event': 'keepalive',
+          'topic': 'shows',
+        });
+        await Future<void>.delayed(Duration.zero);
+        await ntfyService.connect('shows');
+        expect(urls.single, isNot(contains('since=')));
+
+        await ntfyService.disconnect();
+        ntfyService.onMessage({
+          'id': 'msg-9',
+          'time': 3,
+          'event': 'message',
+          'topic': 'shows',
+          'message': 'imported',
+        });
+        await Future<void>.delayed(Duration.zero);
+        await ntfyService.connect('shows');
+        expect(urls.last, contains('since=msg-9'));
+        expect(urls.last, isNot(contains('open-1')));
+        expect(urls.last, isNot(contains('ka-1')));
+      });
     });
   });
 }
