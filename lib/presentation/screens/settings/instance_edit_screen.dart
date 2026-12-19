@@ -83,7 +83,9 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       _urlController.text = draft.url;
       _alternativeUrlController.text = draft.alternativeUrl;
       _apiKeyController.text = draft.apiKey;
-      _type = draft.type ?? _type;
+      if (widget.initialType == null && draft.type != null) {
+        _type = draft.type!;
+      }
       _headers = List<InstanceHeader>.from(draft.headers);
       _nameController.addListener(_saveDraft);
       _urlController.addListener(_saveDraft);
@@ -511,49 +513,58 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
               .firstOrNull
         : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isEditing
-              ? context.l10n.instanceEditTitle
-              : context.l10n.settingsAddInstance,
+    return PopScope(
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop && widget.instanceId == null) {
+          ref.read(instanceEditDraftProvider).clear();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            isEditing
+                ? context.l10n.instanceEditTitle
+                : context.l10n.settingsAddInstance,
+          ),
+          actions: [
+            if (isEditing && _initialized)
+              IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: _isBusy ? null : _confirmDelete,
+              ),
+          ],
         ),
-        actions: [
-          if (isEditing && _initialized)
-            IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: _isBusy ? null : _confirmDelete,
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (editing?.credentialsUnreadable == true)
-            Material(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.key_off_outlined,
-                      color: Theme.of(context).colorScheme.onErrorContainer,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        context.l10n.settingsCredentialsUnreadable,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
+        body: Column(
+          children: [
+            if (editing?.credentialsUnreadable == true)
+              Material(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.key_off_outlined,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          context.l10n.settingsCredentialsUnreadable,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onErrorContainer,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          Expanded(child: _buildBody(context, isEditing, tourKeys)),
-        ],
+            Expanded(child: _buildBody(context, isEditing, tourKeys)),
+          ],
+        ),
       ),
     );
   }
