@@ -21,6 +21,10 @@ import 'vault_key_store.dart';
 /// file is never a fallback on the other platforms, because the app support
 /// directory is included in Android Auto Backup.
 ///
+/// Reads wait [secureTimeout] (2 seconds). Writes wait [secureWriteTimeout]
+/// (5 seconds) so a slow Keystore or Keychain save is not treated as a
+/// failure. Either timeout still throws [VaultKeyUnavailable].
+///
 /// [allowFileFallback] overrides the Linux check for tests.
 VaultKeyStore createPlatformVaultKeyStore({
   bool? useSecureStorage,
@@ -28,6 +32,7 @@ VaultKeyStore createPlatformVaultKeyStore({
   VaultKeyStore? secure,
   VaultKeyStore? file,
   Duration secureTimeout = const Duration(seconds: 2),
+  Duration secureWriteTimeout = const Duration(seconds: 5),
 }) {
   // Widget tests do not answer path_provider, and a pending platform call
   // leaves instance loading unfinished. The in-memory key is process-wide
@@ -43,7 +48,11 @@ VaultKeyStore createPlatformVaultKeyStore({
   final primary = secure ?? SecureVaultKeyStore();
   final fileAllowed = allowFileFallback ?? Platform.isLinux;
   if (!fileAllowed) {
-    return _SecureOnlyVaultKeyStore(primary, timeout: secureTimeout);
+    return _SecureOnlyVaultKeyStore(
+      primary,
+      timeout: secureTimeout,
+      writeTimeout: secureWriteTimeout,
+    );
   }
   final fallback =
       file ??
@@ -58,6 +67,7 @@ VaultKeyStore createPlatformVaultKeyStore({
     fallback: fallback,
     usePrimary: enabled,
     timeout: secureTimeout,
+    writeTimeout: secureWriteTimeout,
   );
 }
 
@@ -144,10 +154,15 @@ class SecureVaultKeyStore implements VaultKeyStore {
 /// [VaultKeyUnavailable], so the caller cannot mistake it for a missing key
 /// and create a new one.
 class _SecureOnlyVaultKeyStore implements VaultKeyStore {
-  _SecureOnlyVaultKeyStore(this._primary, {required this.timeout});
+  _SecureOnlyVaultKeyStore(
+    this._primary, {
+    required this.timeout,
+    required this.writeTimeout,
+  });
 
   final VaultKeyStore _primary;
   final Duration timeout;
+  final Duration writeTimeout;
 
   @override
   bool get supportsKeys => _primary.supportsKeys;
@@ -159,7 +174,7 @@ class _SecureOnlyVaultKeyStore implements VaultKeyStore {
 
   @override
   Future<void> write(Uint8List key) {
-    return _requireVault(_primary.write(key), timeout);
+    return _requireVault(_primary.write(key), writeTimeout);
   }
 }
 
@@ -185,12 +200,14 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
     required this.fallback,
     required this.usePrimary,
     required this.timeout,
+    required this.writeTimeout,
   });
 
   final VaultKeyStore primary;
   final VaultKeyStore fallback;
   final bool usePrimary;
   final Duration timeout;
+  final Duration writeTimeout;
   var _warned = false;
   var _primaryHasKey = false;
 
@@ -248,7 +265,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
       return;
     }
     try {
-      await primary.write(key).timeout(timeout);
+      await primary.write(key).timeout(writeTimeout);
     } on VaultKeyUnavailable {
       rethrow;
     } on TimeoutException {

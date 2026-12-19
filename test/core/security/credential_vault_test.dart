@@ -496,6 +496,45 @@ void main() {
     expect(store.writes, 0);
   });
 
+  test('allows a vault write that finishes after the read timeout', () async {
+    final secure = _DelayedWriteKeyStore(
+      delay: const Duration(milliseconds: 60),
+    );
+    final store = createPlatformVaultKeyStore(
+      allowFileFallback: false,
+      secure: secure,
+      secureTimeout: const Duration(milliseconds: 20),
+      secureWriteTimeout: const Duration(milliseconds: 200),
+    );
+    final key = Uint8List.fromList(List<int>.generate(32, (index) => index));
+
+    await store.write(key);
+
+    expect(await store.read(), key);
+  });
+
+  test('fails closed when a vault write exceeds the write timeout', () async {
+    final file = MemoryVaultKeyStore();
+    final secure = _DelayedWriteKeyStore(
+      delay: const Duration(milliseconds: 80),
+    );
+    final store = createPlatformVaultKeyStore(
+      useSecureStorage: true,
+      allowFileFallback: true,
+      secure: secure,
+      file: file,
+      secureTimeout: const Duration(milliseconds: 20),
+      secureWriteTimeout: const Duration(milliseconds: 20),
+    );
+
+    await expectLater(
+      store.write(Uint8List(32)),
+      throwsA(isA<VaultKeyUnavailable>()),
+    );
+    expect(secure.writes, 1);
+    expect(await file.read(), isNull);
+  });
+
   test('uses the login keychain on macOS', () {
     expect(
       SecureVaultKeyStore.macOsOptions.usesDataProtectionKeychain,
@@ -756,6 +795,28 @@ class _UnreadableKeyStore implements VaultKeyStore {
 
   @override
   Future<void> write(Uint8List key) async {}
+}
+
+class _DelayedWriteKeyStore implements VaultKeyStore {
+  _DelayedWriteKeyStore({required this.delay});
+
+  final Duration delay;
+  Uint8List? _key;
+  int writes = 0;
+
+  @override
+  bool get supportsKeys => true;
+
+  @override
+  Future<Uint8List?> read() async =>
+      _key == null ? null : Uint8List.fromList(_key!);
+
+  @override
+  Future<void> write(Uint8List key) async {
+    writes++;
+    await Future<void>.delayed(delay);
+    _key = Uint8List.fromList(key);
+  }
 }
 
 class _HangingKeyStore implements VaultKeyStore {
