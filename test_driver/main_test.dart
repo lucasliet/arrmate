@@ -1,5 +1,5 @@
 import 'package:flutter_driver/flutter_driver.dart';
-import 'package:flutter_test/flutter_test.dart' hide find;
+import 'package:test/test.dart';
 
 void main() {
   group('Arrmate App', () {

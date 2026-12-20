@@ -65,10 +65,18 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   mocktail: ^1.0.4
   riverpod_generator: ^2.6.3
+  test: any
 
 dependency_overrides:
   flutter_litert_lm:
     path: packages/flutter_litert_lm
+  # Hosted package:test 1.29.0 requires analyzer 8, which this repo's
+  # analyzer 7 generators cannot use. These copies keep the same VM
+  # runner and relax only the analyzer lower bound.
+  test:
+    path: packages/test
+  test_core:
+    path: packages/test_core
 
 flutter:
   generate: true
