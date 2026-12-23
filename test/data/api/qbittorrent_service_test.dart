@@ -149,6 +149,66 @@ void main() {
         'primary.test', // primary first again → not stuck on alternative
       ]);
     });
+
+    test('should reject a partial HTML body on a list request', () async {
+      final adapter = _RecordingAdapter(htmlHosts: {'primary.test'});
+      final service = _service(adapter);
+
+      await expectLater(
+        service.getTorrents(),
+        throwsA(isA<UnexpectedResponseError>()),
+      );
+    });
+
+    test(
+      'should not promote a fallback that returns a partial HTML body',
+      () async {
+        final adapter = _RecordingAdapter(
+          unavailableHosts: {'primary.test'},
+          htmlHosts: {'alternative.test'},
+        );
+        final service = _service(adapter);
+
+        await expectLater(
+          service.getTorrents(),
+          throwsA(isA<UnexpectedResponseError>()),
+        );
+
+        expect(adapter.requests.map((uri) => uri.host), [
+          'primary.test',
+          'alternative.test',
+        ]);
+
+        adapter.unavailableHosts.clear();
+        adapter.htmlHosts.clear();
+        final torrents = await service.getTorrents();
+        expect(torrents, hasLength(1));
+        expect(adapter.requests.last.host, 'primary.test');
+      },
+    );
+
+    test(
+      'should reject a partial HTML body on a string request before promoting a fallback',
+      () async {
+        final adapter = _RecordingAdapter(
+          unavailableHosts: {'primary.test'},
+          htmlHosts: {'alternative.test'},
+        );
+        final service = _service(adapter);
+
+        await expectLater(
+          service.testConnection(),
+          throwsA(isA<UnexpectedResponseError>()),
+        );
+
+        adapter.unavailableHosts.clear();
+        adapter.htmlHosts.clear();
+        adapter.requests.clear();
+        final torrents = await service.getTorrents();
+        expect(torrents, hasLength(1));
+        expect(adapter.requests.map((uri) => uri.host), ['primary.test']);
+      },
+    );
   });
 
   group('QBittorrentService start and stop', () {
@@ -500,6 +560,26 @@ void main() {
 
     _RecordingAdapter browserAdapter() =>
         _RecordingAdapter()..hideSessionCookie = true;
+
+    test(
+      'should not treat a partial HTML body as a proven browser session',
+      () async {
+        final adapter = browserAdapter()..htmlHosts.add('primary.test');
+        final service = _serviceCookie(adapter, browserManagedSession: true);
+
+        await expectLater(
+          service.getTorrents(),
+          throwsA(isA<UnexpectedResponseError>()),
+        );
+
+        adapter.htmlHosts.clear();
+        adapter.respond = (_) => 403;
+        await expectLater(
+          service.getTorrents(),
+          throwsA(isA<BrowserSessionUnavailableError>()),
+        );
+      },
+    );
 
     test('should explain that the browser did not keep the session when '
         'requests are rejected after an accepted login', () async {
@@ -1087,6 +1167,7 @@ QBittorrentService _serviceCookie(
 
 class _RecordingAdapter implements HttpClientAdapter {
   final Set<String> unavailableHosts;
+  final Set<String> htmlHosts;
   final Map<String, int> statusCodes;
 
   /// Status codes keyed by request path, for servers that serve only part of
@@ -1118,10 +1199,12 @@ class _RecordingAdapter implements HttpClientAdapter {
 
   _RecordingAdapter({
     Set<String>? unavailableHosts,
+    Set<String>? htmlHosts,
     Map<String, int>? statusCodes,
     Map<String, int>? pathStatusCodes,
     Map<String, String>? pathBodies,
   }) : unavailableHosts = unavailableHosts ?? {},
+       htmlHosts = htmlHosts ?? {},
        statusCodes = statusCodes ?? {},
        pathStatusCodes = pathStatusCodes ?? {},
        pathBodies = pathBodies ?? {};
@@ -1183,6 +1266,16 @@ class _RecordingAdapter implements HttpClientAdapter {
         statusCode,
         headers: {
           Headers.contentTypeHeader: [Headers.textPlainContentType],
+        },
+      );
+    }
+
+    if (htmlHosts.contains(uri.host)) {
+      return ResponseBody.fromString(
+        '<form action="/login"><p>Sign in</p></form>',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['text/html; charset=utf-8'],
         },
       );
     }
