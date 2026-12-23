@@ -25,10 +25,28 @@ void main() {
       // Then
       expect(adapter.request?.path, '/api/v3/calendar');
       expect(adapter.request?.queryParameters, {
-        'start': start.toIso8601String(),
-        'end': end.toIso8601String(),
+        'start': start.toUtc().toIso8601String(),
+        'end': end.toUtc().toIso8601String(),
         'unmonitored': 'true',
       });
+    });
+
+    test('should send a local calendar range in UTC', () async {
+      final adapter = _CalendarAdapter();
+      final api = RadarrApi(_instance(InstanceType.radarr), _client(adapter));
+      final start = DateTime(2026, 7, 1, 21);
+      final end = DateTime(2026, 8, 15, 21);
+
+      await api.getCalendar(start: start, end: end);
+
+      expect(
+        adapter.request?.queryParameters['start'],
+        start.toUtc().toIso8601String(),
+      );
+      expect(
+        adapter.request?.queryParameters['end'],
+        end.toUtc().toIso8601String(),
+      );
     });
 
     test(

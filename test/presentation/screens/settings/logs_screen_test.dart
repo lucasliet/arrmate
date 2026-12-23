@@ -1,3 +1,4 @@
+import 'package:arrmate/core/services/logger_service.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/advanced_providers.dart';
 import 'package:arrmate/presentation/screens/settings/logs_screen.dart';
@@ -34,6 +35,59 @@ void main() {
     );
     return (call.arguments as Map)['text'] as String;
   }
+
+  testWidgets('hides an ntfy topic in the log detail', (tester) async {
+    const topic = 'arrmate-private-topic-value';
+    logger.clearLogs();
+    logger.error(
+      '[SettingsNotifier] Failed to connect to ntfy on startup',
+      Exception('DioException: https://ntfy.sh/$topic/json?since=1'),
+      StackTrace.fromString('https://ntfy.sh/$topic/sse'),
+    );
+
+    final stored = logger.logs.single;
+    expect(
+      '${stored.message}${stored.error}${stored.stackTrace}',
+      isNot(contains(topic)),
+    );
+    expect('${stored.error}', contains('/[topic]/json'));
+    expect('${stored.stackTrace}', contains('/[topic]/sse'));
+    expect('${stored.stackTrace}', isNot(contains(topic)));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          arrLogInstancesProvider.overrideWithValue([
+            Instance(
+              id: 'radarr',
+              type: InstanceType.radarr,
+              label: 'Radarr',
+              url: 'https://radarr.example.com',
+              apiKey: 'key',
+            ),
+          ]),
+          arrLogLoaderProvider.overrideWithValue(
+            ({int page = 1}) async => _page(const []),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: LogsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App Logs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Failed to connect to [host]'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log Detail'), findsOneWidget);
+    expect(find.textContaining(topic), findsNothing);
+    expect(find.textContaining('/[topic]/json'), findsOneWidget);
+  });
 
   group('Log copy', () {
     testWidgets('should copy the exception along with the message', (

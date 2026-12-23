@@ -44,6 +44,26 @@ void main() {
       expect(redacted, isNot(contains('localhost')));
     });
 
+    test('should redact an ntfy topic path', () {
+      const topic = 'arrmate-private-topic-value';
+      final redacted = SensitiveDataRedactor.redact(
+        'https://ntfy.sh/$topic/json?poll=1&since=1',
+      );
+      expect(redacted, 'https://[host]/[topic]/json?[redacted]');
+      expect(redacted, isNot(contains(topic)));
+      for (final suffix in ['sse', 'raw', 'ws']) {
+        final other = SensitiveDataRedactor.redact(
+          'https://ntfy.sh/$topic/$suffix',
+        );
+        expect(other, 'https://[host]/[topic]/$suffix');
+        expect(other, isNot(contains(topic)));
+      }
+      expect(
+        SensitiveDataRedactor.redact(redacted),
+        'https://[host]/[topic]/json?[redacted]',
+      );
+    });
+
     test('should redact complete URL queries and fragments', () {
       final redacted = SensitiveDataRedactor.redact(
         'https://example.com/callback?auth_token=query-secret'

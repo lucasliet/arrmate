@@ -45,6 +45,14 @@ class BackupScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           _buildLocalBackupCard(context, ref, state),
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.backupExportPlaintextNotice,
+            key: const Key('backupExportPlaintextNotice'),
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );

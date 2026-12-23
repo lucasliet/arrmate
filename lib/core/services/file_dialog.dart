@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'file_dialog_session.dart';
 import 'logger_service.dart';
 
 /// Raised when the system has no service able to show a file dialog.
@@ -38,12 +39,26 @@ bool isFileDialogUnavailable(Object error, {bool? isLinuxDesktop}) {
 /// Runs [open], which shows a platform file dialog, and turns a missing
 /// dialog service into a [FileDialogUnavailableError].
 ///
-/// [open] must do nothing but open the dialog. Every other error is rethrown
-/// untouched.
+/// Linux without a session bus fails immediately, because there is no portal
+/// to show. Every other platform, and Linux with a session bus, waits until
+/// the user closes the dialog. A portal that answers with a D-Bus error is
+/// still reported as unavailable. [open] must do nothing but open the dialog.
+/// Every other error is rethrown untouched.
 Future<T> guardFileDialog<T>(
   Future<T> Function() open, {
   bool? isLinuxDesktop,
+  bool? hasSessionBus,
 }) async {
+  final onLinux =
+      isLinuxDesktop ??
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux);
+  final busAvailable = hasSessionBus ?? platformHasSessionBus();
+  if (onLinux && !busAvailable) {
+    logger.warning(
+      '[FileDialog] No D-Bus session bus; the file dialog was not opened',
+    );
+    throw const FileDialogUnavailableError();
+  }
   try {
     return await open();
   } catch (error) {

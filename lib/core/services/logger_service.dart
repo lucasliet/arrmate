@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
+import '../utils/sensitive_data_redactor.dart';
 import 'log_persistence.dart';
 
 /// Represents a single log entry in the application.
@@ -22,11 +23,40 @@ class AppLogEntry {
   });
 
   /// Formats the log entry into a string suitable for file storage.
+  ///
+  /// Secrets in the message, the error and the stack trace are redacted, so
+  /// the persisted file and anything copied from it stay safe to share.
   String toLogString() {
-    final errStr = error != null ? '\nError: $error' : '';
-    final stackStr = stackTrace != null ? '\nStackTrace: $stackTrace' : '';
-    return '[${time.toIso8601String()}] ${level.name}: $message$errStr$stackStr';
+    final messageText = SensitiveDataRedactor.redact(message);
+    final errStr = error != null
+        ? '\nError: ${SensitiveDataRedactor.redact('$error')}'
+        : '';
+    final stackStr = stackTrace != null
+        ? '\nStackTrace: ${SensitiveDataRedactor.redact('$stackTrace')}'
+        : '';
+    return '[${time.toIso8601String()}] ${level.name}: $messageText$errStr$stackStr';
   }
+}
+
+/// Renders a log entry the way the clipboard should carry it.
+///
+/// The message and the exception are redacted with [SensitiveDataRedactor]
+/// before they leave the device.
+String formatLogForClipboard({
+  required DateTime time,
+  required String level,
+  required String logger,
+  required String message,
+  String? exception,
+}) {
+  final entry = StringBuffer(
+    '[${time.toLocal()}] $level ($logger): '
+    '${SensitiveDataRedactor.redact(message)}',
+  );
+  if (exception != null && exception.isNotEmpty) {
+    entry.write('\n${SensitiveDataRedactor.redact(exception)}');
+  }
+  return entry.toString();
 }
 
 /// A service to handle application logging with support for console output,
@@ -83,9 +113,11 @@ class LoggerService {
     final entry = AppLogEntry(
       time: DateTime.now(),
       level: level,
-      message: message,
-      error: error,
-      stackTrace: stackTrace,
+      message: SensitiveDataRedactor.redact(message),
+      error: error == null ? null : SensitiveDataRedactor.redact('$error'),
+      stackTrace: stackTrace == null
+          ? null
+          : StackTrace.fromString(SensitiveDataRedactor.redact('$stackTrace')),
     );
 
     _buffer.insert(0, entry);
@@ -110,25 +142,37 @@ class LoggerService {
 
   /// Logs a debug message.
   void debug(String message) {
-    _logger.d(message);
+    _logger.d(SensitiveDataRedactor.redact(message));
     _addToBuffer(Level.debug, message);
   }
 
   /// Logs an informational message.
   void info(String message) {
-    _logger.i(message);
+    _logger.i(SensitiveDataRedactor.redact(message));
     _addToBuffer(Level.info, message);
   }
 
   /// Logs a warning message, optionally with an error and stack trace.
   void warning(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.w(message, error: error, stackTrace: stackTrace);
+    _logger.w(
+      SensitiveDataRedactor.redact(message),
+      error: error == null ? null : SensitiveDataRedactor.redact('$error'),
+      stackTrace: stackTrace == null
+          ? null
+          : StackTrace.fromString(SensitiveDataRedactor.redact('$stackTrace')),
+    );
     _addToBuffer(Level.warning, message, error, stackTrace);
   }
 
   /// Logs an error message, optionally with an exception and stack trace.
   void error(String message, [dynamic error, StackTrace? stackTrace]) {
-    _logger.e(message, error: error, stackTrace: stackTrace);
+    _logger.e(
+      SensitiveDataRedactor.redact(message),
+      error: error == null ? null : SensitiveDataRedactor.redact('$error'),
+      stackTrace: stackTrace == null
+          ? null
+          : StackTrace.fromString(SensitiveDataRedactor.redact('$stackTrace')),
+    );
     _addToBuffer(Level.error, message, error, stackTrace);
   }
 

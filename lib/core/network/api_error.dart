@@ -32,6 +32,13 @@ class UnauthorizedError extends ApiError {
     : super(message ?? 'Unauthorized. Please check your API key.');
 }
 
+/// Message used when qBittorrent rejects a username and password.
+///
+/// Kept distinct from [UnauthorizedError]'s default so the UI does not tell
+/// the user to check an API key they do not use.
+const qbittorrentCredentialFailureMessage =
+    'qBittorrent refused the sign-in.';
+
 /// Thrown when a browser could not read the answer of a username and
 /// password request sent to a qBittorrent on another origin.
 ///
@@ -63,6 +70,20 @@ class BrowserSessionUnavailableError extends UnauthorizedError {
         'username and password only work when qBittorrent is served from '
         'the same domain as Arrmate (reverse proxy). Otherwise use an API '
         'key.',
+      );
+}
+
+/// Thrown when the server returns 409 Conflict.
+class ConflictError extends ApiError {
+  const ConflictError([String? message])
+    : super(message ?? 'The request conflicts with the current state.');
+}
+
+/// Thrown when a successful HTTP response is not the JSON the caller expects.
+class UnexpectedResponseError extends ApiError {
+  const UnexpectedResponseError([String? message])
+    : super(
+        message ?? 'The server returned a response this app could not read.',
       );
 }
 

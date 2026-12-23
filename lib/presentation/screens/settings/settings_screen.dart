@@ -147,8 +147,13 @@ class SettingsScreen extends ConsumerWidget {
                     context.l10n.settingsSessionExpiredSignIn,
                     style: TextStyle(color: errorColor),
                   )
+                : instance.credentialsUnreadable
+                ? Text(
+                    context.l10n.settingsCredentialsUnreadable,
+                    style: TextStyle(color: errorColor),
+                  )
                 : Text(instance.url + versionInfo + tagsInfo),
-            trailing: sessionExpired
+            trailing: sessionExpired || instance.credentialsUnreadable
                 ? Icon(Icons.error_outline, color: errorColor)
                 : const Icon(Icons.chevron_right),
             onTap: () {

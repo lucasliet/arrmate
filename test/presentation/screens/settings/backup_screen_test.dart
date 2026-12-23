@@ -177,7 +177,7 @@ void main() {
     expect(find.text('user@mail'), findsOneWidget);
     expect(find.byKey(const Key('backupNowButton')), findsOneWidget);
     expect(find.byKey(const Key('backupRestoreButton')), findsOneWidget);
-    final expected = DateFormat('d MMM y HH:mm').format(lastBackupAt);
+    final expected = DateFormat('d MMM y HH:mm').format(lastBackupAt.toLocal());
     expect(find.textContaining(expected), findsOneWidget);
     expect(find.textContaining('never'), findsNothing);
   });
@@ -275,7 +275,9 @@ void main() {
     // Then
     expect(find.byKey(const Key('backupRemoteBackupCard')), findsOneWidget);
     expect(find.textContaining('never'), findsNothing);
-    final expected = DateFormat('d MMM y HH:mm').format(remoteBackupAt);
+    final expected = DateFormat(
+      'd MMM y HH:mm',
+    ).format(remoteBackupAt.toLocal());
     expect(find.textContaining(expected), findsWidgets);
 
     // When
@@ -378,6 +380,23 @@ void main() {
     expect(find.byKey(const Key('backupNowButton')), findsNothing);
     expect(find.byKey(const Key('backupExportFileButton')), findsOneWidget);
     expect(find.byKey(const Key('backupImportFileButton')), findsOneWidget);
+  });
+
+  testWidgets('warns that an exported backup stores credentials in plaintext', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, const BackupState(isConfigured: false));
+
+    expect(
+      find.byKey(const Key('backupExportPlaintextNotice')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'The exported backup file contains instance credentials in plaintext. Keep the file private.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shouldShowLocalBackupActions_whenBuildLacksCredentials', (

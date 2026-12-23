@@ -142,6 +142,23 @@ class CalendarEvent extends Equatable {
   /// Returns whether this event belongs to an episode.
   bool get isEpisode => type == CalendarEventType.episode;
 
+  /// Calendar day used to group the event.
+  ///
+  /// Movie release dates are date-only midnight UTC values, so the UTC
+  /// year/month/day is kept. Episode air times are real instants and use the
+  /// local calendar day.
+  DateTime get calendarDay {
+    if (isEpisode) {
+      final local = releaseDate.toLocal();
+      return DateTime(local.year, local.month, local.day);
+    }
+    final utc = releaseDate.toUtc();
+    return DateTime(utc.year, utc.month, utc.day);
+  }
+
+  /// Whether the row should show a clock time. Movies are date-only.
+  bool get showsClockTime => isEpisode;
+
   /// Returns whether the media and episode are monitored.
   bool get isMonitored {
     if (isMovie) {
@@ -313,8 +330,11 @@ class CalendarLoadStatus extends Equatable {
   List<Object?> get props => [failures, isLoadingMore, loadedStart, loadedEnd];
 }
 
-/// Provides the current time used to create the initial calendar range.
-final calendarNowProvider = Provider<DateTime>((ref) => DateTime.now());
+/// Optional clock override for tests.
+///
+/// A null value means each calendar build reads [DateTime.now]. An override
+/// pins the range, including an override that itself watches another provider.
+final calendarNowProvider = Provider<DateTime?>((ref) => null);
 
 /// Stores the active calendar filters.
 final calendarFiltersProvider =
@@ -440,7 +460,7 @@ class CalendarNotifier extends AutoDisposeAsyncNotifier<List<CalendarEvent>> {
     final sonarrInstances = ref.watch(
       instancesByTypeProvider(InstanceType.sonarr),
     );
-    final now = ref.watch(calendarNowProvider);
+    final now = ref.watch(calendarNowProvider) ?? DateTime.now();
     final start = now.subtract(const Duration(days: _initialPastDays));
     final end = now.add(const Duration(days: _rangeDays));
     _failures = const [];
@@ -505,7 +525,7 @@ class CalendarNotifier extends AutoDisposeAsyncNotifier<List<CalendarEvent>> {
     if (state.isLoading && currentEvents.isEmpty) {
       return;
     }
-    final now = ref.read(calendarNowProvider);
+    final now = ref.read(calendarNowProvider) ?? DateTime.now();
     final start =
         _loadedStart ?? now.subtract(const Duration(days: _initialPastDays));
     final end = _loadedEnd ?? now.add(const Duration(days: _rangeDays));

@@ -64,9 +64,13 @@ class GoogleOAuthServiceImpl extends GoogleOAuthService {
       if (accessToken == null) {
         return null;
       }
-      return _fetchAccount(accessToken);
+      return await _fetchAccount(accessToken);
     } catch (error, stackTrace) {
-      logger.warning('[GoogleOAuth] Session restore failed', error, stackTrace);
+      logger.warning(
+        '[GoogleOAuth] Session restore failed',
+        error.runtimeType,
+        stackTrace,
+      );
       return null;
     }
   }
@@ -271,7 +275,7 @@ class GoogleOAuthServiceImpl extends GoogleOAuthService {
       refreshToken: tokenData['refresh_token'] as String?,
     );
     logger.debug('[GoogleOAuth] Tokens persisted, loading the account');
-    return _fetchAccount(accessToken);
+    return await _fetchAccount(accessToken);
   }
 
   Future<GoogleAccount> _fetchAccount(String accessToken) async {

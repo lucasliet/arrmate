@@ -74,10 +74,9 @@ void main() {
         FilePicker.platform = picker;
 
         // When
-        final fileName = await TorrentFileExportService().saveTorrentFile(
-          'Movie 2024',
-          bytes,
-        );
+        final fileName = await TorrentFileExportService(
+          hasSessionBus: true,
+        ).saveTorrentFile('Movie 2024', bytes);
 
         // Then the name the user chose is reported, not the suggested one
         expect(fileName, 'chosen.torrent');

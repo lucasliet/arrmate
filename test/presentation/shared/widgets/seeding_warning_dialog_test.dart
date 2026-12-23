@@ -150,8 +150,9 @@ void main() {
     Future<Future<SeedingAction?>> resolve(
       WidgetTester tester,
       int minimumSeedingDays,
-      List<int> requestedSeconds,
-    ) async {
+      List<int> requestedSeconds, {
+      String? footnote,
+    }) async {
       final torrent = _torrent(hash: 'YOUNG', name: 'Young.Release');
       late BuildContext appContext;
       await tester.pumpWidget(
@@ -170,6 +171,7 @@ void main() {
       final result = resolveSeedingAction(
         context: appContext,
         minimumSeedingDays: minimumSeedingDays,
+        footnote: footnote,
         preview: (minimumSeedingSeconds) async {
           requestedSeconds.add(minimumSeedingSeconds);
           return PurgePreview(
@@ -214,7 +216,26 @@ void main() {
       // Then
       expect(find.text('Torrents still seeding'), findsOneWidget);
       expect(find.text('Young.Release'), findsOneWidget);
+      expect(find.textContaining('removed from the library'), findsOneWidget);
       expect(requestedSeconds, [86400]);
+    });
+
+    testWidgets('should keep the series when the purge is only a season', (
+      tester,
+    ) async {
+      await resolve(
+        tester,
+        1,
+        <int>[],
+        footnote:
+            'The season\'s files will still be deleted either way. The series stays in the library.',
+      );
+
+      expect(
+        find.textContaining('The series stays in the library'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('removed from the library'), findsNothing);
     });
   });
 

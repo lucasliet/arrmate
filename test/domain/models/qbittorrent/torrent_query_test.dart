@@ -303,16 +303,18 @@ void main() {
 
       // Then
       for (final entry in descending.entries) {
-        expect(entry.value.map((torrent) => torrent.name), [
-          'Newer',
-          'Older',
-        ], reason: '${entry.key} descending');
+        expect(
+          entry.value.map((torrent) => torrent.name),
+          ['Newer', 'Older'],
+          reason: '${entry.key} descending',
+        );
       }
       for (final entry in ascending.entries) {
-        expect(entry.value.map((torrent) => torrent.name), [
-          'Older',
-          'Newer',
-        ], reason: '${entry.key} ascending');
+        expect(
+          entry.value.map((torrent) => torrent.name),
+          ['Older', 'Newer'],
+          reason: '${entry.key} ascending',
+        );
       }
     });
 
@@ -391,6 +393,42 @@ void main() {
         results.map((torrent) => torrent.name),
         unorderedEquals(['Downloading', 'Stalled', 'Queued', 'Checking']),
       );
+    });
+
+    test('should include metadata and resume checks while downloading', () {
+      final meta = _torrent(name: 'Meta', status: TorrentStatus.metaDL);
+      final forced = _torrent(
+        name: 'Forced',
+        status: TorrentStatus.forcedMetaDL,
+      );
+      final resume = _torrent(
+        name: 'Resume',
+        status: TorrentStatus.checkingResumeData,
+      );
+      final queuedUp = _torrent(
+        name: 'QueuedUp',
+        status: TorrentStatus.queuedUP,
+      );
+
+      final downloading = applyTorrentQuery([
+        meta,
+        forced,
+        resume,
+        queuedUp,
+      ], const TorrentQuery(status: TorrentStatusFilter.downloading));
+      final seeding = applyTorrentQuery([
+        meta,
+        forced,
+        resume,
+        queuedUp,
+      ], const TorrentQuery(status: TorrentStatusFilter.seeding));
+
+      expect(
+        downloading.map((torrent) => torrent.name),
+        unorderedEquals(['Meta', 'Forced', 'Resume']),
+      );
+      expect(seeding.map((torrent) => torrent.name), ['QueuedUp']);
+      expect(TorrentStatus.forcedMetaDL.label, isNot('Unknown'));
     });
   });
 }

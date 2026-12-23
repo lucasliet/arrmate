@@ -179,6 +179,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Salvar uma cópia .json neste dispositivo';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'O arquivo de backup exportado contém as credenciais das instâncias em texto puro. Mantenha o arquivo privado.';
+
+  @override
   String backupExported(String fileName) {
     return 'Backup exportado para $fileName';
   }
@@ -783,6 +787,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Busque por título, ID do provedor ou URL';
 
   @override
+  String get errorConflict =>
+      'A solicitação conflita com o estado atual do item.';
+
+  @override
+  String get errorCredentialVaultUnavailable =>
+      'Não foi possível abrir o cofre de credenciais, então esta alteração não foi salva. Tente de novo.';
+
+  @override
   String get errorConnectionFailed => 'Falha na conexão. Verifique sua rede.';
 
   @override
@@ -796,6 +808,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get errorNotFound => 'Recurso não encontrado.';
+
+  @override
+  String get errorQbittorrentCredentials => 'O qBittorrent recusou o acesso.';
 
   @override
   String get errorQbittorrentBrowserCrossOrigin =>
@@ -816,6 +831,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get errorUnauthorized => 'Não autorizado. Verifique sua API Key.';
+
+  @override
+  String get errorUnexpectedResponse =>
+      'O servidor devolveu uma resposta que o aplicativo não conseguiu ler.';
 
   @override
   String get errorUnknown => 'Ocorreu um erro desconhecido.';
@@ -1519,6 +1538,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get labelTorrentChecking => 'Verificando';
+
+  @override
+  String get labelTorrentDownloadingMetadata => 'Baixando metadados';
+
+  @override
+  String get labelTorrentForcedMetadata => 'Metadados forçados';
 
   @override
   String get labelTorrentLinkExternal => 'Fora da biblioteca';
@@ -2435,6 +2460,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get purgeSharedPackFoundTitle => 'Pack de várias temporadas';
+
+  @override
+  String get purgeSeasonFilesRemovedEitherWay =>
+      'De qualquer forma, os arquivos da temporada serão excluídos. A série continua na biblioteca.';
 
   @override
   String get purgeTitleRemovedEitherWay =>
@@ -3478,6 +3507,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsSelectMode => 'Selecionar modo';
+
+  @override
+  String get settingsCredentialsUnreadable =>
+      'As credenciais salvas não puderam ser lidas neste dispositivo. Informe-as novamente.';
 
   @override
   String get settingsSessionExpiredSignIn =>
@@ -5232,6 +5265,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Salvar uma cópia .json neste dispositivo';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'O arquivo de backup exportado contém as credenciais das instâncias em texto puro. Mantenha o arquivo privado.';
+
+  @override
   String backupExported(String fileName) {
     return 'Backup exportado para $fileName';
   }
@@ -5836,6 +5873,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Busque por título, ID do provedor ou URL';
 
   @override
+  String get errorConflict =>
+      'A solicitação conflita com o estado atual do item.';
+
+  @override
+  String get errorCredentialVaultUnavailable =>
+      'Não foi possível abrir o cofre de credenciais, então esta alteração não foi salva. Tente de novo.';
+
+  @override
   String get errorConnectionFailed => 'Falha na conexão. Verifique sua rede.';
 
   @override
@@ -5849,6 +5894,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get errorNotFound => 'Recurso não encontrado.';
+
+  @override
+  String get errorQbittorrentCredentials => 'O qBittorrent recusou o acesso.';
 
   @override
   String get errorQbittorrentBrowserCrossOrigin =>
@@ -5869,6 +5917,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get errorUnauthorized => 'Não autorizado. Verifique sua API Key.';
+
+  @override
+  String get errorUnexpectedResponse =>
+      'O servidor devolveu uma resposta que o aplicativo não conseguiu ler.';
 
   @override
   String get errorUnknown => 'Ocorreu um erro desconhecido.';
@@ -6572,6 +6624,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get labelTorrentChecking => 'Verificando';
+
+  @override
+  String get labelTorrentDownloadingMetadata => 'Baixando metadados';
+
+  @override
+  String get labelTorrentForcedMetadata => 'Metadados forçados';
 
   @override
   String get labelTorrentLinkExternal => 'Fora da biblioteca';
@@ -7488,6 +7546,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get purgeSharedPackFoundTitle => 'Pack de várias temporadas';
+
+  @override
+  String get purgeSeasonFilesRemovedEitherWay =>
+      'De qualquer forma, os arquivos da temporada serão excluídos. A série continua na biblioteca.';
 
   @override
   String get purgeTitleRemovedEitherWay =>
@@ -8531,6 +8593,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get settingsSelectMode => 'Selecionar modo';
+
+  @override
+  String get settingsCredentialsUnreadable =>
+      'As credenciais salvas não puderam ser lidas neste dispositivo. Informe-as novamente.';
 
   @override
   String get settingsSessionExpiredSignIn =>

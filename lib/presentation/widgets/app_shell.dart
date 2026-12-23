@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../adaptive/content_layout.dart';
 import '../adaptive/window_class.dart';
+import '../providers/library_instance_reset.dart';
 import '../router/app_router.dart';
 import '../tour/app_tour_keys.dart';
 import 'notification_icon_button.dart';
@@ -20,6 +21,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tourKeys = ref.watch(appTourKeysProvider);
+    ref.watch(libraryInstanceResetProvider);
     // The shell fills the window, so the window width is the rail/bar
     // breakpoint. Measuring it with a LayoutBuilder would rebuild this
     // navigator during performLayout. Route changes then reactivate page
@@ -111,19 +113,10 @@ class AppShell extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: windowClass == WindowClass.compact
-          ? NavigationBar(
+          ? _CompactNavigationBar(
               key: tourKeys.navBarKey,
               selectedIndex: selectedIndex,
-              onDestinationSelected: (index) => _onItemTapped(context, index),
-              destinations: AppTab.values
-                  .map(
-                    (tab) => NavigationDestination(
-                      icon: Icon(tab.icon),
-                      selectedIcon: Icon(tab.selectedIcon),
-                      label: tab.localizedLabel(context.l10n),
-                    ),
-                  )
-                  .toList(),
+              onSelected: (index) => _onItemTapped(context, index),
             )
           : null,
     );
@@ -137,5 +130,48 @@ class AppShell extends ConsumerWidget {
   void _onItemTapped(BuildContext context, int index) {
     final tab = AppTab.values[index];
     context.go(tab.path);
+  }
+}
+
+/// Material 3 bar whose labels stay on one line on a 360px-wide phone.
+class _CompactNavigationBar extends StatelessWidget {
+  const _CompactNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width <= 400;
+    final colorScheme = Theme.of(context).colorScheme;
+    final labelStyle = TextStyle(
+      fontSize: compact ? 10 : 12,
+      height: 1.1,
+      overflow: TextOverflow.ellipsis,
+    );
+    return NavigationBarTheme(
+      data: NavigationBarTheme.of(context).copyWith(
+        labelTextStyle: WidgetStatePropertyAll(labelStyle),
+        labelPadding: compact ? EdgeInsets.zero : null,
+      ),
+      child: NavigationBar(
+        selectedIndex: selectedIndex,
+        labelPadding: compact ? EdgeInsets.zero : null,
+        onDestinationSelected: onSelected,
+        destinations: [
+          for (final tab in AppTab.values)
+            NavigationDestination(
+              icon: Icon(tab.icon),
+              selectedIcon: Icon(tab.selectedIcon, color: colorScheme.primary),
+              label: tab.localizedLabel(context.l10n),
+            ),
+        ],
+      ),
+    );
   }
 }

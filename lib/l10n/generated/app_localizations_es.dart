@@ -179,6 +179,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardar una copia .json en este dispositivo';
 
   @override
+  String get backupExportPlaintextNotice =>
+      'El archivo de copia exportado contiene las credenciales de las instancias en texto plano. Guarda el archivo en privado.';
+
+  @override
   String backupExported(String fileName) {
     return 'Copia exportada a $fileName';
   }
@@ -784,6 +788,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Busca por título, ID del proveedor o URL';
 
   @override
+  String get errorConflict =>
+      'La solicitud entra en conflicto con el estado actual del elemento.';
+
+  @override
+  String get errorCredentialVaultUnavailable =>
+      'No se pudo abrir el almacén de credenciales, así que este cambio no se guardó. Inténtalo de nuevo.';
+
+  @override
   String get errorConnectionFailed => 'Error de conexión. Comprueba tu red.';
 
   @override
@@ -797,6 +809,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorNotFound => 'Recurso no encontrado.';
+
+  @override
+  String get errorQbittorrentCredentials => 'qBittorrent rechazó el acceso.';
 
   @override
   String get errorQbittorrentBrowserCrossOrigin =>
@@ -818,6 +833,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorUnauthorized => 'No autorizado. Comprueba tu API Key.';
+
+  @override
+  String get errorUnexpectedResponse =>
+      'El servidor devolvió una respuesta que la aplicación no pudo leer.';
 
   @override
   String get errorUnknown => 'Se produjo un error desconocido.';
@@ -1521,6 +1540,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get labelTorrentChecking => 'Comprobando';
+
+  @override
+  String get labelTorrentDownloadingMetadata => 'Descargando metadatos';
+
+  @override
+  String get labelTorrentForcedMetadata => 'Metadatos forzados';
 
   @override
   String get labelTorrentLinkExternal => 'Fuera de la biblioteca';
@@ -2435,6 +2460,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get purgeSharedPackFoundTitle => 'Pack de varias temporadas';
+
+  @override
+  String get purgeSeasonFilesRemovedEitherWay =>
+      'En cualquier caso, los archivos de la temporada se eliminarán. La serie sigue en la biblioteca.';
 
   @override
   String get purgeTitleRemovedEitherWay =>
@@ -3456,6 +3485,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsSelectMode => 'Seleccionar modo';
+
+  @override
+  String get settingsCredentialsUnreadable =>
+      'No se pudieron leer las credenciales guardadas en este dispositivo. Vuelve a introducirlas.';
 
   @override
   String get settingsSessionExpiredSignIn =>

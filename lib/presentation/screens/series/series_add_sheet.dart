@@ -186,6 +186,18 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      currentSonarrInstanceProvider.select((instance) => instance?.id),
+      (previous, next) {
+        if (previous == null || previous == next) return;
+        _searchController.clear();
+        _loadedDefaultsInstanceId = null;
+        _selectedSeries = null;
+        _isConfiguring = false;
+        ref.read(seriesLookupProvider.notifier).reset();
+        setState(() {});
+      },
+    );
     _loadDefaults(ref.watch(currentSonarrInstanceProvider));
     if (_selectedSeries != null && _isConfiguring) {
       return _buildConfigForm();

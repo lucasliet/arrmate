@@ -32,10 +32,11 @@ E também as **instâncias configuradas** — Radarr, Sonarr e qBittorrent — *
 **Onde fica:** Configurações → seção "System" → "Backup & Restore", cartão na parte de baixo da tela.
 
 **Exportar:**
-1. Tocar em **"Export backup to file"**.
-2. O app abre o **dialog de salvamento** do sistema (no web, baixa o arquivo direto).
-3. O arquivo sugerido se chama `arrmate-backup-AAAA-MM-DD.json` (com a data do dia).
-4. Uma confirmação verde aparece com o nome do arquivo salvo.
+1. Ler o aviso de que o arquivo exportado contém as credenciais das instâncias em texto puro.
+2. Tocar em **"Export backup to file"**.
+3. O app abre o **dialog de salvamento** do sistema (no web, baixa o arquivo direto).
+4. O arquivo sugerido se chama `arrmate-backup-AAAA-MM-DD.json` (com a data do dia).
+5. Uma confirmação verde aparece com o nome do arquivo salvo.
 
 **Restaurar:**
 1. Tocar em **"Restore from file…"**.

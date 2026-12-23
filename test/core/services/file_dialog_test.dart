@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:arrmate/core/services/file_dialog.dart';
+import 'package:arrmate/core/services/file_dialog_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _DBusError implements Exception {
@@ -14,7 +17,10 @@ void main() {
   group('guardFileDialog', () {
     test('should return what the dialog returns', () async {
       // When
-      final result = await guardFileDialog(() async => '/tmp/file.torrent');
+      final result = await guardFileDialog(
+        () async => '/tmp/file.torrent',
+        hasSessionBus: true,
+      );
 
       // Then
       expect(result, '/tmp/file.torrent');
@@ -29,7 +35,10 @@ void main() {
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(isA<FileDialogUnavailableError>()),
       );
     });
@@ -43,7 +52,10 @@ void main() {
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(isA<FileDialogUnavailableError>()),
       );
     });
@@ -79,13 +91,74 @@ void main() {
       );
     });
 
+    test('should fail fast when Linux has no session bus', () async {
+      var opened = false;
+
+      await expectLater(
+        guardFileDialog<String?>(
+          () async {
+            opened = true;
+            return '/tmp/file.torrent';
+          },
+          isLinuxDesktop: true,
+          hasSessionBus: false,
+        ),
+        throwsA(isA<FileDialogUnavailableError>()),
+      );
+
+      expect(opened, isFalse);
+    });
+
+    test('waits for the user when a session bus is available', () async {
+      final dialog = Completer<String?>();
+      final pending = guardFileDialog<String?>(
+        () => dialog.future,
+        isLinuxDesktop: true,
+        hasSessionBus: true,
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(dialog.isCompleted, isFalse);
+
+      dialog.complete('/tmp/file.torrent');
+      expect(await pending, '/tmp/file.torrent');
+    });
+
+    test('opens the dialog on other platforms without a session bus', () async {
+      final result = await guardFileDialog(
+        () async => '/tmp/file.torrent',
+        isLinuxDesktop: false,
+        hasSessionBus: false,
+      );
+
+      expect(result, '/tmp/file.torrent');
+    });
+
+    test('fails fast on Linux when this process has no session bus', () async {
+      if (platformHasSessionBus()) return;
+      var opened = false;
+
+      await expectLater(
+        guardFileDialog<String?>(() async {
+          opened = true;
+          return '/tmp/file.torrent';
+        }, isLinuxDesktop: true),
+        throwsA(isA<FileDialogUnavailableError>()),
+      );
+
+      expect(opened, isFalse);
+    });
+
     test('should rethrow any other failure untouched', () {
       // Given
       final error = StateError('disk full');
 
       // When / Then
       expect(
-        guardFileDialog<String?>(() => Future.error(error)),
+        guardFileDialog<String?>(
+          () => Future.error(error),
+          hasSessionBus: true,
+        ),
         throwsA(same(error)),
       );
     });

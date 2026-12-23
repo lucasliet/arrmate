@@ -19,6 +19,7 @@ import 'torrent_import_target_sheet.dart';
 import '../../../l10n/labels.dart';
 
 class TorrentDetailsSheet extends ConsumerWidget {
+  /// Torrent shown when the live list does not yet contain this hash.
   final Torrent torrent;
 
   /// Relation between this torrent and the media library, when known.
@@ -39,6 +40,38 @@ class TorrentDetailsSheet extends ConsumerWidget {
 
   const TorrentDetailsSheet({
     super.key,
+    required this.torrent,
+    this.link,
+    this.showOpenInLibrary = true,
+    this.onPausedChanged,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final listed = ref.watch(qbittorrentTorrentsProvider).asData?.value;
+    final current =
+        listed
+            ?.where(
+              (item) => item.hash.toLowerCase() == torrent.hash.toLowerCase(),
+            )
+            .firstOrNull ??
+        torrent;
+    return _TorrentDetailsBody(
+      torrent: current,
+      link: link,
+      showOpenInLibrary: showOpenInLibrary,
+      onPausedChanged: onPausedChanged,
+    );
+  }
+}
+
+class _TorrentDetailsBody extends ConsumerWidget {
+  final Torrent torrent;
+  final TorrentLink? link;
+  final bool showOpenInLibrary;
+  final ValueChanged<bool>? onPausedChanged;
+
+  const _TorrentDetailsBody({
     required this.torrent,
     this.link,
     this.showOpenInLibrary = true,
@@ -904,7 +937,7 @@ class TorrentDetailsSheet extends ConsumerWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        torrent.state.toUpperCase(),
+        torrent.status.localizedLabel(context.l10n).toUpperCase(),
         style: context.textTheme.labelSmall?.copyWith(
           color: color,
           fontWeight: FontWeight.bold,

@@ -9,6 +9,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/services/jellyfin_connect_setup_service.dart';
 import '../../../core/services/logger_service.dart';
+import '../../../core/utils/sensitive_data_redactor.dart';
 import '../../../core/services/remote_notification_setup_service.dart';
 import '../../../data/api/api.dart';
 import '../../../domain/models/models.dart';
@@ -75,6 +76,21 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
 
     if (widget.instanceId == null && widget.initialType != null) {
       _type = widget.initialType!;
+    }
+    if (widget.instanceId == null) {
+      final draft = ref.read(instanceEditDraftProvider);
+      _nameController.text = draft.name;
+      _urlController.text = draft.url;
+      _alternativeUrlController.text = draft.alternativeUrl;
+      _apiKeyController.text = draft.apiKey;
+      if (widget.initialType == null && draft.type != null) {
+        _type = draft.type!;
+      }
+      _headers = List<InstanceHeader>.from(draft.headers);
+      _nameController.addListener(_saveDraft);
+      _urlController.addListener(_saveDraft);
+      _alternativeUrlController.addListener(_saveDraft);
+      _apiKeyController.addListener(_saveDraft);
     }
   }
 
@@ -212,8 +228,10 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         _ => l10n.instanceErrorUnreachable,
       };
     }
-    if (error is StateError) return error.message;
-    return error.toString();
+    if (error is StateError) {
+      return SensitiveDataRedactor.redact(error.message);
+    }
+    return describeError(error, l10n);
   }
 
   /// Returns a short human-readable label describing the active qBittorrent
@@ -270,6 +288,9 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
           .read(instancesProvider.notifier)
           .validateAndSaveInstance(instance);
       if (!mounted || operationGeneration != _operationGeneration) return;
+      if (widget.instanceId == null) {
+        ref.read(instanceEditDraftProvider).clear();
+      }
       context.pop();
     } catch (e, stackTrace) {
       logger.warning(
@@ -486,22 +507,65 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       }
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isEditing
-              ? context.l10n.instanceEditTitle
-              : context.l10n.settingsAddInstance,
+    final editing = isEditing
+        ? instancesState.instances
+              .where((instance) => instance.id == widget.instanceId)
+              .firstOrNull
+        : null;
+
+    return PopScope(
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop && widget.instanceId == null) {
+          ref.read(instanceEditDraftProvider).clear();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            isEditing
+                ? context.l10n.instanceEditTitle
+                : context.l10n.settingsAddInstance,
+          ),
+          actions: [
+            if (isEditing && _initialized)
+              IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: _isBusy ? null : _confirmDelete,
+              ),
+          ],
         ),
-        actions: [
-          if (isEditing && _initialized)
-            IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: _isBusy ? null : _confirmDelete,
-            ),
-        ],
+        body: Column(
+          children: [
+            if (editing?.credentialsUnreadable == true)
+              Material(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.key_off_outlined,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          context.l10n.settingsCredentialsUnreadable,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(child: _buildBody(context, isEditing, tourKeys)),
+          ],
+        ),
       ),
-      body: _buildBody(context, isEditing, tourKeys),
     );
   }
 
@@ -578,6 +642,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                 setState(() {
                   _type = newSelection.first;
                 });
+                _saveDraft();
               },
             ),
             const SizedBox(height: 24),
@@ -743,13 +808,14 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                     final header = _headers[index];
                     return ListTile(
                       title: Text(header.name),
-                      subtitle: Text(header.value),
+                      subtitle: Text(maskedInstanceHeaderValue(header)),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete),
                         onPressed: () {
                           setState(() {
                             _headers.removeAt(index);
                           });
+                          _saveDraft();
                         },
                       ),
                     );
@@ -837,9 +903,11 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
   Future<void> _addHeaderDialog() async {
     final nameCtrl = TextEditingController();
     final valueCtrl = TextEditingController();
+    final draft = _formDraft();
 
     await showDialog(
       context: context,
+      useRootNavigator: true,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.instanceAddHeader),
         content: Column(
@@ -873,6 +941,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                     InstanceHeader(name: nameCtrl.text, value: valueCtrl.text),
                   );
                 });
+                _saveDraft();
               }
               Navigator.pop(context);
             },
@@ -881,14 +950,17 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         ],
       ),
     );
+    _restoreFormDraft(draft);
   }
 
   Future<void> _addBasicAuthDialog() async {
     final userCtrl = TextEditingController();
     final passCtrl = TextEditingController();
+    final draft = _formDraft();
 
     await showDialog(
       context: context,
+      useRootNavigator: true,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.instanceBasicAuthTitle),
         content: Column(
@@ -898,6 +970,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: userCtrl,
+              autofillHints: const [AutofillHints.username],
               decoration: InputDecoration(
                 labelText: context.l10n.instanceUsername,
               ),
@@ -905,6 +978,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: passCtrl,
+              autofillHints: const [AutofillHints.password],
               decoration: InputDecoration(
                 labelText: context.l10n.instancePassword,
               ),
@@ -930,6 +1004,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                     ),
                   );
                 });
+                _saveDraft();
               }
               Navigator.pop(context);
             },
@@ -938,6 +1013,48 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         ],
       ),
     );
+    _restoreFormDraft(draft);
+  }
+
+  ({String name, String url, String alternativeUrl, String apiKey})
+  _formDraft() {
+    return (
+      name: _nameController.text,
+      url: _urlController.text,
+      alternativeUrl: _alternativeUrlController.text,
+      apiKey: _apiKeyController.text,
+    );
+  }
+
+  void _saveDraft() {
+    if (widget.instanceId != null) return;
+    ref
+        .read(instanceEditDraftProvider)
+        .save(
+          name: _nameController.text,
+          url: _urlController.text,
+          alternativeUrl: _alternativeUrlController.text,
+          apiKey: _apiKeyController.text,
+          type: _type,
+          headers: _headers,
+        );
+  }
+
+  void _restoreFormDraft(
+    ({String name, String url, String alternativeUrl, String apiKey}) draft,
+  ) {
+    if (_nameController.text != draft.name) {
+      _nameController.text = draft.name;
+    }
+    if (_urlController.text != draft.url) {
+      _urlController.text = draft.url;
+    }
+    if (_alternativeUrlController.text != draft.alternativeUrl) {
+      _alternativeUrlController.text = draft.alternativeUrl;
+    }
+    if (_apiKeyController.text != draft.apiKey) {
+      _apiKeyController.text = draft.apiKey;
+    }
   }
 
   void _confirmDelete() {
@@ -969,4 +1086,88 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       ),
     );
   }
+}
+
+/// In-memory draft of a new instance form.
+///
+/// Kept on the provider container so a rebuilt add-instance route restores
+/// Name, URL, and headers instead of opening an empty form.
+class InstanceEditDraft {
+  /// Display name of the instance being drafted.
+  String name = '';
+
+  /// Primary URL entered in the form.
+  String url = '';
+
+  /// Alternative URL entered in the form, empty when none was given.
+  String alternativeUrl = '';
+
+  /// API key entered in the form, empty until the user pastes one.
+  String apiKey = '';
+
+  /// Instance type chosen so far, `null` until the user picks one.
+  InstanceType? type;
+
+  /// Custom headers entered so far, including Basic Auth credentials.
+  List<InstanceHeader> headers = [];
+
+  /// Replaces the draft with the current form values.
+  void save({
+    required String name,
+    required String url,
+    required String alternativeUrl,
+    required String apiKey,
+    required InstanceType type,
+    required List<InstanceHeader> headers,
+  }) {
+    this.name = name;
+    this.url = url;
+    this.alternativeUrl = alternativeUrl;
+    this.apiKey = apiKey;
+    this.type = type;
+    this.headers = List<InstanceHeader>.from(headers);
+  }
+
+  /// Drops the draft after the instance is saved.
+  void clear() {
+    name = '';
+    url = '';
+    alternativeUrl = '';
+    apiKey = '';
+    type = null;
+    headers = [];
+  }
+}
+
+/// Draft used while adding an instance.
+final instanceEditDraftProvider = Provider<InstanceEditDraft>(
+  (ref) => InstanceEditDraft(),
+);
+
+/// Returns [header.value], or a mask when the header can carry a credential.
+///
+/// Sensitive names are matched case-insensitively: `authorization`,
+/// `proxy-authorization`, `cookie`, and any name containing `token`,
+/// `secret`, `key`, or `password`. A `Basic` or `Bearer` value keeps that
+/// scheme and hides the credential.
+String maskedInstanceHeaderValue(InstanceHeader header) {
+  if (!_isSensitiveInstanceHeader(header.name)) return header.value;
+  final value = header.value.trimLeft();
+  final lower = value.toLowerCase();
+  if (lower.startsWith('basic ')) return 'Basic ••••••••';
+  if (lower.startsWith('bearer ')) return 'Bearer ••••••••';
+  return '••••••••';
+}
+
+bool _isSensitiveInstanceHeader(String name) {
+  final lower = name.toLowerCase();
+  if (lower == 'authorization' ||
+      lower == 'proxy-authorization' ||
+      lower == 'cookie') {
+    return true;
+  }
+  return lower.contains('token') ||
+      lower.contains('secret') ||
+      lower.contains('key') ||
+      lower.contains('password');
 }

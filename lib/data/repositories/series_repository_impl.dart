@@ -213,10 +213,10 @@ class SeriesRepositoryImpl implements SeriesRepository {
       '[SeriesRepository] Deleting ${fileIds.length} file(s) for series $seriesId${seasonNumber != null ? ' season $seasonNumber' : ''}',
     );
 
-    await _api.deleteSeriesFiles(fileIds.toList());
     if (episodeIds.isNotEmpty) {
       await _api.monitorEpisodes(episodeIds.toList(), false);
     }
+    await _api.deleteSeriesFiles(fileIds.toList());
     return fileIds.length;
   }
 

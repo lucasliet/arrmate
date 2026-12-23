@@ -251,6 +251,147 @@ void main() {
     expect(find.textContaining('username:password'), findsNothing);
   });
 
+  testWidgets('should keep name and url after confirming Add Basic Auth', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_newScreen(container));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Home Radarr');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'https://radarr.example.com',
+    );
+    await tester.ensureVisible(find.text('Advanced Settings'));
+    await tester.tap(find.text('Advanced Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add Basic Auth'));
+    await tester.tap(find.text('Add Basic Auth'));
+    await tester.pumpAndSettle();
+    final dialogFields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(dialogFields.at(0), 'admin');
+    await tester.enterText(dialogFields.at(1), 'secret');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    expect(_nameField(tester).controller?.text, 'Home Radarr');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(_newScreen(container));
+    await tester.pumpAndSettle();
+    expect(_nameField(tester).controller?.text, 'Home Radarr');
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(1))
+          .controller
+          ?.text,
+      'https://radarr.example.com',
+    );
+    await tester.ensureVisible(find.text('Advanced Settings'));
+    await tester.tap(find.text('Advanced Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Authorization'), findsOneWidget);
+    expect(find.text('Basic ••••••••'), findsOneWidget);
+    expect(find.textContaining('Basic YWRtaW46'), findsNothing);
+  });
+
+  testWidgets(
+    'should clear the add-instance draft when leaving without saving',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_addInstanceHost(container));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open add'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Home Radarr');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'https://radarr.example.com',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'secret-api-key',
+      );
+      await tester.ensureVisible(find.text('Advanced Settings'));
+      await tester.tap(find.text('Advanced Settings'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Add Basic Auth'));
+      await tester.tap(find.text('Add Basic Auth'));
+      await tester.pumpAndSettle();
+      final dialogFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(dialogFields.at(0), 'admin');
+      await tester.enterText(dialogFields.at(1), 'secret');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      final draft = container.read(instanceEditDraftProvider);
+      expect(draft.name, isEmpty);
+      expect(draft.url, isEmpty);
+      expect(draft.apiKey, isEmpty);
+      expect(draft.headers, isEmpty);
+
+      await tester.tap(find.text('Open add Sonarr'));
+      await tester.pumpAndSettle();
+      expect(_nameField(tester).controller?.text, isEmpty);
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).at(1))
+            .controller
+            ?.text,
+        isEmpty,
+      );
+      expect(find.text('Home Radarr'), findsNothing);
+      expect(find.text('secret-api-key'), findsNothing);
+      expect(find.text('Authorization'), findsNothing);
+      final typePicker = tester.widget<SegmentedButton<InstanceType>>(
+        find.byType(SegmentedButton<InstanceType>),
+      );
+      expect(typePicker.selected, {InstanceType.sonarr});
+    },
+  );
+
+  testWidgets('should mask a stored Authorization header on the edit screen', (
+    tester,
+  ) async {
+    final instance = Instance(
+      id: 'instance-a',
+      label: 'Instance A',
+      url: 'https://a.example.com',
+      apiKey: 'key-a',
+      headers: [
+        InstanceHeader(name: 'Authorization', value: 'Basic dXNlcjpwYXNz'),
+        InstanceHeader(name: 'X-Api-Key', value: 'plain-api-key'),
+      ],
+    );
+    SharedPreferences.setMockInitialValues({
+      'instances': jsonEncode([instance.toJson()]),
+    });
+    await tester.pumpWidget(_screen(instance.id));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Advanced Settings'));
+    await tester.tap(find.text('Advanced Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Basic ••••••••'), findsOneWidget);
+    expect(find.text('••••••••'), findsOneWidget);
+    expect(find.text('Basic dXNlcjpwYXNz'), findsNothing);
+    expect(find.text('plain-api-key'), findsNothing);
+  });
+
   testWidgets('should reveal the api key when the eye button is tapped', (
     tester,
   ) async {
@@ -294,6 +435,59 @@ TextField _apiKeyField(WidgetTester tester) {
   return tester.widget<TextField>(
     find.byWidgetPredicate(
       (widget) => widget is TextField && widget.controller?.text == 'key-a',
+    ),
+  );
+}
+
+Widget _addInstanceHost(ProviderContainer container) {
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      supportedLocales: testSupportedLocales,
+      locale: testLocale,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Column(
+            children: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InstanceEditScreen(),
+                    ),
+                  );
+                },
+                child: const Text('Open add'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InstanceEditScreen(
+                        initialType: InstanceType.sonarr,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open add Sonarr'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _newScreen(ProviderContainer container) {
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      supportedLocales: testSupportedLocales,
+      locale: testLocale,
+      home: const InstanceEditScreen(),
     ),
   );
 }

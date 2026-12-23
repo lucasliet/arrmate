@@ -76,6 +76,7 @@
   "backupDriveUnavailableTitle": "Google Drive backup not available",
   "backupExportToFile": "Export backup to file",
   "backupExportToFileSubtitle": "Save a .json copy on this device",
+  "backupExportPlaintextNotice": "The exported backup file contains instance credentials in plaintext. Keep the file private.",
   "backupExported": "Backup exported to {fileName}",
   "@backupExported": {
     "placeholders": {
@@ -479,6 +480,8 @@
     }
   },
   "discoverySearchPrompt": "Search by title, provider ID, or URL",
+  "errorConflict": "The request conflicts with the current state of the item.",
+  "errorCredentialVaultUnavailable": "The credential vault could not be opened, so this change was not saved. Try again.",
   "errorConnectionFailed": "Connection failed. Please check your network.",
   "errorFileDialogUnavailable": "The system file dialog is not available. On Linux, install a desktop portal such as xdg-desktop-portal-gtk and try again.",
   "errorInvalidUrl": "Invalid URL: {url}",
@@ -490,12 +493,14 @@
     }
   },
   "errorNotFound": "Resource not found.",
+  "errorQbittorrentCredentials": "qBittorrent refused the sign-in.",
   "errorQbittorrentBrowserCrossOrigin": "The browser blocked or could not reach qBittorrent on another domain. On the web, username and password only work when qBittorrent is served from the same domain as Arrmate (reverse proxy), or when it allows credentialed requests from this site (CORS).",
   "errorQbittorrentBrowserSession": "The browser did not keep the qBittorrent session. On the web, username and password only work when qBittorrent is served from the same domain as Arrmate (reverse proxy). Otherwise use an API key.",
   "errorRequestCancelled": "Request cancelled",
   "errorRequestTimedOut": "Request timed out. Please try again.",
   "errorServer": "Server error. Please try again later.",
   "errorUnauthorized": "Unauthorized. Please check your API key.",
+  "errorUnexpectedResponse": "The server returned a response this app could not read.",
   "errorUnknown": "An unknown error occurred.",
   "errorValidationFailed": "Validation failed.",
   "formatDaysAgo": "{count}d ago",
@@ -924,6 +929,8 @@
   "labelTabSettings": "Settings",
   "labelTba": "TBA",
   "labelTorrentChecking": "Checking",
+  "labelTorrentDownloadingMetadata": "Downloading metadata",
+  "labelTorrentForcedMetadata": "Forced metadata",
   "labelTorrentLinkExternal": "Not in library",
   "labelTorrentLinkExternalDescription": "This torrent was downloaded outside the media library.",
   "labelTorrentLinkFileMissing": "File removed",
@@ -1436,6 +1443,7 @@
   },
   "purgeSharedPackFoundContent": "This torrent also holds episodes from seasons you are not purging. Deleting it removes those downloads too. Delete it anyway?",
   "purgeSharedPackFoundTitle": "Multi-season pack found",
+  "purgeSeasonFilesRemovedEitherWay": "The season's files will still be deleted either way. The series stays in the library.",
   "purgeTitleRemovedEitherWay": "The title will still be removed from the library and its files deleted either way.",
   "purgeTorrentBelowMinimum": "This torrent seeded for less than the minimum of {days, plural, =1{1 day} other{{days} days}}:",
   "@purgeTorrentBelowMinimum": {
@@ -2102,6 +2110,7 @@
   "settingsSelectHomeTab": "Select Home Tab",
   "settingsSelectLanguage": "Select Language",
   "settingsSelectMode": "Select Mode",
+  "settingsCredentialsUnreadable": "Saved credentials could not be read on this device. Enter them again.",
   "settingsSessionExpiredSignIn": "Session expired · tap to sign in",
   "settingsSourceCode": "Source Code",
   "settingsSystem": "System",

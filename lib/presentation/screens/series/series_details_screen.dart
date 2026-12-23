@@ -1220,6 +1220,7 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
       action = await resolveSeedingAction(
         context: context,
         minimumSeedingDays: minimumSeedingDays,
+        footnote: l10n.purgeSeasonFilesRemovedEitherWay,
         preview: (seconds) async {
           final previews = await Future.wait(
             _selectedSeasons.map(

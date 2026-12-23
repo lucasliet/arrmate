@@ -1,13 +1,15 @@
+import 'dart:async';
+
+import 'package:arrmate/core/services/logger_service.dart';
+import 'package:arrmate/core/utils/sensitive_data_redactor.dart';
+import 'package:arrmate/domain/models/models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/extensions/context_extensions.dart';
 import '../../l10n/labels.dart';
 import '../../providers/advanced_providers.dart';
-import 'package:arrmate/domain/models/models.dart';
-import 'package:arrmate/core/services/logger_service.dart';
-import 'dart:async';
-import 'package:flutter/services.dart';
 
 /// Displays both internal app logs and remote system logs from instances.
 class LogsScreen extends ConsumerStatefulWidget {
@@ -268,7 +270,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
               level: log.level.name,
               time: log.time,
               logger: 'Internal',
-              exception: log.error?.toString(),
+              exception: _redactedLogError(log.error),
             );
           },
         );
@@ -293,7 +295,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         final records = (logs as LogPage).records;
         text = records
             .map(
-              (e) => _formatLogForClipboard(
+              (e) => formatLogForClipboard(
                 time: e.time,
                 level: e.level,
                 logger: e.logger,
@@ -306,12 +308,12 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         final records = logs as List<AppLogEntry>;
         text = records
             .map(
-              (e) => _formatLogForClipboard(
+              (e) => formatLogForClipboard(
                 time: e.time,
                 level: e.level.name,
                 logger: 'Internal',
                 message: e.message,
-                exception: e.error?.toString(),
+                exception: _redactedLogError(e.error),
               ),
             )
             .join('\n\n');
@@ -327,6 +329,11 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
       }
     }
   }
+}
+
+String? _redactedLogError(Object? error) {
+  if (error == null) return null;
+  return SensitiveDataRedactor.redact(error.toString());
 }
 
 class _LogTile extends StatelessWidget {
@@ -367,7 +374,7 @@ class _LogTile extends StatelessWidget {
         onPressed: () async {
           await Clipboard.setData(
             ClipboardData(
-              text: _formatLogForClipboard(
+              text: formatLogForClipboard(
                 time: time,
                 level: level,
                 logger: logger,
@@ -485,22 +492,4 @@ String _levelLabel(AppLocalizations l10n, String value) {
     'Debug' => l10n.logsLevelDebug,
     _ => value,
   };
-}
-
-/// Renders a log entry the way the clipboard should carry it.
-///
-/// The exception is the half of an entry worth pasting into a bug report, so
-/// it travels with the message instead of being left behind on the screen.
-String _formatLogForClipboard({
-  required DateTime time,
-  required String level,
-  required String logger,
-  required String message,
-  String? exception,
-}) {
-  final entry = StringBuffer('[${time.toLocal()}] $level ($logger): $message');
-  if (exception != null && exception.isNotEmpty) {
-    entry.write('\n$exception');
-  }
-  return entry.toString();
 }

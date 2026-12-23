@@ -8,6 +8,7 @@ import '../../core/network/browser_reachability.dart';
 import '../../core/network/request_diagnostics.dart';
 import '../../core/network/secure_log_interceptor.dart';
 import '../../core/services/logger_service.dart';
+import '../../core/utils/sensitive_data_redactor.dart';
 import '../../domain/models/models.dart';
 
 /// Service for interacting with qBittorrent API v2.
@@ -201,10 +202,11 @@ class QBittorrentService {
             ? null
             : response.headers['set-cookie'];
         if (cookies != null && cookies.isNotEmpty) {
-          final sidCookie = cookies.firstWhere(
-            (c) => c.startsWith('SID=') || c.startsWith('QBT_SID'),
-            orElse: () => '',
-          );
+          final sidCookie = cookies.firstWhere((c) {
+            final normalized = c.toLowerCase();
+            return normalized.startsWith('sid=') ||
+                normalized.startsWith('qbt_sid');
+          }, orElse: () => '');
           if (sidCookie.isNotEmpty) {
             _sessionCookie = sidCookie.split(';')[0];
             _sessionGeneration++;
@@ -226,7 +228,7 @@ class QBittorrentService {
       // must never repeat the username or the URL.
       final status = response.statusCode;
       if (status == 200 || status == 204 || status == 401 || status == 403) {
-        throw const UnauthorizedError();
+        throw const UnauthorizedError(qbittorrentCredentialFailureMessage);
       }
       throw DioException.badResponse(
         statusCode: status ?? 0,
@@ -470,7 +472,7 @@ class QBittorrentService {
       response = await send();
       if (_isAuthRejected(response.statusCode)) {
         if (!_browserManagedSession || _browserSessionProven) {
-          throw const UnauthorizedError();
+          throw const UnauthorizedError(qbittorrentCredentialFailureMessage);
         }
         _hasBrowserSession = false;
         throw _refusal = const BrowserSessionUnavailableError();
@@ -479,6 +481,7 @@ class QBittorrentService {
 
     final status = response.statusCode;
     if (status != null && status >= 200 && status < 300) {
+      _ensureExpectedBody<T>(response);
       if (_browserManagedSession && _usesCookieSession) {
         _browserSessionProven = true;
       }
@@ -498,6 +501,53 @@ class QBittorrentService {
       requestOptions: response.requestOptions,
       response: response,
     );
+  }
+
+  /// Rejects a body that is not [T] before the session or fallback URL is
+  /// treated as proven.
+  ///
+  /// A reverse proxy or captive portal can answer an API path with `200` and
+  /// an HTML login page. String endpoints such as `/app/version` would
+  /// otherwise accept that page, and list endpoints would throw a raw
+  /// [TypeError]. Empty bodies and legitimate plain text stay accepted.
+  void _ensureExpectedBody<T>(Response<dynamic> response) {
+    final data = response.data;
+    final htmlType = _isHtmlContentType(response.headers.value('content-type'));
+    if (htmlType && !_isEmptyBody(data)) {
+      _rejectUnexpectedBody(response);
+    }
+    if (data is String &&
+        data.trim().isNotEmpty &&
+        SensitiveDataRedactor.looksLikeHtml(data)) {
+      _rejectUnexpectedBody(response);
+    }
+    if (data == null || data is T) return;
+    _rejectUnexpectedBody(response);
+  }
+
+  /// Whether [contentType] declares an HTML document.
+  bool _isHtmlContentType(String? contentType) {
+    if (contentType == null || contentType.isEmpty) return false;
+    final mime = contentType.split(';').first.trim().toLowerCase();
+    return mime == 'text/html' || mime == 'application/xhtml+xml';
+  }
+
+  /// Whether [data] is an empty successful body.
+  bool _isEmptyBody(dynamic data) {
+    if (data == null) return true;
+    if (data is String) return data.trim().isEmpty;
+    if (data is List) return data.isEmpty;
+    return false;
+  }
+
+  /// Logs an unexpected body and throws [UnexpectedResponseError].
+  Never _rejectUnexpectedBody(Response<dynamic> response) {
+    final contentType = response.headers.value('content-type');
+    logger.warning(
+      '[QBittorrentService] Unexpected response body '
+      '(${response.data.runtimeType}, ${contentType ?? 'no content type'})',
+    );
+    throw const UnexpectedResponseError();
   }
 
   /// The response type Dio would pick for a request typed as [T].

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../domain/models/models.dart';
 import '../../adaptive/content_layout.dart';
+import '../../providers/instances_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../shared/widgets/batch_action_bar.dart';
 import '../../shared/widgets/batch_actions_handler.dart';
@@ -182,6 +183,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      currentSonarrInstanceProvider.select((instance) => instance?.id),
+      (previous, next) {
+        if (previous == null || previous == next) return;
+        _searchController.clear();
+        if (_selectedIds.isEmpty) return;
+        setState(_selectedIds.clear);
+      },
+    );
     final seriesAsync = ref.watch(filteredSeriesProvider);
     final settings = ref.watch(settingsProvider);
     final tourKeys = ref.watch(appTourKeysProvider);

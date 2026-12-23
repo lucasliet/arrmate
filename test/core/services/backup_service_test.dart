@@ -1,4 +1,7 @@
 import 'package:arrmate/core/services/backup_service.dart';
+import 'package:arrmate/domain/models/models.dart';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,10 +24,22 @@ void main() {
   group('BackupService round trip', () {
     test('shouldRoundTripEveryPreferenceType', () async {
       // Given
-      const instancesJson = '''[
-        {"id": "radarr-1", "name": "Main Radarr", "apiKey": "abc"},
-        {"id": "sonarr-1", "name": "Main Sonarr", "apiKey": "def"}
-      ]''';
+      final instancesJson = jsonEncode([
+        Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Main Radarr',
+          url: 'http://radarr.local',
+          apiKey: 'abc',
+        ).toJson(),
+        Instance(
+          id: 'sonarr-1',
+          type: InstanceType.sonarr,
+          label: 'Main Sonarr',
+          url: 'http://sonarr.local',
+          apiKey: 'def',
+        ).toJson(),
+      ]);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('instances', instancesJson);
       await prefs.setInt('minimum_seeding_days', 30);
@@ -211,8 +226,9 @@ void main() {
       expect(summary.removedKeys, 1);
     });
 
-    test('shouldTolerateBrokenInstancesJson', () async {
+    test('shouldRejectBrokenInstancesWithoutWriting', () async {
       // Given
+      SharedPreferences.setMockInitialValues({'view_mode': 'grid'});
       final payload = BackupPayload(
         schema: 1,
         appVersion: '2.3.0',
@@ -220,16 +236,18 @@ void main() {
         createdAt: DateTime.utc(2026, 10, 9),
         preferences: {
           'instances': {'t': 's', 'v': 'not-json{{['},
+          'view_mode': {'t': 's', 'v': 'list'},
         },
       );
 
       // When
-      final summary = await BackupService().restore(payload);
+      final restore = BackupService().restore(payload);
 
       // Then
-      expect(payload.instanceCount, 0);
-      expect(summary.instanceCount, 0);
-      expect(summary.restoredKeys, 1);
+      await expectLater(restore, throwsA(isA<BackupFormatException>()));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('view_mode'), 'grid');
+      expect(prefs.containsKey('instances'), isFalse);
     });
   });
 }

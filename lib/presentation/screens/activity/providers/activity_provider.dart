@@ -214,8 +214,11 @@ class QueueNotifier extends AutoDisposeAsyncNotifier<List<QueueItem>> {
         error,
         stackTrace,
       );
+      final previous = state.valueOrNull
+          ?.where((item) => item.instanceId == instance.id)
+          .toList();
       return _InstanceQueueResult(
-        items: itemsById.values.toList(),
+        items: previous ?? itemsById.values.toList(),
         failure: InstanceLoadFailure(
           instanceId: instance.id,
           instanceType: instance.type,

@@ -19,6 +19,7 @@ Future<SeedingAction?> resolveSeedingAction({
   required BuildContext context,
   required Future<PurgePreview> Function(int minimumSeedingSeconds) preview,
   required int minimumSeedingDays,
+  String? footnote,
 }) async {
   final minimumSeconds = minimumSeedingDays * 86400;
   final purgePreview = await preview(minimumSeconds);
@@ -33,6 +34,7 @@ Future<SeedingAction?> resolveSeedingAction({
     context: context,
     belowThreshold: purgePreview.belowThreshold,
     minimumSeedingDays: minimumSeedingDays,
+    footnote: footnote,
   );
 }
 

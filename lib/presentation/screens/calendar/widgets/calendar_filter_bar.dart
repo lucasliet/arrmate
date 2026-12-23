@@ -47,11 +47,11 @@ class CalendarFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           PopupMenuButton<String>(
             key: const ValueKey('calendar-instance-filter'),
@@ -76,7 +76,6 @@ class CalendarFilterBar extends StatelessWidget {
               label: Text(_selectedInstanceLabel(context.l10n)),
             ),
           ),
-          const SizedBox(width: 8),
           PopupMenuButton<CalendarMediaType>(
             key: const ValueKey('calendar-media-filter'),
             tooltip: context.l10n.calendarFilterByMediaType,
@@ -95,7 +94,6 @@ class CalendarFilterBar extends StatelessWidget {
               label: Text(filters.mediaType.localizedLabel(context.l10n)),
             ),
           ),
-          const SizedBox(width: 8),
           FilterChip(
             key: const ValueKey('calendar-monitored-filter'),
             avatar: const Icon(Icons.bookmark_outline, size: 18),
@@ -103,7 +101,6 @@ class CalendarFilterBar extends StatelessWidget {
             selected: filters.onlyMonitored,
             onSelected: onOnlyMonitoredChanged,
           ),
-          const SizedBox(width: 8),
           FilterChip(
             key: const ValueKey('calendar-premieres-filter'),
             avatar: const Icon(Icons.play_circle_outline, size: 18),
@@ -111,7 +108,6 @@ class CalendarFilterBar extends StatelessWidget {
             selected: filters.onlyPremieres,
             onSelected: onOnlyPremieresChanged,
           ),
-          const SizedBox(width: 8),
           FilterChip(
             key: const ValueKey('calendar-specials-filter'),
             avatar: const Icon(Icons.star_outline, size: 18),
@@ -119,15 +115,13 @@ class CalendarFilterBar extends StatelessWidget {
             selected: filters.hideSpecials,
             onSelected: onHideSpecialsChanged,
           ),
-          if (filters.isActive) ...[
-            const SizedBox(width: 8),
+          if (filters.isActive)
             ActionChip(
               key: const ValueKey('calendar-reset-filters'),
               avatar: const Icon(Icons.filter_alt_off_outlined, size: 18),
               label: Text(context.l10n.commonReset),
               onPressed: onReset,
             ),
-          ],
         ],
       ),
     );

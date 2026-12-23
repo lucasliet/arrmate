@@ -7,10 +7,14 @@ import 'logger_service.dart';
 /// Handles cache maintenance operations such as clearing the image cache.
 class CacheMaintenanceService {
   final CacheManager _cacheManager;
+  final DateTime Function() _clock;
   DateTime? _lastClearedAt;
 
-  CacheMaintenanceService({CacheManager? cacheManager})
-    : _cacheManager = cacheManager ?? CustomCacheManager.instance;
+  CacheMaintenanceService({
+    CacheManager? cacheManager,
+    DateTime Function()? clock,
+  }) : _cacheManager = cacheManager ?? CustomCacheManager.instance,
+       _clock = clock ?? DateTime.now;
 
   /// Returns the last time the image cache was cleared, or null when it has
   /// never been cleared during this session.
@@ -30,7 +34,7 @@ class CacheMaintenanceService {
     }
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
-    _lastClearedAt = DateTime.now();
+    _lastClearedAt = _clock();
     logger.info('[CacheMaintenance] Image cache cleared');
   }
 }
