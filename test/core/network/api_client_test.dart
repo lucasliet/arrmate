@@ -142,6 +142,53 @@ void main() {
       },
     );
 
+    test(
+      'should reject a partial HTML body declared as text/html before promoting a fallback',
+      () async {
+        final adapter = _RecordingAdapter(
+          unavailableHosts: {'primary.test'},
+          htmlHosts: {'alternative.test'},
+          htmlBodies: {
+            'alternative.test': '<form action="/login"><p>Sign in</p></form>',
+          },
+        );
+        final client = _client(adapter);
+
+        await expectLater(
+          client.get('/status'),
+          throwsA(isA<UnexpectedResponseError>()),
+        );
+
+        expect(adapter.requests.map((uri) => uri.host), [
+          'primary.test',
+          'alternative.test',
+        ]);
+
+        adapter.unavailableHosts.clear();
+        adapter.htmlHosts.clear();
+        final response = await client.get<Map<String, dynamic>>('/status');
+        expect(response['host'], 'primary.test');
+      },
+    );
+
+    test(
+      'should accept an empty body and a plain-text body on an untyped request',
+      () async {
+        final adapter = _RecordingAdapter(
+          rawBodies: {'primary.test': (body: '', contentType: 'text/plain')},
+        );
+        final client = _client(adapter);
+
+        expect(await client.get('/command'), '');
+
+        adapter.rawBodies['primary.test'] = (
+          body: 'queued',
+          contentType: 'text/plain',
+        );
+        expect(await client.get('/command'), 'queued');
+      },
+    );
+
     test('should mask values from arbitrary custom headers', () async {
       // Given
       logger.clearLogs();
@@ -184,6 +231,8 @@ ApiClient _client(
 class _RecordingAdapter implements HttpClientAdapter {
   final Set<String> unavailableHosts;
   final Set<String> htmlHosts;
+  final Map<String, String> htmlBodies;
+  final Map<String, ({String body, String contentType})> rawBodies;
   final Map<String, int> statusCodes;
   final String failureReason;
   final List<Uri> requests = [];
@@ -191,10 +240,14 @@ class _RecordingAdapter implements HttpClientAdapter {
   _RecordingAdapter({
     Set<String>? unavailableHosts,
     Set<String>? htmlHosts,
+    Map<String, String>? htmlBodies,
+    Map<String, ({String body, String contentType})>? rawBodies,
     this.statusCodes = const {},
     this.failureReason = 'unreachable',
   }) : unavailableHosts = unavailableHosts ?? <String>{},
-       htmlHosts = htmlHosts ?? <String>{};
+       htmlHosts = htmlHosts ?? <String>{},
+       htmlBodies = htmlBodies ?? <String, String>{},
+       rawBodies = rawBodies ?? <String, ({String body, String contentType})>{};
 
   @override
   Future<ResponseBody> fetch(
@@ -213,10 +266,22 @@ class _RecordingAdapter implements HttpClientAdapter {
 
     if (htmlHosts.contains(uri.host)) {
       return ResponseBody.fromString(
-        '<!DOCTYPE html><html><body>Sign in</body></html>',
+        htmlBodies[uri.host] ??
+            '<!DOCTYPE html><html><body>Sign in</body></html>',
         200,
         headers: {
-          Headers.contentTypeHeader: ['text/html'],
+          Headers.contentTypeHeader: ['text/html; charset=utf-8'],
+        },
+      );
+    }
+
+    final raw = rawBodies[uri.host];
+    if (raw != null) {
+      return ResponseBody.fromString(
+        raw.body,
+        200,
+        headers: {
+          Headers.contentTypeHeader: [raw.contentType],
         },
       );
     }

@@ -263,15 +263,27 @@ class ApiClient {
   /// Rejects a body that is not [T] before the fallback URL is promoted.
   ///
   /// Callers usually leave [T] as `dynamic`, which accepts every body, so a
-  /// String that looks like HTML is rejected as well. That covers a reverse
-  /// proxy or captive portal answering an API path with a login page.
+  /// non-empty String that looks like HTML or is declared as HTML is rejected
+  /// as well. That covers a reverse proxy or captive portal answering an API
+  /// path with a login page or a partial HTML fragment. Empty bodies and
+  /// legitimate plain text stay accepted.
   void _ensureExpectedBody<T>(Response<dynamic> response) {
     final data = response.data;
-    if (data is String && SensitiveDataRedactor.looksLikeHtml(data)) {
+    if (data is String &&
+        data.trim().isNotEmpty &&
+        (SensitiveDataRedactor.looksLikeHtml(data) ||
+            _isHtmlContentType(response.headers.value('content-type')))) {
       _rejectUnexpectedBody(response);
     }
     if (data is T) return;
     _rejectUnexpectedBody(response);
+  }
+
+  /// Whether [contentType] declares an HTML document.
+  bool _isHtmlContentType(String? contentType) {
+    if (contentType == null || contentType.isEmpty) return false;
+    final mime = contentType.split(';').first.trim().toLowerCase();
+    return mime == 'text/html' || mime == 'application/xhtml+xml';
   }
 
   /// Logs an unexpected body and throws [UnexpectedResponseError].
