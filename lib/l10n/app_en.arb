@@ -1796,6 +1796,7 @@
   "seriesEpisodeLoading": "Loading episode...",
   "seriesEpisodeMonitored": "Episode monitored",
   "seriesEpisodeUnmonitored": "Episode unmonitored",
+  "seriesExtras": "Extras",
   "seriesFile": "File",
   "seriesFileDeleted": "File deleted",
   "seriesHideAlreadyAdded": "Hide already added",
@@ -1808,6 +1809,7 @@
       }
     }
   },
+  "seriesLoadExtraFilesFailed": "Failed to load extra files",
   "seriesLoadFileInfoFailed": "Failed to load file info",
   "seriesLoadFoldersError": "Error loading folders: {error}",
   "@seriesLoadFoldersError": {
@@ -1836,6 +1838,7 @@
   "seriesMoveFilesTitle": "Move Files?",
   "seriesNetwork": "Network",
   "seriesNoEpisodesFound": "No episodes found",
+  "seriesNoExtraFiles": "No extra files",
   "seriesNoFileAvailable": "No file available",
   "seriesNoFilesToDelete": "No files to delete",
   "seriesNoHistoryEvents": "No history events",

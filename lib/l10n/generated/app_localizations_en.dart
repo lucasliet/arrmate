@@ -2971,6 +2971,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seriesEpisodeUnmonitored => 'Episode unmonitored';
 
   @override
+  String get seriesExtras => 'Extras';
+
+  @override
   String get seriesFile => 'File';
 
   @override
@@ -2986,6 +2989,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String seriesLoadEpisodesFailed(String error) {
     return 'Failed to load episodes: $error';
   }
+
+  @override
+  String get seriesLoadExtraFilesFailed => 'Failed to load extra files';
 
   @override
   String get seriesLoadFileInfoFailed => 'Failed to load file info';
@@ -3034,6 +3040,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seriesNoEpisodesFound => 'No episodes found';
+
+  @override
+  String get seriesNoExtraFiles => 'No extra files';
 
   @override
   String get seriesNoFileAvailable => 'No file available';

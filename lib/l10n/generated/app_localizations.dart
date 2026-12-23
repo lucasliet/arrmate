@@ -5045,6 +5045,12 @@ abstract class AppLocalizations {
   /// **'Episode unmonitored'**
   String get seriesEpisodeUnmonitored;
 
+  /// No description provided for @seriesExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Extras'**
+  String get seriesExtras;
+
   /// No description provided for @seriesFile.
   ///
   /// In en, this message translates to:
@@ -5074,6 +5080,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to load episodes: {error}'**
   String seriesLoadEpisodesFailed(String error);
+
+  /// No description provided for @seriesLoadExtraFilesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load extra files'**
+  String get seriesLoadExtraFilesFailed;
 
   /// No description provided for @seriesLoadFileInfoFailed.
   ///
@@ -5158,6 +5170,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No episodes found'**
   String get seriesNoEpisodesFound;
+
+  /// No description provided for @seriesNoExtraFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra files'**
+  String get seriesNoExtraFiles;
 
   /// No description provided for @seriesNoFileAvailable.
   ///

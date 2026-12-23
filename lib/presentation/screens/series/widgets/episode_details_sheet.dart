@@ -16,6 +16,7 @@ import 'package:arrmate/presentation/shared/widgets/media_torrents_section.dart'
 import 'package:intl/intl.dart';
 import '../providers/episode_providers.dart';
 import '../providers/series_metadata_provider.dart';
+import 'episode_extra_files_section.dart';
 
 class EpisodeDetailsSheet extends ConsumerWidget {
   final Episode episode;
@@ -93,6 +94,8 @@ class EpisodeDetailsSheet extends ConsumerWidget {
                     const SizedBox(height: 24),
                   ],
                   _buildFileSection(context, ref),
+                  const SizedBox(height: 24),
+                  EpisodeExtraFilesSection(episode: episode),
                   const SizedBox(height: 24),
                   MediaTorrentsSection(
                     provider: seriesTorrentsProvider(episode.seriesId),

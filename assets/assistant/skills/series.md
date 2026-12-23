@@ -148,7 +148,7 @@ Ao tocar em uma série, abre a tela **SeriesDetailsScreen** com layout em scroll
 - Tocar em um card abre a ficha de detalhes do torrent (pausar, retomar, rechecar, arquivos, peers). O botão "Open in library" não aparece — você já está na tela da série.
 - Se nada for encontrado: "No torrents in the download client".
 
-**Arquivos e histórico:** diferente de Filmes, a tela da série **não** tem seções "Files & Metadata" nem "History" no nível da série. Os arquivos e o histórico ficam por episódio: Seasons → temporada → tocar no episódio abre a ficha com o arquivo, os torrents e o histórico daquele episódio.
+**Arquivos e histórico:** diferente de Filmes, a tela da série **não** tem seções "Files & Metadata" nem "History" no nível da série. Os arquivos, os extras, os torrents e o histórico ficam por episódio: Seasons → temporada → tocar no episódio abre a ficha com o arquivo, os extras (legendas, `.nfo` etc.) daquele episódio, os torrents e o histórico.
 
 **Botões de ação (AppBar — 4 ícones no canto superior direito):**
 1. **Refresh & Scan** (ícone `manage_search`): dispara rescan de arquivos no Sonarr.
@@ -197,7 +197,7 @@ Ao tocar em uma série, abre a tela **SeriesDetailsScreen** com layout em scroll
    - Tocar em **Interactive Search** na AppBar para abrir o sheet de releases da temporada com ordenação por score/seeders/idade/tamanho/indexador.
    - No celular, abrir o menu ⋮ do episódio (em tela larga, usar os botões de ícone) e tocar em **Monitor episode** / **Unmonitor episode** para monitorar ou desmonitorar um episódio individual.
    - No celular, abrir o menu ⋮ do episódio (em tela larga, usar os botões de ícone) e tocar em **Automatic Search** ou **Interactive Search** para buscar releases daquele episódio (a busca interativa abre o sheet de releases).
-   - Tocar em qualquer lugar do tile para ver **detalhes completos do episódio** (nome, sinopse, elenco, etc). A ficha do episódio traz, entre o arquivo e o histórico, uma seção **Torrents** com os torrents do cliente que sustentam aquele episódio — um season pack aparece em todos os episódios que ele cobre, e cópias cross-seed vêm marcadas com o badge "Cross-seed". Tocar em um card abre a ficha do torrent.
+   - Tocar em qualquer lugar do tile para ver **detalhes completos do episódio** (nome, sinopse, elenco, etc). A ficha do episódio traz, depois do arquivo, uma seção **Extras** com os arquivos extras daquele episódio (legendas, `.nfo` etc.), filtrados pelo arquivo do episódio — extras de outros episódios da mesma série não aparecem. Em seguida vem a seção **Torrents** com os torrents do cliente que sustentam aquele episódio — um season pack aparece em todos os episódios que ele cobre, e cópias cross-seed vêm marcadas com o badge "Cross-seed". Tocar em um card abre a ficha do torrent.
 
 6. Se tocou em uma release na busca:
    - Diálogo: "Are you sure you want to grab [título da release]?"
@@ -402,6 +402,7 @@ Use esta opção quando quiser **apagar todos os arquivos de uma temporada espec
 5. Um **sheet de detalhes do episódio** abre mostrando:
    - Título, número, sinopse.
    - Arquivo(s) associado(s) com codec, resolução, tamanho.
+   - Extras daquele episódio (legendas, `.nfo` etc.), quando existirem.
 6. Tocar no **ícone de lixeira** (🗑️) ao lado do arquivo.
 7. Um **diálogo de confirmação** aparece.
 8. Tocar **"Delete"** para confirmar.

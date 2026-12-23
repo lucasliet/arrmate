@@ -16,6 +16,7 @@ final seriesFilesProvider = FutureProvider.autoDispose
       return repository.getSeriesFiles(seriesId);
     });
 
+/// Extra files (subtitles, metadata, and similar) of a series.
 final seriesExtraFilesProvider = FutureProvider.autoDispose
     .family<List<SeriesExtraFile>, int>((ref, seriesId) async {
       final repository = ref.watch(seriesRepositoryProvider);
@@ -55,6 +56,7 @@ class SeriesMetadataController {
 
     await repository.deleteSeriesFile(fileId);
     ref.invalidate(seriesFilesProvider(seriesId));
+    ref.invalidate(seriesExtraFilesProvider(seriesId));
   }
 
   /// Deletes every file of the series; when [seasonNumber] is provided, only
@@ -75,6 +77,7 @@ class SeriesMetadataController {
       );
     } finally {
       ref.invalidate(seriesFilesProvider(seriesId));
+      ref.invalidate(seriesExtraFilesProvider(seriesId));
       ref.invalidate(seriesDetailsProvider(seriesId));
       if (seasonNumber != null) {
         ref.invalidate(seasonEpisodesProvider(seriesId, seasonNumber));
@@ -82,14 +85,15 @@ class SeriesMetadataController {
     }
   }
 
-  /// Refreshes everything a season purge changes: the files, the series and
-  /// season statistics, the episodes of each of [seasonNumbers], the history
-  /// and the torrents listed for the series.
+  /// Refreshes everything a season purge changes: the files, extra files, the
+  /// series and season statistics, the episodes of each of [seasonNumbers],
+  /// the history and the torrents listed for the series.
   ///
   /// A purge deletes episode files and torrents behind the providers' backs, so
   /// without this the screens keep showing the pre-purge state.
   void refreshAfterPurge(Iterable<int> seasonNumbers) {
     ref.invalidate(seriesFilesProvider(seriesId));
+    ref.invalidate(seriesExtraFilesProvider(seriesId));
     ref.invalidate(seriesDetailsProvider(seriesId));
     ref.invalidate(seriesHistoryProvider(seriesId));
     ref.invalidate(seriesTorrentsProvider(seriesId));
