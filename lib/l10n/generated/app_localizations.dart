@@ -5939,6 +5939,42 @@ abstract class AppLocalizations {
   /// **'No torrents in the download client'**
   String get sharedNoTorrentsInClient;
 
+  /// Progress of the lookup of series featuring a person
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the cast of your series: {checked} of {total}'**
+  String sharedPersonCheckingSeries(int checked, int total);
+
+  /// No description provided for @sharedPersonInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get sharedPersonInLibrary;
+
+  /// Movies left out of the lookup by person because a request failed
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The credits of 1 movie could not be checked} other{The credits of {count} movies could not be checked}}'**
+  String sharedPersonMoviesFailed(int count);
+
+  /// Shown when no other library title credits the person
+  ///
+  /// In en, this message translates to:
+  /// **'No other title in your library features {name}.'**
+  String sharedPersonNoTitles(String name);
+
+  /// Series left out of the lookup by person because a request failed
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The cast of 1 series could not be checked} other{The cast of {count} series could not be checked}}'**
+  String sharedPersonSeriesFailed(int count);
+
+  /// No description provided for @sharedPersonSeriesUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The web version cannot look up the cast of series, so only movies are listed.'**
+  String get sharedPersonSeriesUnsupported;
+
   /// No description provided for @sharedSelectedCount.
   ///
   /// In en, this message translates to:

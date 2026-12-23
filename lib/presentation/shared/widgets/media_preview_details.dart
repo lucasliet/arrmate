@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/l10n/app_locale.dart';
 import '../../../domain/models/shared/media_credits.dart';
@@ -80,7 +81,7 @@ class MediaPreviewTitles extends StatelessWidget {
   }
 }
 
-/// Cast and crew of a looked-up item, from an async [details] load.
+/// Cast and crew of a movie or series, from an async [details] load.
 ///
 /// Shows a slim progress bar while loading and nothing when the load fails
 /// or brings no credits: the data only helps identifying the title.
@@ -88,8 +89,15 @@ class MediaPreviewCredits extends StatelessWidget {
   /// Load state of the preview details.
   final AsyncValue<MediaPreviewDetails> details;
 
+  /// Called with the person whose card was tapped.
+  final ValueChanged<MediaCredit>? onPersonTap;
+
   /// Creates a [MediaPreviewCredits].
-  const MediaPreviewCredits({super.key, required this.details});
+  const MediaPreviewCredits({
+    super.key,
+    required this.details,
+    this.onPersonTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -103,12 +111,14 @@ class MediaPreviewCredits extends StatelessWidget {
               key: const ValueKey('preview-cast-section'),
               title: context.l10n.discoveryCast,
               credits: data.cast,
+              onPersonTap: onPersonTap,
             ),
           if (data.crew.isNotEmpty)
             MediaCreditsSection(
               key: const ValueKey('preview-crew-section'),
               title: context.l10n.discoveryCrew,
               credits: data.crew,
+              onPersonTap: onPersonTap,
             ),
         ],
       ),
@@ -131,11 +141,15 @@ class MediaCreditsSection extends StatelessWidget {
   /// People listed in the row.
   final List<MediaCredit> credits;
 
+  /// Called with the person whose card was tapped.
+  final ValueChanged<MediaCredit>? onPersonTap;
+
   /// Creates a [MediaCreditsSection].
   const MediaCreditsSection({
     super.key,
     required this.title,
     required this.credits,
+    this.onPersonTap,
   });
 
   @override
@@ -145,7 +159,12 @@ class MediaCreditsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        Text(title, style: theme.textTheme.titleMedium),
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -157,7 +176,13 @@ class MediaCreditsSection extends StatelessWidget {
               for (final (index, credit) in credits.indexed)
                 Padding(
                   padding: EdgeInsets.only(left: index == 0 ? 0 : 12),
-                  child: _CreditCard(credit: credit, width: _cardWidth),
+                  child: _CreditCard(
+                    credit: credit,
+                    width: _cardWidth,
+                    onTap: onPersonTap == null
+                        ? null
+                        : () => onPersonTap!(credit),
+                  ),
                 ),
             ],
           ),
@@ -170,52 +195,82 @@ class MediaCreditsSection extends StatelessWidget {
 class _CreditCard extends StatelessWidget {
   final MediaCredit credit;
   final double width;
+  final VoidCallback? onTap;
 
-  const _CreditCard({required this.credit, required this.width});
+  const _CreditCard({required this.credit, required this.width, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final imageUrl = credit.imageUrl;
     final role = credit.role;
     return SizedBox(
       width: width,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: width,
-              height: width * 1.5,
-              child: imageUrl == null
-                  ? _buildFallback(context)
-                  : PosterNetworkImage(
-                      imageUrl: imageUrl,
-                      errorBuilder: _buildFallback,
-                      placeholderBuilder: (context) => ColoredBox(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            credit.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelMedium,
-          ),
-          if (role != null)
-            Text(
-              role,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      // The surface in between may be opaque, so the ink needs its own.
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radiusSm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CreditHeadshot(imageUrl: credit.imageUrl, width: width),
+              const SizedBox(height: 4),
+              Text(
+                credit.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium,
               ),
-            ),
-        ],
+              if (role != null)
+                Text(
+                  role,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Headshot of a credited person, or an icon when there is no picture.
+class CreditHeadshot extends StatelessWidget {
+  /// Absolute URL of the picture, when the person has one.
+  final String? imageUrl;
+
+  /// Width of the picture; the height follows the poster proportions.
+  final double width;
+
+  /// Creates a [CreditHeadshot].
+  const CreditHeadshot({
+    super.key,
+    required this.imageUrl,
+    required this.width,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = this.imageUrl;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radiusSm),
+      child: SizedBox(
+        width: width,
+        height: width / posterAspectRatio,
+        child: imageUrl == null
+            ? _buildFallback(context)
+            : PosterNetworkImage(
+                imageUrl: imageUrl,
+                errorBuilder: _buildFallback,
+                placeholderBuilder: (context) => ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
+              ),
       ),
     );
   }

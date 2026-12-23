@@ -19,6 +19,16 @@ class MovieRepositoryImpl implements MovieRepository {
   Future<Movie> getMovie(int id) => _api.getMovie(id);
 
   @override
+  Future<List<CreditEntry>> getMovieCredits(int movieId) =>
+      _api.getMovieCredits(movieId);
+
+  @override
+  Future<MovieCreditIndex> getCreditIndex() {
+    logger.debug('[MovieRepository] Fetching the credits of the library');
+    return _api.getCreditIndex();
+  }
+
+  @override
   Future<Movie> addMovie(Movie movie) async {
     logger.info('[MovieRepository] Adding movie: ${movie.title}');
     return _api.addMovie(movie);

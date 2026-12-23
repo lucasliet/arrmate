@@ -8,6 +8,12 @@ abstract class MovieRepository {
   /// Retrieves a specific movie by its [id].
   Future<Movie> getMovie(int id);
 
+  /// Retrieves the cast and crew of the movie with library id [movieId].
+  Future<List<CreditEntry>> getMovieCredits(int movieId);
+
+  /// Retrieves who is credited in every movie of the library.
+  Future<MovieCreditIndex> getCreditIndex();
+
   /// Adds a new movie.
   Future<Movie> addMovie(Movie movie);
 

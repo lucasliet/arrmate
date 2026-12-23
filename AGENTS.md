@@ -65,6 +65,17 @@ and **qBittorrent** (for downloads).
     through `MediaMetadataService`; the preview hides them when the request
     fails. Those servers send no CORS headers, so the web build does not ask
     them and only shows the original title Radarr itself returns.
+  - **Cast & People**: The preview shown before adding and the movie/series
+    details screens list the cast (plus the crew for movies). For library
+    movies it comes from Radarr's `/credit`, so it also works on the web;
+    series always use `skyhook.sonarr.tv`, since Sonarr exposes no cast, so the
+    web build shows none. Tapping a person opens `PersonLibrarySheet` with the
+    other movies and series of the library they are credited in. Movies are
+    matched by the person's TMDB id (by name when picked from a series) against
+    the unfiltered `/credit` response, tied to the library through
+    `alternateTitles[].movieMetadataId`. Series are matched by name only: their
+    casts are fetched one by one while the sheet is open and kept on the device
+    for 30 days (`SeriesCastStore`). On the web only movies are listed.
   - **Automatic Search**: Trigger automatic search for movie releases.
   - **Interactive Search**: Manual release search (torrents/nzbs) with filtering
     and download selection.

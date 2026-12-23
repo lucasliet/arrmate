@@ -38,6 +38,30 @@ class RadarrApi {
     return Movie.fromJson(response as Map<String, dynamic>);
   }
 
+  /// Retrieves the cast and crew of the movie with library id [movieId].
+  Future<List<CreditEntry>> getMovieCredits(int movieId) async {
+    final response = await _client.get(
+      '/credit',
+      queryParameters: {'movieId': movieId},
+    );
+    return (response as List)
+        .map((e) => CreditEntry.fromRadarrJson(e as Map<String, dynamic>))
+        .nonNulls
+        .toList();
+  }
+
+  /// Retrieves who is credited in every movie of the library.
+  ///
+  /// Radarr has no filter by person, so this reads all credits at once and
+  /// gets the longest timeout.
+  Future<MovieCreditIndex> getCreditIndex() async {
+    final response = await _client.get(
+      '/credit',
+      customTimeout: instance.timeout(InstanceTimeout.releaseSearch),
+    );
+    return MovieCreditIndex.fromJson(response as List);
+  }
+
   /// Adds a new movie to the library.
   Future<Movie> addMovie(Movie movie) async {
     final response = await _client.post('/movie', data: movie.toJson());

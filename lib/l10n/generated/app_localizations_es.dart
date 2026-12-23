@@ -3798,6 +3798,45 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay torrents en el cliente de descargas';
 
   @override
+  String sharedPersonCheckingSeries(int checked, int total) {
+    return 'Comprobando el reparto de tus series: $checked de $total';
+  }
+
+  @override
+  String get sharedPersonInLibrary => 'En tu biblioteca';
+
+  @override
+  String sharedPersonMoviesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron comprobar los créditos de $count películas',
+      one: 'No se pudieron comprobar los créditos de 1 película',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedPersonNoTitles(String name) {
+    return 'Ningún otro título de tu biblioteca incluye a $name.';
+  }
+
+  @override
+  String sharedPersonSeriesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudo comprobar el reparto de $count series',
+      one: 'No se pudo comprobar el reparto de 1 serie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedPersonSeriesUnsupported =>
+      'La versión web no puede consultar el reparto de las series, por eso solo se muestran películas.';
+
+  @override
   String sharedSelectedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
