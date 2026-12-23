@@ -261,13 +261,25 @@ class ApiClient {
   }
 
   /// Rejects a body that is not [T] before the fallback URL is promoted.
+  ///
+  /// Callers usually leave [T] as `dynamic`, which accepts every body, so a
+  /// String that looks like HTML is rejected as well. That covers a reverse
+  /// proxy or captive portal answering an API path with a login page.
   void _ensureExpectedBody<T>(Response<dynamic> response) {
     final data = response.data;
+    if (data is String && SensitiveDataRedactor.looksLikeHtml(data)) {
+      _rejectUnexpectedBody(response);
+    }
     if (data is T) return;
+    _rejectUnexpectedBody(response);
+  }
+
+  /// Logs an unexpected body and throws [UnexpectedResponseError].
+  Never _rejectUnexpectedBody(Response<dynamic> response) {
     final contentType = response.headers.value('content-type');
     logger.warning(
       '[ApiClient] Unexpected response body '
-      '(${data.runtimeType}, ${contentType ?? 'no content type'})',
+      '(${response.data.runtimeType}, ${contentType ?? 'no content type'})',
     );
     throw const UnexpectedResponseError();
   }

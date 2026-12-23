@@ -116,6 +116,32 @@ void main() {
       }
     });
 
+    test(
+      'should reject an HTML body on an untyped request before promoting a fallback',
+      () async {
+        final adapter = _RecordingAdapter(
+          unavailableHosts: {'primary.test'},
+          htmlHosts: {'alternative.test'},
+        );
+        final client = _client(adapter);
+
+        await expectLater(
+          client.get('/status'),
+          throwsA(isA<UnexpectedResponseError>()),
+        );
+
+        expect(adapter.requests.map((uri) => uri.host), [
+          'primary.test',
+          'alternative.test',
+        ]);
+
+        adapter.unavailableHosts.clear();
+        adapter.htmlHosts.clear();
+        final response = await client.get<Map<String, dynamic>>('/status');
+        expect(response['host'], 'primary.test');
+      },
+    );
+
     test('should mask values from arbitrary custom headers', () async {
       // Given
       logger.clearLogs();
@@ -157,15 +183,18 @@ ApiClient _client(
 
 class _RecordingAdapter implements HttpClientAdapter {
   final Set<String> unavailableHosts;
+  final Set<String> htmlHosts;
   final Map<String, int> statusCodes;
   final String failureReason;
   final List<Uri> requests = [];
 
   _RecordingAdapter({
-    this.unavailableHosts = const {},
+    Set<String>? unavailableHosts,
+    Set<String>? htmlHosts,
     this.statusCodes = const {},
     this.failureReason = 'unreachable',
-  });
+  }) : unavailableHosts = unavailableHosts ?? <String>{},
+       htmlHosts = htmlHosts ?? <String>{};
 
   @override
   Future<ResponseBody> fetch(
@@ -179,6 +208,16 @@ class _RecordingAdapter implements HttpClientAdapter {
       throw DioException.connectionError(
         requestOptions: options,
         reason: failureReason,
+      );
+    }
+
+    if (htmlHosts.contains(uri.host)) {
+      return ResponseBody.fromString(
+        '<!DOCTYPE html><html><body>Sign in</body></html>',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['text/html'],
+        },
       );
     }
 

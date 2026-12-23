@@ -1093,11 +1093,22 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
 /// Kept on the provider container so a rebuilt add-instance route restores
 /// Name, URL, and headers instead of opening an empty form.
 class InstanceEditDraft {
+  /// Display name of the instance being drafted.
   String name = '';
+
+  /// Primary URL entered in the form.
   String url = '';
+
+  /// Alternative URL entered in the form, empty when none was given.
   String alternativeUrl = '';
+
+  /// API key entered in the form, empty until the user pastes one.
   String apiKey = '';
+
+  /// Instance type chosen so far, `null` until the user picks one.
   InstanceType? type;
+
+  /// Custom headers entered so far, including Basic Auth credentials.
   List<InstanceHeader> headers = [];
 
   /// Replaces the draft with the current form values.
