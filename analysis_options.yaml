@@ -7,6 +7,4 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
-    - packages/test/**
-    - packages/test_core/**
 include: package:flutter_lints/flutter.yaml
