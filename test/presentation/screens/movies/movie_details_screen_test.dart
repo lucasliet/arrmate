@@ -9,6 +9,7 @@ import 'package:arrmate/presentation/screens/movies/movie_details_screen.dart';
 import 'package:arrmate/presentation/screens/movies/providers/movie_details_provider.dart';
 import 'package:arrmate/presentation/screens/movies/providers/movie_metadata_provider.dart';
 import 'package:arrmate/presentation/shared/providers/formatted_options_provider.dart';
+import 'package:arrmate/presentation/shared/providers/person_library_provider.dart';
 import 'package:arrmate/presentation/widgets/media/poster_viewer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,11 @@ class _CountingMovies extends MoviesNotifier {
     return [];
   }
 }
+
+const _credits = MediaPreviewDetails(
+  cast: [MediaCredit(name: 'Jackie Chan', role: 'Wong Tak-Chung')],
+  crew: [MediaCredit(name: 'Larry Yang', role: 'Director')],
+);
 
 // Mock models
 final mockInstance = Instance(
@@ -99,6 +105,9 @@ void main() {
             movieDetailsProvider(1).overrideWith((ref) => media),
             movieFilesProvider(1).overrideWith((ref) async => []),
             movieExtraFilesProvider(1).overrideWith((ref) async => []),
+            libraryMovieCreditsProvider(
+              1,
+            ).overrideWith((ref) async => _credits),
             movieHistoryProvider(1).overrideWith((ref) async => []),
             movieQualityProfilesProvider.overrideWith((ref) async => []),
           ],
@@ -145,6 +154,9 @@ void main() {
             movieDetailsProvider(1).overrideWith((ref) => movie),
             movieFilesProvider(1).overrideWith((ref) async => []),
             movieExtraFilesProvider(1).overrideWith((ref) async => []),
+            libraryMovieCreditsProvider(
+              1,
+            ).overrideWith((ref) async => _credits),
             movieHistoryProvider(1).overrideWith((ref) async => []),
             movieQualityProfilesProvider.overrideWith((ref) async => []),
           ],
@@ -187,6 +199,9 @@ void main() {
             movieDetailsProvider(1).overrideWith((ref) => movie),
             movieFilesProvider(1).overrideWith((ref) async => []),
             movieExtraFilesProvider(1).overrideWith((ref) async => []),
+            libraryMovieCreditsProvider(
+              1,
+            ).overrideWith((ref) async => _credits),
             movieHistoryProvider(1).overrideWith((ref) async => []),
             movieQualityProfilesProvider.overrideWith((ref) async => []),
           ],
@@ -227,6 +242,9 @@ void main() {
             movieDetailsProvider(1).overrideWith((ref) => movie),
             movieFilesProvider(1).overrideWith((ref) async => []),
             movieExtraFilesProvider(1).overrideWith((ref) async => []),
+            libraryMovieCreditsProvider(
+              1,
+            ).overrideWith((ref) async => _credits),
             movieHistoryProvider(1).overrideWith((ref) async => []),
             movieQualityProfilesProvider.overrideWith((ref) async => []),
           ],
@@ -278,6 +296,7 @@ void main() {
           movieDetailsProvider(1).overrideWith((ref) => movie),
           movieFilesProvider(1).overrideWith((ref) async => []),
           movieExtraFilesProvider(1).overrideWith((ref) async => []),
+          libraryMovieCreditsProvider(1).overrideWith((ref) async => _credits),
           movieHistoryProvider(1).overrideWith((ref) async => []),
           movieQualityProfilesProvider.overrideWith((ref) async => []),
         ],
@@ -302,6 +321,8 @@ void main() {
     expect(find.text('Trakt 76%'), findsOneWidget);
     expect(find.text('Trailer'), findsOneWidget);
     expect(actionLabels, findsOneWidget);
+    expect(find.text('Jackie Chan', skipOffstage: false), findsOneWidget);
+    expect(find.text('Larry Yang', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('MovieDetailsScreen should open the poster viewer', (
@@ -316,6 +337,7 @@ void main() {
           movieDetailsProvider(1).overrideWith((ref) => movie),
           movieFilesProvider(1).overrideWith((ref) async => []),
           movieExtraFilesProvider(1).overrideWith((ref) async => []),
+          libraryMovieCreditsProvider(1).overrideWith((ref) async => _credits),
           movieHistoryProvider(1).overrideWith((ref) async => []),
           movieQualityProfilesProvider.overrideWith((ref) async => []),
         ],
@@ -373,6 +395,7 @@ void main() {
           movieDetailsProvider(1).overrideWith((ref) => createMockMovie()),
           movieFilesProvider(1).overrideWith((ref) async => []),
           movieExtraFilesProvider(1).overrideWith((ref) async => []),
+          libraryMovieCreditsProvider(1).overrideWith((ref) async => _credits),
           movieHistoryProvider(1).overrideWith((ref) async => []),
           movieQualityProfilesProvider.overrideWith((ref) async => []),
           moviesProvider.overrideWith(_CountingMovies.new),

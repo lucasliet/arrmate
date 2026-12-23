@@ -1,0 +1,191 @@
+import 'package:arrmate/core/platform/platform_capabilities.dart';
+import 'package:arrmate/data/api/media_metadata_service.dart';
+import 'package:arrmate/domain/models/models.dart';
+import 'package:arrmate/domain/repositories/movie_repository.dart';
+import 'package:arrmate/domain/repositories/series_repository.dart';
+import 'package:arrmate/presentation/providers/data_providers.dart';
+import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
+import 'package:arrmate/presentation/shared/providers/person_library_provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockMovieRepository extends Mock implements MovieRepository {}
+
+class _MockSeriesRepository extends Mock implements SeriesRepository {}
+
+class _FakeMetadataService extends MediaMetadataService {
+  _FakeMetadataService(this.casts);
+
+  /// Cast by TVDB id; a missing entry fails.
+  final Map<int, List<String>> casts;
+  final requested = <int>[];
+
+  @override
+  Future<List<String>> getSeriesCastNames(int tvdbId) async {
+    requested.add(tvdbId);
+    return casts[tvdbId] ?? (throw Exception('offline'));
+  }
+}
+
+Movie _movie(int id, {int? metadataId}) => Movie.fromJson({
+  'id': id,
+  'tmdbId': id * 100,
+  'title': 'Movie $id',
+  'added': '2025-01-01T00:00:00Z',
+  'alternateTitles': [
+    if (metadataId != null) {'title': 'Alt', 'movieMetadataId': metadataId},
+  ],
+});
+
+Series _series(int id) => Series.fromJson({
+  'id': id,
+  'tvdbId': id * 100,
+  'title': 'Series $id',
+  'sortTitle': 'series $id',
+  'year': 2008,
+  'status': 'ended',
+  'added': '2008-01-20T00:00:00Z',
+  'seasons': <dynamic>[],
+});
+
+void main() {
+  late _MockMovieRepository movies;
+  late _MockSeriesRepository series;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    movies = _MockMovieRepository();
+    series = _MockSeriesRepository();
+  });
+
+  ProviderContainer container(
+    _FakeMetadataService service, {
+    bool isWeb = false,
+  }) {
+    final container = ProviderContainer(
+      overrides: [
+        movieRepositoryProvider.overrideWithValue(movies),
+        seriesRepositoryProvider.overrideWithValue(series),
+        mediaMetadataServiceProvider.overrideWithValue(service),
+        platformCapabilitiesProvider.overrideWithValue(
+          PlatformCapabilities.forPlatform(
+            isWeb: isWeb,
+            targetPlatform: TargetPlatform.android,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  Future<SeriesCastIndex> completeIndex(ProviderContainer container) async {
+    container.listen(seriesCastIndexProvider, (_, _) {});
+    while (true) {
+      final index = container.read(seriesCastIndexProvider).valueOrNull;
+      if (index != null && index.isComplete) return index;
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+  }
+
+  group('personMoviesProvider', () {
+    test('should match by metadata id and leave the origin out', () async {
+      // Given: movie 3 has no alternate title, movie 4 is by someone else.
+      when(() => movies.getMovies()).thenAnswer(
+        (_) async => [
+          _movie(1, metadataId: 11),
+          _movie(2, metadataId: 12),
+          _movie(3),
+          _movie(4),
+        ],
+      );
+      when(() => movies.getCreditIndex()).thenAnswer(
+        (_) async => MovieCreditIndex.fromJson(const [
+          {'personName': 'A', 'personTmdbId': 5, 'movieMetadataId': 11},
+          {'personName': 'A', 'personTmdbId': 5, 'movieMetadataId': 12},
+          {'personName': 'A', 'personTmdbId': 5, 'movieMetadataId': 13},
+          {'personName': 'B', 'personTmdbId': 6, 'movieMetadataId': 14},
+        ]),
+      );
+      for (final (id, metadataId) in [(3, 13), (4, 14)]) {
+        when(() => movies.getMovieCredits(id)).thenAnswer(
+          (_) async => [
+            CreditEntry(name: 'X', isCast: true, movieMetadataId: metadataId),
+          ],
+        );
+      }
+
+      // When
+      final result = await container(_FakeMetadataService({})).read(
+        personMoviesProvider(
+          const PersonQuery(name: 'A', tmdbId: 5, excludedMovieTmdbId: 100),
+        ).future,
+      );
+
+      // Then
+      expect(result.map((movie) => movie.id), [2, 3]);
+      verifyNever(() => movies.getMovieCredits(1));
+    });
+  });
+
+  group('seriesCastIndexProvider', () {
+    test('should find a person by name and reuse the stored cast', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [_series(1), _series(2), _series(3)]);
+      final service = _FakeMetadataService({
+        100: ['Penélope Cruz'],
+        200: ['Penelope Cruz'],
+        300: ['Someone Else'],
+      });
+      const person = PersonQuery(
+        name: 'Penélope Cruz',
+        excludedSeriesTvdbId: 100,
+      );
+
+      // When
+      final first = container(service);
+      await completeIndex(first);
+      final found = first.read(personSeriesProvider(person));
+      await pumpEventQueue();
+      final second = await completeIndex(container(service));
+
+      // Then
+      expect(found.map((item) => item.id), [2]);
+      expect(second.castByTvdbId, hasLength(3));
+      expect(service.requested, [100, 200, 300]);
+    });
+
+    test('should stop and report the rest when the server is down', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [for (var i = 1; i <= 20; i++) _series(i)]);
+      final service = _FakeMetadataService({});
+
+      // When
+      final index = await completeIndex(container(service));
+
+      // Then
+      expect(index.failed, 20);
+      expect(service.requested.length, lessThan(20));
+    });
+
+    test('should not ask the metadata server in the web build', () async {
+      // Given
+      when(() => series.getSeries()).thenAnswer((_) async => [_series(1)]);
+      final service = _FakeMetadataService({});
+
+      // When
+      final index = await completeIndex(container(service, isWeb: true));
+
+      // Then
+      expect(index.isSupported, isFalse);
+      expect(service.requested, isEmpty);
+    });
+  });
+}

@@ -74,6 +74,13 @@ description: Adicionar/detalhes/episódios/editar/deletar série, discover busca
 - Depois da sinopse aparece a seção **"Cast"** (elenco, com foto, nome e personagem), em uma fileira rolável na horizontal.
 - O elenco vem do servidor público de metadados do Sonarr (`skyhook.sonarr.tv`), consultado direto pelo app. Ele não informa equipe nem título original, então essas informações só existem para filmes. Sem acesso a ele, a prévia continua funcionando só com pôster, título e sinopse. Na versão web essas seções não aparecem: o navegador não consegue ler esse servidor (sem CORS), então o app nem faz a consulta.
 
+**Tocar em uma pessoa (elenco ou equipe):**
+- Funciona na prévia antes de adicionar e na tela de detalhes. Abre uma folha **"In your library"** com os **outros** filmes e séries da sua biblioteca em que a pessoa aparece; o título de origem fica de fora.
+- Tocar em um resultado abre os detalhes dele; voltar retorna para onde você estava.
+- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. Os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
+- Séries são comparadas só pelo nome, então homônimos podem aparecer juntos. Só o elenco conta para séries, não a equipe.
+- Na versão web, só filmes são listados.
+
 **Observações:**
 - O tipo de mídia do Discover vem do parâmetro `type` do deep link: `arrmate:///discover?type=series` ou `arrmate:///search?q=<termo>&type=series` (sem o parâmetro, o padrão é filme).
 - A extração de ID funciona para os formatos de URL mais comuns do IMDb e TVDB.
@@ -116,8 +123,11 @@ Ao tocar em uma série, abre a tela **SeriesDetailsScreen** com layout em scroll
 - Sinopse/resumo da série.
 - Contagem de temporadas e episódios totais.
 - Status (Continuing/Ended).
-- Informações de produção: criadores, elenco.
 - Links externos (IMDb, TVDb, TheMovieDb).
+
+**Cast:**
+- Depois das informações da série aparece **"Cast"** (elenco), em uma fileira rolável na horizontal. Vem do servidor público de metadados do Sonarr, por isso não aparece na versão web.
+- Toque em uma pessoa para ver outros títulos dela na sua biblioteca (ver "Tocar em uma pessoa").
 
 **2. Seasons:**
 - **Botões no topo** (texto pequeno, não FAB):

@@ -15,6 +15,9 @@ import '../../providers/instances_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../shared/providers/formatted_options_provider.dart';
+import '../../shared/providers/person_library_provider.dart';
+import '../../shared/widgets/media_preview_details.dart';
+import '../../shared/widgets/person_library_sheet.dart';
 import '../../shared/widgets/releases_sheet.dart';
 import '../../shared/widgets/seeding_warning_dialog.dart';
 import '../../widgets/common_widgets.dart';
@@ -412,6 +415,14 @@ class MovieDetailsScreen extends ConsumerWidget {
                   const SizedBox(height: 24),
                 ],
                 _buildInfoGrid(context, ref, movie),
+                MediaPreviewCredits(
+                  details: ref.watch(libraryMovieCreditsProvider(movieId)),
+                  onPersonTap: (credit) => showPersonLibrarySheet(
+                    context,
+                    credit,
+                    movieTmdbId: movie.tmdbId,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 MovieMetadataSection(movieId: movieId),
                 const SizedBox(height: 32),

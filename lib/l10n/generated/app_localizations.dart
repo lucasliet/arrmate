@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5938,6 +5935,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No torrents in the download client'**
   String get sharedNoTorrentsInClient;
+
+  /// Progress of the lookup of series featuring a person
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the cast of your series: {checked} of {total}'**
+  String sharedPersonCheckingSeries(int checked, int total);
+
+  /// No description provided for @sharedPersonInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get sharedPersonInLibrary;
+
+  /// Shown when no other library title credits the person
+  ///
+  /// In en, this message translates to:
+  /// **'No other title in your library features {name}.'**
+  String sharedPersonNoTitles(String name);
+
+  /// Series left out of the lookup by person because a request failed
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The cast of 1 series could not be checked} other{The cast of {count} series could not be checked}}'**
+  String sharedPersonSeriesFailed(int count);
+
+  /// No description provided for @sharedPersonSeriesUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The web version cannot look up the cast of series, so only movies are listed.'**
+  String get sharedPersonSeriesUnsupported;
 
   /// No description provided for @sharedSelectedCount.
   ///

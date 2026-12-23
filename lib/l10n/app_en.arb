@@ -2378,6 +2378,38 @@
   "sharedFailedToLoadTorrents": "Failed to load torrents",
   "sharedNoRadarrInstance": "No Radarr instance configured",
   "sharedNoTorrentsInClient": "No torrents in the download client",
+  "sharedPersonCheckingSeries": "Checking the cast of your series: {checked} of {total}",
+  "@sharedPersonCheckingSeries": {
+    "description": "Progress of the lookup of series featuring a person",
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedPersonInLibrary": "In your library",
+  "sharedPersonNoTitles": "No other title in your library features {name}.",
+  "@sharedPersonNoTitles": {
+    "description": "Shown when no other library title credits the person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedPersonSeriesFailed": "{count, plural, =1{The cast of 1 series could not be checked} other{The cast of {count} series could not be checked}}",
+  "@sharedPersonSeriesFailed": {
+    "description": "Series left out of the lookup by person because a request failed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedPersonSeriesUnsupported": "The web version cannot look up the cast of series, so only movies are listed.",
   "sharedSelectedCount": "{count, plural, other{{count} selected}}",
   "@sharedSelectedCount": {
     "placeholders": {

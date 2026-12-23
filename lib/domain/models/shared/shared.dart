@@ -7,6 +7,7 @@ export 'media_language.dart';
 export 'media_image.dart';
 export 'media_alternate_title.dart';
 export 'media_credits.dart';
+export 'person_library.dart';
 export 'media_file.dart';
 export 'media_custom_format.dart';
 export 'extra_file.dart';

@@ -1,3 +1,4 @@
+import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/activity/activity_screen.dart';
 import 'package:arrmate/presentation/screens/calendar/calendar_screen.dart';
@@ -12,6 +13,7 @@ import 'package:arrmate/presentation/screens/series/series_details_screen.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_provider.dart';
 import 'package:arrmate/presentation/screens/series/widgets/series_card.dart';
 import 'package:arrmate/presentation/screens/settings/settings_screen.dart';
+import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
 import 'package:arrmate/presentation/theme/app_theme.dart';
 import 'package:arrmate/presentation/tour/tour_mock_data.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +45,9 @@ void main() {
               seriesDetailsProvider(
                 1,
               ).overrideWith((ref) => TourMockData.series().first),
+              seriesPreviewDetailsProvider.overrideWith(
+                (ref, _) async => const MediaPreviewDetails(),
+              ),
             ],
             child: MaterialApp(
               localizationsDelegates: testLocalizationsDelegates,

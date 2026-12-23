@@ -3854,6 +3854,35 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhum torrent no cliente de download';
 
   @override
+  String sharedPersonCheckingSeries(int checked, int total) {
+    return 'Verificando o elenco das suas séries: $checked de $total';
+  }
+
+  @override
+  String get sharedPersonInLibrary => 'Na sua biblioteca';
+
+  @override
+  String sharedPersonNoTitles(String name) {
+    return 'Nenhum outro título da sua biblioteca tem $name.';
+  }
+
+  @override
+  String sharedPersonSeriesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Não foi possível verificar o elenco de $count séries',
+      one: 'Não foi possível verificar o elenco de 1 série',
+      zero: 'Nenhuma série ficou sem verificação de elenco',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedPersonSeriesUnsupported =>
+      'A versão web não consegue consultar o elenco de séries, então só filmes são listados.';
+
+  @override
   String sharedSelectedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8864,6 +8893,35 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get sharedNoTorrentsInClient =>
       'Nenhum torrent no cliente de download';
+
+  @override
+  String sharedPersonCheckingSeries(int checked, int total) {
+    return 'Verificando o elenco das suas séries: $checked de $total';
+  }
+
+  @override
+  String get sharedPersonInLibrary => 'Na sua biblioteca';
+
+  @override
+  String sharedPersonNoTitles(String name) {
+    return 'Nenhum outro título da sua biblioteca tem $name.';
+  }
+
+  @override
+  String sharedPersonSeriesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Não foi possível verificar o elenco de $count séries',
+      one: 'Não foi possível verificar o elenco de 1 série',
+      zero: 'Nenhuma série ficou sem verificação de elenco',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedPersonSeriesUnsupported =>
+      'A versão web não consegue consultar o elenco de séries, então só filmes são listados.';
 
   @override
   String sharedSelectedCount(int count) {

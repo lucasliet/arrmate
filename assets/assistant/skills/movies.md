@@ -73,6 +73,13 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 - Depois da sinopse aparecem as seções **"Cast"** (elenco, com foto, nome e personagem) e **"Crew"** (equipe, com diretores e roteiristas primeiro e a função de cada um), em fileiras roláveis na horizontal.
 - Elenco, equipe e título em inglês vêm do servidor público de metadados do Radarr (`api.radarr.video`), consultado direto pelo app. Sem acesso a ele, a prévia continua funcionando só com pôster, título e sinopse. Na versão web essas seções não aparecem: o navegador não consegue ler esse servidor (sem CORS), então o app nem faz a consulta. O título original continua aparecendo, porque vem do próprio Radarr.
 
+**Tocar em uma pessoa (elenco ou equipe):**
+- Funciona na prévia antes de adicionar e na tela de detalhes. Abre uma folha **"In your library"** com os **outros** filmes e séries da sua biblioteca em que a pessoa aparece; o título de origem fica de fora.
+- Tocar em um resultado abre os detalhes dele; voltar retorna para onde você estava.
+- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. Os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
+- Séries são comparadas só pelo nome, então homônimos podem aparecer juntos. Só o elenco conta para séries, não a equipe.
+- Na versão web, só filmes são listados.
+
 **Observações:**
 - O tipo de mídia do Discover vem do parâmetro `type` do deep link: `arrmate:///discover?type=movie` ou `arrmate:///search?q=<termo>&type=movie` (o padrão é `movie` quando o parâmetro é omitido).
 - A extração de ID funciona para os formatos de URL mais comuns do IMDb e TMDB.
@@ -113,9 +120,12 @@ Ao tocar em um filme, abre a tela **MovieDetailsScreen** com layout em scroll ve
 
 **1. Overview:**
 - Sinopse/resumo do filme.
-- Informações de produção: diretor, elenco principal (primeiros atores listados).
 - Runtime (duração em minutos).
 - Links externos (IMDb, TVDb, TheMovieDb) se disponíveis — toque para abrir no navegador.
+
+**Cast e Crew:**
+- Depois das informações do filme aparecem **"Cast"** (elenco) e **"Crew"** (equipe), em fileiras roláveis na horizontal. Os dados vêm do próprio Radarr, então também aparecem na versão web.
+- Toque em uma pessoa para ver outros títulos dela na sua biblioteca (ver "Tocar em uma pessoa").
 
 **2. Files & Metadata:**
 - Se houver arquivo baixado, lista exibe:

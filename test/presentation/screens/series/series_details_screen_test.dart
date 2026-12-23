@@ -7,6 +7,7 @@ import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_provider.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_metadata_provider.dart';
 import 'package:arrmate/presentation/shared/providers/formatted_options_provider.dart';
+import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
 import 'package:arrmate/presentation/screens/series/series_details_screen.dart';
 import 'package:arrmate/presentation/widgets/media/poster_viewer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -29,6 +30,10 @@ class _CountingSeries extends SeriesNotifier {
     return [];
   }
 }
+
+const _credits = MediaPreviewDetails(
+  cast: [MediaCredit(name: 'Bryan Cranston', role: 'Walter White')],
+);
 
 // Mock models
 final mockInstance = Instance(
@@ -97,6 +102,9 @@ void main() {
             ),
             currentSonarrInstanceProvider.overrideWithValue(mockInstance),
             seriesDetailsProvider(1).overrideWith((ref) => media),
+            seriesPreviewDetailsProvider.overrideWith(
+              (ref, _) async => _credits,
+            ),
             seriesFilesProvider(1).overrideWith((ref) async => []),
             seriesExtraFilesProvider(1).overrideWith((ref) async => []),
             seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -143,6 +151,9 @@ void main() {
           overrides: [
             currentSonarrInstanceProvider.overrideWithValue(mockInstance),
             seriesDetailsProvider(1).overrideWith((ref) => series),
+            seriesPreviewDetailsProvider.overrideWith(
+              (ref, _) async => _credits,
+            ),
             seriesFilesProvider(1).overrideWith((ref) async => []),
             seriesExtraFilesProvider(1).overrideWith((ref) async => []),
             seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -187,6 +198,9 @@ void main() {
           overrides: [
             currentSonarrInstanceProvider.overrideWithValue(mockInstance),
             seriesDetailsProvider(1).overrideWith((ref) => series),
+            seriesPreviewDetailsProvider.overrideWith(
+              (ref, _) async => _credits,
+            ),
             seriesFilesProvider(1).overrideWith((ref) async => []),
             seriesExtraFilesProvider(1).overrideWith((ref) async => []),
             seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -227,6 +241,9 @@ void main() {
           overrides: [
             currentSonarrInstanceProvider.overrideWithValue(mockInstance),
             seriesDetailsProvider(1).overrideWith((ref) => series),
+            seriesPreviewDetailsProvider.overrideWith(
+              (ref, _) async => _credits,
+            ),
             seriesFilesProvider(1).overrideWith((ref) async => []),
             seriesExtraFilesProvider(1).overrideWith((ref) async => []),
             seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -268,6 +285,7 @@ void main() {
         overrides: [
           currentSonarrInstanceProvider.overrideWithValue(mockInstance),
           seriesDetailsProvider(1).overrideWith((ref) => series),
+          seriesPreviewDetailsProvider.overrideWith((ref, _) async => _credits),
           seriesFilesProvider(1).overrideWith((ref) async => []),
           seriesExtraFilesProvider(1).overrideWith((ref) async => []),
           seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -286,6 +304,7 @@ void main() {
     await tester.pump();
 
     // Then
+    expect(find.text('Bryan Cranston', skipOffstage: false), findsOneWidget);
     expect(find.text('IMDb'), findsOneWidget);
     expect(find.text('Trakt'), findsOneWidget);
     expect(find.text('TVDB'), findsOneWidget);
@@ -301,6 +320,7 @@ void main() {
         overrides: [
           currentSonarrInstanceProvider.overrideWithValue(mockInstance),
           seriesDetailsProvider(1).overrideWith((ref) => series),
+          seriesPreviewDetailsProvider.overrideWith((ref, _) async => _credits),
           seriesFilesProvider(1).overrideWith((ref) async => []),
           seriesExtraFilesProvider(1).overrideWith((ref) async => []),
           seriesHistoryProvider(1).overrideWith((ref) async => []),
@@ -358,6 +378,7 @@ void main() {
         overrides: [
           currentSonarrInstanceProvider.overrideWithValue(mockInstance),
           seriesDetailsProvider(1).overrideWith((ref) => createMockSeries()),
+          seriesPreviewDetailsProvider.overrideWith((ref, _) async => _credits),
           seriesFilesProvider(1).overrideWith((ref) async => []),
           seriesExtraFilesProvider(1).overrideWith((ref) async => []),
           seriesHistoryProvider(1).overrideWith((ref) async => []),

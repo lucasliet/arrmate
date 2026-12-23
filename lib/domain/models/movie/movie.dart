@@ -182,6 +182,15 @@ class Movie extends Equatable {
   /// present, but it is not a library row, so it does not count as existing.
   bool get exists => guid != null && guid != 0;
 
+  /// Radarr's id of the movie metadata row, the key its credits are stored by.
+  ///
+  /// Radarr only exposes it through the alternate titles, so it is `null` for
+  /// a movie without any.
+  int? get metadataId => alternateTitles
+      .map((title) => title.movieMetadataId)
+      .nonNulls
+      .firstOrNull;
+
   /// Checks if a movie file is present.
   bool get isDownloaded => movieFile != null;
 

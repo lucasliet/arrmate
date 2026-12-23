@@ -127,8 +127,8 @@ void main() {
         final details = MediaMetadataService.parseMovieDetails(json);
 
         // Then
-        expect(details.cast, hasLength(MediaMetadataService.maxCast));
-        expect(details.crew, hasLength(MediaMetadataService.maxCrew));
+        expect(details.cast, hasLength(MediaPreviewDetails.maxCast));
+        expect(details.crew, hasLength(MediaPreviewDetails.maxCrew));
       });
 
       test('should tolerate a payload without credits or with bad entries', () {

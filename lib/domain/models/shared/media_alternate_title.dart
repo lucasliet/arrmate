@@ -1,16 +1,26 @@
 import 'package:equatable/equatable.dart';
 
+import 'media_credits.dart';
+
 /// Represents an alternative title for a media item.
 class MediaAlternateTitle extends Equatable {
   final String title;
   final int? seasonNumber;
 
-  const MediaAlternateTitle({required this.title, this.seasonNumber});
+  /// Radarr's id of the movie metadata row, the key its credits are stored by.
+  final int? movieMetadataId;
+
+  const MediaAlternateTitle({
+    required this.title,
+    this.seasonNumber,
+    this.movieMetadataId,
+  });
 
   factory MediaAlternateTitle.fromJson(Map<String, dynamic> json) {
     return MediaAlternateTitle(
       title: json['title'] as String,
       seasonNumber: json['seasonNumber'] as int?,
+      movieMetadataId: positiveId(json['movieMetadataId']),
     );
   }
 
@@ -22,5 +32,5 @@ class MediaAlternateTitle extends Equatable {
   }
 
   @override
-  List<Object?> get props => [title, seasonNumber];
+  List<Object?> get props => [title, seasonNumber, movieMetadataId];
 }
