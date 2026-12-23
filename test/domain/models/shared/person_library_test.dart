@@ -37,6 +37,25 @@ void main() {
     });
   });
 
+  test('fromCredits should keep crew namesakes with different ids apart', () {
+    CreditEntry crew(String name, String job, [int? id]) =>
+        CreditEntry(name: name, isCast: false, job: job, personTmdbId: id);
+
+    final details = MediaPreviewDetails.fromCredits([
+      crew('John Smith', 'Director', 1),
+      crew('John Smith', 'Editor', 2),
+      crew('John Smith', 'Writer', 1),
+      crew('No Id', 'Producer'),
+      crew('No Id', 'Casting'),
+    ]);
+
+    expect(details.crew, const [
+      MediaCredit(name: 'John Smith', role: 'Director, Writer', tmdbId: 1),
+      MediaCredit(name: 'John Smith', role: 'Editor', tmdbId: 2),
+      MediaCredit(name: 'No Id', role: 'Producer, Casting'),
+    ]);
+  });
+
   test('CreditEntry should read a Radarr credit', () {
     final entry = CreditEntry.fromRadarrJson(const {
       'personName': 'Jackie Chan',

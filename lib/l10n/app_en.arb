@@ -2391,6 +2391,15 @@
     }
   },
   "sharedPersonInLibrary": "In your library",
+  "sharedPersonMoviesFailed": "{count, plural, =1{The credits of 1 movie could not be checked} other{The credits of {count} movies could not be checked}}",
+  "@sharedPersonMoviesFailed": {
+    "description": "Movies left out of the lookup by person because a request failed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sharedPersonNoTitles": "No other title in your library features {name}.",
   "@sharedPersonNoTitles": {
     "description": "Shown when no other library title credits the person",

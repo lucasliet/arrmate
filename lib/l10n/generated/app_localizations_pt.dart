@@ -3862,6 +3862,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sharedPersonInLibrary => 'Na sua biblioteca';
 
   @override
+  String sharedPersonMoviesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Não foi possível verificar os créditos de $count filmes',
+      one: 'Não foi possível verificar os créditos de 1 filme',
+      zero: 'Nenhum filme ficou sem verificação de créditos',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sharedPersonNoTitles(String name) {
     return 'Nenhum outro título da sua biblioteca tem $name.';
   }
@@ -8901,6 +8913,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get sharedPersonInLibrary => 'Na sua biblioteca';
+
+  @override
+  String sharedPersonMoviesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Não foi possível verificar os créditos de $count filmes',
+      one: 'Não foi possível verificar os créditos de 1 filme',
+      zero: 'Nenhum filme ficou sem verificação de créditos',
+    );
+    return '$_temp0';
+  }
 
   @override
   String sharedPersonNoTitles(String name) {

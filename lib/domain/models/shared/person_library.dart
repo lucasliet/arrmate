@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../movie/movie.dart';
 import 'media_credits.dart';
 
 const _accents = {
@@ -66,6 +67,22 @@ class PersonQuery extends Equatable {
     excludedMovieTmdbId,
     excludedSeriesTvdbId,
   ];
+}
+
+/// Movies found for a person, and those that could not be checked.
+class PersonMovies extends Equatable {
+  /// Movies the person is credited in.
+  final List<Movie> movies;
+
+  /// Library ids of the movies whose credits could not be read and which may
+  /// credit the person as well. Empty when [movies] is the whole answer.
+  final List<int> uncheckedIds;
+
+  /// Creates a [PersonMovies].
+  const PersonMovies({this.movies = const [], this.uncheckedIds = const []});
+
+  @override
+  List<Object?> get props => [movies, uncheckedIds];
 }
 
 /// Maps every person credited in the Radarr library to the movies they

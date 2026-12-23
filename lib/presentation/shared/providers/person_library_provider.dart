@@ -61,66 +61,88 @@ final movieCreditIndexProvider = FutureProvider.autoDispose<MovieCreditIndex>((
 
 /// Metadata id of a movie whose alternate titles do not carry it.
 ///
-/// Read from the movie's own credits. `null` when Radarr has none for it.
-final _movieMetadataIdProvider = FutureProvider.autoDispose.family<int?, int>((
+/// Read from the movie's own credits. `null` when Radarr has none for it yet,
+/// which is asked again next time since Radarr fills them in later; a known id
+/// never changes, so it is kept.
+final movieMetadataIdProvider = FutureProvider.autoDispose.family<int?, int>((
   ref,
   movieId,
 ) async {
   final repository = ref.watch(movieRepositoryProvider);
   if (repository == null) return null;
-  try {
-    final credits = await repository.getMovieCredits(movieId);
-    ref.keepAlive();
-    return credits.map((credit) => credit.movieMetadataId).nonNulls.firstOrNull;
-  } catch (e) {
-    logger.warning(
-      '[PersonLibrary] Could not match the credits of movie $movieId: '
-      '${e.runtimeType}',
-    );
-    return null;
-  }
+  final credits = await repository.getMovieCredits(movieId);
+  final id = credits
+      .map((credit) => credit.movieMetadataId)
+      .nonNulls
+      .firstOrNull;
+  if (id != null) ref.keepAlive();
+  return id;
 });
 
 /// Movies in the library a person is credited in.
+///
+/// To retry the [PersonMovies.uncheckedIds], invalidate their
+/// [movieMetadataIdProvider].
 final personMoviesProvider = FutureProvider.autoDispose
-    .family<List<Movie>, PersonQuery>((ref, person) async {
+    .family<PersonMovies, PersonQuery>((ref, person) async {
       final movies = await ref.watch(moviesProvider.future);
-      if (movies.isEmpty) return const [];
+      if (movies.isEmpty) return const PersonMovies();
       final index = await ref.watch(movieCreditIndexProvider.future);
       final credited = index.metadataIdsOf(person);
-      if (credited.isEmpty) return const [];
+      if (credited.isEmpty) return const PersonMovies();
 
       final metadataIds = {
         for (final movie in movies) movie.id: ?movie.metadataId,
       };
       final unmatched = credited.difference(metadataIds.values.toSet());
-      final candidates = movies
-          .where((movie) => !metadataIds.containsKey(movie.id))
-          .toList();
+      final candidates = [
+        for (final movie in movies)
+          if (!metadataIds.containsKey(movie.id)) movie.id,
+      ];
+      final unchecked = <int>[];
       for (
         var start = 0;
         start < candidates.length && unmatched.isNotEmpty;
         start += _batchSize
       ) {
+        final batch = candidates.skip(start).take(_batchSize).toList();
+        final failed = <int>[];
         await Future.wait(
-          candidates.skip(start).take(_batchSize).map((movie) async {
-            final id = await ref.watch(
-              _movieMetadataIdProvider(movie.id).future,
-            );
-            if (id == null) return;
-            metadataIds[movie.id] = id;
-            unmatched.remove(id);
+          batch.map((movieId) async {
+            try {
+              final id = await ref.watch(
+                movieMetadataIdProvider(movieId).future,
+              );
+              if (id == null) return;
+              metadataIds[movieId] = id;
+              unmatched.remove(id);
+            } catch (e) {
+              logger.warning(
+                '[PersonLibrary] Could not match the credits of movie '
+                '$movieId: ${e.runtimeType}',
+              );
+              failed.add(movieId);
+            }
           }),
         );
+        unchecked.addAll(failed);
+        if (failed.length == batch.length) {
+          // The server is unreachable; the rest would only fail one by one.
+          unchecked.addAll(candidates.skip(start + batch.length));
+          break;
+        }
       }
 
-      return movies
-          .where(
-            (movie) =>
-                credited.contains(metadataIds[movie.id]) &&
-                movie.tmdbId != person.excludedMovieTmdbId,
-          )
-          .toList();
+      return PersonMovies(
+        movies: [
+          for (final movie in movies)
+            if (credited.contains(metadataIds[movie.id]) &&
+                movie.tmdbId != person.excludedMovieTmdbId)
+              movie,
+        ],
+        // Without credits left to place, the failures change nothing.
+        uncheckedIds: unmatched.isEmpty ? const [] : unchecked,
+      );
     });
 
 /// Provides the [SeriesCastStore] behind [seriesCastIndexProvider].

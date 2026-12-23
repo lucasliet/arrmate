@@ -66,7 +66,7 @@ class PersonLibrarySheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final moviesState = ref.watch(personMoviesProvider(person));
     final castState = ref.watch(seriesCastIndexProvider);
-    final movies = moviesState.valueOrNull ?? const <Movie>[];
+    final movies = moviesState.valueOrNull?.movies ?? const <Movie>[];
     final series = ref.watch(personSeriesProvider(person));
 
     return DraggableScrollableSheet(
@@ -197,7 +197,7 @@ class PersonLibrarySheet extends ConsumerWidget {
   Widget _buildStatus(
     BuildContext context,
     WidgetRef ref,
-    AsyncValue<List<Movie>> movies,
+    AsyncValue<PersonMovies> movies,
     AsyncValue<SeriesCastIndex> cast, {
     required bool hasResults,
   }) {
@@ -206,7 +206,14 @@ class PersonLibrarySheet extends ConsumerWidget {
     final isChecking = index != null && !index.isComplete;
     final failedSeries = index != null && index.isComplete ? index.failed : 0;
     final isLoading = movies.isLoading || cast.isLoading || isChecking;
-    final hasFailure = movies.hasError || cast.hasError || failedSeries > 0;
+    final uncheckedMovies = movies.isLoading
+        ? const <int>[]
+        : movies.valueOrNull?.uncheckedIds ?? const <int>[];
+    final hasFailure =
+        movies.hasError ||
+        cast.hasError ||
+        failedSeries > 0 ||
+        uncheckedMovies.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,16 +241,22 @@ class PersonLibrarySheet extends ConsumerWidget {
             message: describeError(cast.error!, l10n),
             onRetry: () => ref.invalidate(seriesProvider),
           ),
-        if (failedSeries > 0) ...[
-          _buildNote(context, l10n.sharedPersonSeriesFailed(failedSeries)),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => ref.invalidate(seriesCastIndexProvider),
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.commonRetry),
-            ),
+        if (uncheckedMovies.isNotEmpty)
+          _buildPartialFailure(
+            context,
+            l10n.sharedPersonMoviesFailed(uncheckedMovies.length),
+            onRetry: () {
+              for (final id in uncheckedMovies) {
+                ref.invalidate(movieMetadataIdProvider(id));
+              }
+            },
           ),
-        ],
+        if (failedSeries > 0)
+          _buildPartialFailure(
+            context,
+            l10n.sharedPersonSeriesFailed(failedSeries),
+            onRetry: () => ref.invalidate(seriesCastIndexProvider),
+          ),
         if (!isLoading && !hasFailure && !hasResults)
           EmptyState(
             icon: Icons.person_search_outlined,
@@ -252,6 +265,23 @@ class PersonLibrarySheet extends ConsumerWidget {
           ),
         if (index != null && !index.isSupported && index.total > 0)
           _buildNote(context, l10n.sharedPersonSeriesUnsupported),
+      ],
+    );
+  }
+
+  Widget _buildPartialFailure(
+    BuildContext context,
+    String text, {
+    required VoidCallback onRetry,
+  }) {
+    return Column(
+      children: [
+        _buildNote(context, text),
+        TextButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh),
+          label: Text(context.l10n.commonRetry),
+        ),
       ],
     );
   }

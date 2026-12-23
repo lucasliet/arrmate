@@ -126,8 +126,70 @@ void main() {
       );
 
       // Then
-      expect(result.map((movie) => movie.id), [2, 3]);
+      expect(result.movies.map((movie) => movie.id), [2, 3]);
+      expect(result.uncheckedIds, isEmpty);
       verifyNever(() => movies.getMovieCredits(1));
+    });
+  });
+
+  group('personMoviesProvider without alternate titles', () {
+    const person = PersonQuery(name: 'A', tmdbId: 5);
+
+    setUp(() {
+      when(() => movies.getMovies()).thenAnswer((_) async => [_movie(1)]);
+      when(() => movies.getCreditIndex()).thenAnswer(
+        (_) async => MovieCreditIndex.fromJson(const [
+          {'personName': 'A', 'personTmdbId': 5, 'movieMetadataId': 11},
+        ]),
+      );
+    });
+
+    test('should report a failed lookup and recover on retry', () async {
+      // Given
+      var isOnline = false;
+      when(() => movies.getMovieCredits(1)).thenAnswer((_) async {
+        if (!isOnline) throw Exception('offline');
+        return const [
+          CreditEntry(name: 'A', isCast: true, movieMetadataId: 11),
+        ];
+      });
+      final scope = container(_FakeMetadataService({}));
+      final provider = personMoviesProvider(person);
+      scope.listen(provider, (_, _) {});
+
+      // When
+      final partial = await scope.read(provider.future);
+      isOnline = true;
+      scope.invalidate(movieMetadataIdProvider(1));
+      final recovered = await scope.read(provider.future);
+
+      // Then
+      expect(partial, const PersonMovies(uncheckedIds: [1]));
+      expect(recovered.movies.single.id, 1);
+      expect(recovered.uncheckedIds, isEmpty);
+    });
+
+    test('should ask again for credits that were still empty', () async {
+      // Given
+      var credits = const <CreditEntry>[];
+      when(() => movies.getMovieCredits(1)).thenAnswer((_) async => credits);
+      final scope = container(_FakeMetadataService({}));
+      final provider = personMoviesProvider(person);
+
+      // When: the sheet is closed and opened again.
+      final first = scope.listen(provider, (_, _) {});
+      final before = await scope.read(provider.future);
+      first.close();
+      await pumpEventQueue();
+      credits = const [
+        CreditEntry(name: 'A', isCast: true, movieMetadataId: 11),
+      ];
+      scope.listen(provider, (_, _) {});
+      final after = await scope.read(provider.future);
+
+      // Then
+      expect(before, const PersonMovies());
+      expect(after.movies.single.id, 1);
     });
   });
 

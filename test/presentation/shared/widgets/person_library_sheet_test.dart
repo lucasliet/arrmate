@@ -38,6 +38,7 @@ final _series = Series.fromJson(const {
 Future<void> _openSheet(
   WidgetTester tester, {
   List<Movie> movies = const [],
+  List<int> uncheckedIds = const [],
   List<Series> series = const [],
   SeriesCastIndex index = const SeriesCastIndex(
     castByTvdbId: {},
@@ -73,7 +74,9 @@ Future<void> _openSheet(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        personMoviesProvider(_person).overrideWith((_) async => movies),
+        personMoviesProvider(_person).overrideWith(
+          (_) async => PersonMovies(movies: movies, uncheckedIds: uncheckedIds),
+        ),
         personSeriesProvider(_person).overrideWithValue(series),
         seriesCastIndexProvider.overrideWith((_) => Stream.value(index)),
         queueMediaLookupProvider.overrideWithValue(const AsyncLoading()),
@@ -144,6 +147,19 @@ void main() {
       find.text('Checking the cast of your series: 1 of 8'),
       findsOneWidget,
     );
+    expect(find.textContaining('No other title'), findsNothing);
+  });
+
+  testWidgets('should not call the result empty with unchecked movies', (
+    tester,
+  ) async {
+    await _openSheet(tester, uncheckedIds: [7]);
+
+    expect(
+      find.text('The credits of 1 movie could not be checked'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
     expect(find.textContaining('No other title'), findsNothing);
   });
 

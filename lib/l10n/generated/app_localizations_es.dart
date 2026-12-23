@@ -3806,6 +3806,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sharedPersonInLibrary => 'En tu biblioteca';
 
   @override
+  String sharedPersonMoviesFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron comprobar los créditos de $count películas',
+      one: 'No se pudieron comprobar los créditos de 1 película',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String sharedPersonNoTitles(String name) {
     return 'Ningún otro título de tu biblioteca incluye a $name.';
   }

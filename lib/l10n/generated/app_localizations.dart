@@ -5951,6 +5951,12 @@ abstract class AppLocalizations {
   /// **'In your library'**
   String get sharedPersonInLibrary;
 
+  /// Movies left out of the lookup by person because a request failed
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The credits of 1 movie could not be checked} other{The credits of {count} movies could not be checked}}'**
+  String sharedPersonMoviesFailed(int count);
+
   /// Shown when no other library title credits the person
   ///
   /// In en, this message translates to:

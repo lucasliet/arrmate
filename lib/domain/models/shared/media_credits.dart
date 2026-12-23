@@ -173,31 +173,29 @@ class MediaPreviewDetails extends Equatable {
 
   /// Merges the jobs of each person into one credit and puts directors and
   /// writers first, since those are the names people recognize a title by.
+  ///
+  /// The TMDB id tells namesakes apart; the name is only used without it.
   static List<MediaCredit> _mergeCrew(List<CreditEntry> entries) {
     int priority(CreditEntry entry) {
       final index = _crewDepartmentPriority.indexOf(entry.department ?? '');
       return index < 0 ? _crewDepartmentPriority.length : index;
     }
 
-    final byPerson = <String, List<CreditEntry>>{};
+    final byPerson = <Object, List<CreditEntry>>{};
     for (var p = 0; p <= _crewDepartmentPriority.length; p++) {
       for (final entry in entries.where((entry) => priority(entry) == p)) {
-        byPerson.putIfAbsent(entry.name, () => []).add(entry);
+        byPerson
+            .putIfAbsent(entry.personTmdbId ?? entry.name, () => [])
+            .add(entry);
       }
     }
-    return byPerson.entries.take(maxCrew).map((person) {
-      final jobs = person.value.map((entry) => entry.job).nonNulls.toSet();
+    return byPerson.values.take(maxCrew).map((credits) {
+      final jobs = credits.map((entry) => entry.job).nonNulls.toSet();
       return MediaCredit(
-        name: person.key,
+        name: credits.first.name,
         role: jobs.isEmpty ? null : jobs.join(', '),
-        imageUrl: person.value
-            .map((entry) => entry.imageUrl)
-            .nonNulls
-            .firstOrNull,
-        tmdbId: person.value
-            .map((entry) => entry.personTmdbId)
-            .nonNulls
-            .firstOrNull,
+        imageUrl: credits.map((entry) => entry.imageUrl).nonNulls.firstOrNull,
+        tmdbId: credits.first.personTmdbId,
       );
     }).toList();
   }
