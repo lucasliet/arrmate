@@ -81,6 +81,37 @@ class AgentConfirmStore {
     return record;
   }
 
+  /// Returns the live, unexpired record for [token] only when it is still
+  /// bound to the supplied context, without consuming it or throwing.
+  ///
+  /// Used for pre-flight checks that must reject a request while leaving the
+  /// single-use token available for a corrected retry (for example, a seeding
+  /// threshold race that requires an explicit `seedingAction`). Unknown,
+  /// expired, or mismatched tokens return `null`; callers still go through
+  /// [consume] so binding failures burn the token as usual.
+  AgentConfirmRecord? peekBound({
+    required String token,
+    required String action,
+    String? currentQBittorrentInstanceId,
+    int? currentMinimumSeedingDays,
+    List<String>? expectedTargets,
+    Map<String, dynamic>? expectedParams,
+  }) {
+    final record = _records[token];
+    if (record == null) return null;
+    if (_clock().isAfter(record.expiresAt)) return null;
+    final bindingError = _bindingError(
+      record: record,
+      action: action,
+      currentQBittorrentInstanceId: currentQBittorrentInstanceId,
+      currentMinimumSeedingDays: currentMinimumSeedingDays,
+      expectedTargets: expectedTargets,
+      expectedParams: expectedParams,
+    );
+    if (bindingError != null) return null;
+    return record;
+  }
+
   /// Validates and consumes [token] in one step.
   ///
   /// Throws:
@@ -88,7 +119,11 @@ class AgentConfirmStore {
   /// - [AgentErrorCode.confirmTokenMismatch] when the token is unknown,
   ///   already consumed, belongs to a different action, or any bound context
   ///   (`qbittorrentInstanceId`, `minimumSeedingDays`, targets, or explicit
-  ///   params) changed.
+  ///   params) changed. Every binding mismatch burns the token so a failed
+  ///   confirmation cannot be replayed with corrected parameters.
+  /// - Any error thrown by [validateBeforeConsume]; in that case the token is
+  ///   kept for a corrected retry (used for missing seeding decisions and
+  ///   threshold races).
   AgentConfirmRecord consume({
     required String token,
     required String action,
@@ -111,8 +146,35 @@ class AgentConfirmStore {
       throw AgentError.confirmTokenExpired();
     }
 
+    final bindingError = _bindingError(
+      record: record,
+      action: action,
+      currentQBittorrentInstanceId: currentQBittorrentInstanceId,
+      currentMinimumSeedingDays: currentMinimumSeedingDays,
+      expectedTargets: expectedTargets,
+      expectedParams: expectedParams,
+    );
+    if (bindingError != null) {
+      _records.remove(token);
+      throw bindingError;
+    }
+
+    validateBeforeConsume?.call(record);
+
+    _records.remove(token);
+    return record;
+  }
+
+  AgentError? _bindingError({
+    required AgentConfirmRecord record,
+    required String action,
+    String? currentQBittorrentInstanceId,
+    int? currentMinimumSeedingDays,
+    List<String>? expectedTargets,
+    Map<String, dynamic>? expectedParams,
+  }) {
     if (record.action != action) {
-      throw AgentError.confirmTokenMismatch(
+      return AgentError.confirmTokenMismatch(
         'Confirmation token was issued for "${record.action}", not "$action".',
         details: {'expectedAction': record.action, 'actualAction': action},
       );
@@ -120,16 +182,14 @@ class AgentConfirmStore {
 
     if (record.qbittorrentInstanceId != null &&
         record.qbittorrentInstanceId != currentQBittorrentInstanceId) {
-      _records.remove(token);
-      throw AgentError.confirmTokenMismatch(
+      return AgentError.confirmTokenMismatch(
         'Active qBittorrent instance changed; confirmation token invalidated.',
       );
     }
 
     if (record.minimumSeedingDays != null &&
         record.minimumSeedingDays != currentMinimumSeedingDays) {
-      _records.remove(token);
-      throw AgentError.confirmTokenMismatch(
+      return AgentError.confirmTokenMismatch(
         'minimumSeedingDays changed; confirmation token invalidated.',
       );
     }
@@ -137,7 +197,7 @@ class AgentConfirmStore {
     if (expectedTargets != null) {
       final canonicalExpected = List<String>.from(expectedTargets)..sort();
       if (!_listEquals(record.targets, canonicalExpected)) {
-        throw AgentError.confirmTokenMismatch(
+        return AgentError.confirmTokenMismatch(
           'Targets do not match the confirmation token.',
         );
       }
@@ -146,7 +206,7 @@ class AgentConfirmStore {
     if (expectedParams != null) {
       for (final entry in expectedParams.entries) {
         if (record.params[entry.key] != entry.value) {
-          throw AgentError.confirmTokenMismatch(
+          return AgentError.confirmTokenMismatch(
             'Parameter "${entry.key}" does not match the confirmation token.',
             details: {'parameter': entry.key},
           );
@@ -154,10 +214,7 @@ class AgentConfirmStore {
       }
     }
 
-    validateBeforeConsume?.call(record);
-
-    _records.remove(token);
-    return record;
+    return null;
   }
 
   /// Drops all pending confirmation tokens.

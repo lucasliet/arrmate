@@ -412,19 +412,23 @@ class AgentServer {
 
       final params = await _readJsonObjectBody(request);
       _inFlightRequests++;
+      final Map<String, dynamic> result;
       try {
-        final result = await actionExecutor.execute(actionName, params);
-        await actionExecutor.waitForFrame();
-        await actionExecutor.waitForIdleIfRequested(params);
-        final state = stateReader.readState();
-        await _sendJson(request.response, 200, {
-          'action': actionName,
-          'result': result,
-          'state': state,
-        });
+        result = await actionExecutor.execute(actionName, params);
       } finally {
+        // The action itself is no longer in flight; only the request's own
+        // post-processing remains. Decrement before checking idle state so the
+        // action response (and waitForIdle) can observe inFlightRequests == 0.
         _inFlightRequests--;
       }
+      await actionExecutor.waitForFrame();
+      await actionExecutor.waitForIdleIfRequested(params);
+      final state = stateReader.readState();
+      await _sendJson(request.response, 200, {
+        'action': actionName,
+        'result': result,
+        'state': state,
+      });
       return;
     }
 

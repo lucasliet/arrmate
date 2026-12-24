@@ -6,11 +6,20 @@ import 'package:arrmate/agent/agent_constants.dart';
 import 'package:arrmate/agent/agent_error.dart';
 import 'package:arrmate/agent/agent_server.dart';
 import 'package:arrmate/core/services/logger_service.dart';
+import 'package:arrmate/presentation/providers/instances_provider.dart';
+import 'package:arrmate/presentation/screens/movies/providers/movies_provider.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart' show Level;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _EmptyInstancesNotifier extends InstancesNotifier {
+  @override
+  InstancesState build() => const InstancesState(isLoading: false);
+}
 
 Future<({int status, Map<String, String> headers, Map<String, dynamic> body})>
 _rawHttp({
@@ -345,6 +354,81 @@ void main() {
       },
     );
 
+    testWidgets(
+      'navigate.tab with waitForIdle returns immediately with inFlightRequests 0 and isLoading false',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/series',
+          routes: [
+            GoRoute(
+              path: '/movies',
+              builder: (_, _) => const SizedBox.shrink(),
+            ),
+            GoRoute(
+              path: '/series',
+              builder: (_, _) => const SizedBox.shrink(),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        final actionContainer = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(_EmptyInstancesNotifier.new),
+          ],
+        );
+        addTearDown(actionContainer.dispose);
+        // Pre-warm the movies provider so the route itself is idle.
+        await actionContainer.read(moviesProvider.future);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: actionContainer,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pump();
+
+        final actionServer = AgentServer(
+          container: actionContainer,
+          routerResolver: () => router,
+          enableSemantics: false,
+          initialFirstFrameRendered: true,
+          frameWaiter: () async {},
+        );
+        addTearDown(actionServer.stop);
+
+        final response = await tester.runAsync(() async {
+          await actionServer.start();
+          final stopwatch = Stopwatch()..start();
+          final result = await _rawHttp(
+            port: actionServer.port,
+            method: 'POST',
+            path: '/v1/actions/navigate.tab',
+            headers: {
+              'Authorization': 'Bearer ${actionServer.token}',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'tab': 'movies', 'waitForIdle': true}),
+          );
+          stopwatch.stop();
+          return (result: result, elapsed: stopwatch.elapsed);
+        });
+        expect(response, isNotNull);
+        final result = response!.result;
+        expect(result.status, 200);
+        expect(result.body['action'], 'navigate.tab');
+        final actionResult = result.body['result'] as Map<String, dynamic>;
+        expect(actionResult['tab'], 'movies');
+        final state = result.body['state'] as Map<String, dynamic>;
+        expect(state['route'], '/movies');
+        expect(state['tab'], 'movies');
+        expect(state['inFlightRequests'], 0);
+        expect(state['isLoading'], isFalse);
+        expect(response.elapsed, lessThan(const Duration(seconds: 1)));
+      },
+    );
+
     test(
       'constantTimeEquals matches exact strings and rejects differing lengths/bytes',
       () {
@@ -368,12 +452,16 @@ void main() {
         final nestedDir = p.join(root.path, 'private_dir');
         final infoPath = p.join(nestedDir, 'agent_info.json');
         final chmodCalls = <(String, String)>[];
+        var targetExistedDuringChmod = false;
 
         final connFile = AgentConnectionFile(
           infoPath,
           isPosix: true,
           chmod: (mode, target) async {
             chmodCalls.add((mode, target));
+            if (mode == '600') {
+              targetExistedDuringChmod = File(infoPath).existsSync();
+            }
             final res = await Process.run('chmod', [mode, target]);
             return res.exitCode;
           },
@@ -381,12 +469,29 @@ void main() {
 
         await connFile.write(port: 43210, token: 'a' * 64);
         expect(File(infoPath).existsSync(), isTrue);
-        expect(chmodCalls.map((c) => c.$1).toList(), ['700', '600']);
+        // Parent 0700, private staging directory 0700, staged file 0600.
+        expect(chmodCalls.map((c) => c.$1).toList(), ['700', '700', '600']);
+        expect(chmodCalls[0].$2, nestedDir);
+        final stagingDir = chmodCalls[1].$2;
+        expect(p.dirname(stagingDir), nestedDir);
+        expect(stagingDir, isNot(infoPath));
+        expect(p.dirname(chmodCalls[2].$2), stagingDir);
+        expect(chmodCalls[2].$2, isNot(infoPath));
+        // The target path is only published after chmod 600, so it never
+        // exists with the process umask or without the token ready.
+        expect(targetExistedDuringChmod, isFalse);
 
         final dirMode = Directory(nestedDir).statSync().mode & 0x1FF;
         final fileMode = File(infoPath).statSync().mode & 0x1FF;
         expect(dirMode, 0x1C0); // 0700
         expect(fileMode, 0x180); // 0600
+        // Staging directory is removed after publication.
+        expect(
+          Directory(
+            nestedDir,
+          ).listSync().map((e) => p.basename(e.path)).toList(),
+          ['agent_info.json'],
+        );
 
         final parsed =
             jsonDecode(File(infoPath).readAsStringSync())
@@ -425,6 +530,56 @@ void main() {
           throwsA(isA<AgentConnectionFileException>()),
         );
         expect(File(failPath).existsSync(), isFalse);
+        expect(
+          Directory(nestedDir).listSync().where(
+            (entry) => p.basename(entry.path).startsWith('.arrmate-agent-'),
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'publishes 0600 directly into a shared temp root without touching the root mode',
+      () async {
+        final sharedRoot = Directory('/tmp');
+        expect(sharedRoot.existsSync(), isTrue);
+        final infoPath = p.join(
+          sharedRoot.path,
+          'arrmate-agent-shared-${DateTime.now().microsecondsSinceEpoch}.json',
+        );
+        addTearDown(() {
+          final file = File(infoPath);
+          if (file.existsSync()) file.deleteSync();
+        });
+
+        final chmodCalls = <(String, String)>[];
+        final connFile = AgentConnectionFile(
+          infoPath,
+          isPosix: true,
+          chmod: (mode, target) async {
+            chmodCalls.add((mode, target));
+            final result = await Process.run('chmod', [mode, target]);
+            return result.exitCode;
+          },
+        );
+
+        await connFile.write(port: 43211, token: 'e' * 64);
+        // The shared root itself is never chmodded; only the staging
+        // directory and staged file are restricted.
+        expect(chmodCalls.map((c) => c.$1).toList(), ['700', '600']);
+        expect(chmodCalls.every((c) => c.$2 != sharedRoot.path), isTrue);
+
+        final fileMode = File(infoPath).statSync().mode & 0x1FF;
+        expect(fileMode, 0x180); // 0600
+        final parsed =
+            jsonDecode(File(infoPath).readAsStringSync())
+                as Map<String, dynamic>;
+        expect(parsed['port'], 43211);
+        expect(parsed['token'], 'e' * 64);
+
+        await connFile.delete();
+        expect(File(infoPath).existsSync(), isFalse);
       },
     );
   });

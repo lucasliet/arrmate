@@ -260,7 +260,7 @@ void main() {
         var now = DateTime.utc(2026, 12, 24, 0, 0, 0);
         final store = AgentConfirmStore(clock: () => now);
 
-        final record = store.issue(
+        final mismatched = store.issue(
           action: 'torrents.delete',
           targets: const ['b', 'a'],
           qbittorrentInstanceId: 'qbit-1',
@@ -269,10 +269,11 @@ void main() {
           params: const {'deleteFiles': true},
         );
 
-        // Mismatched targets rejected without consuming token.
+        // Mismatched targets reject AND consume the token (single-use on
+        // binding failure too).
         expect(
           () => store.consume(
-            token: record.token,
+            token: mismatched.token,
             action: 'torrents.delete',
             currentQBittorrentInstanceId: 'qbit-1',
             currentMinimumSeedingDays: 20,
@@ -285,6 +286,34 @@ void main() {
               AgentErrorCode.confirmTokenMismatch,
             ),
           ),
+        );
+        expect(store.pendingCount, 0);
+        // Replay with the originally correct targets is now rejected.
+        expect(
+          () => store.consume(
+            token: mismatched.token,
+            action: 'torrents.delete',
+            currentQBittorrentInstanceId: 'qbit-1',
+            currentMinimumSeedingDays: 20,
+            expectedTargets: const ['a', 'b'],
+            expectedParams: const {'deleteFiles': true},
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.confirmTokenMismatch,
+            ),
+          ),
+        );
+
+        final record = store.issue(
+          action: 'torrents.delete',
+          targets: const ['b', 'a'],
+          qbittorrentInstanceId: 'qbit-1',
+          minimumSeedingDays: 20,
+          belowThresholdHashes: const {'a'},
+          params: const {'deleteFiles': true},
         );
 
         // Valid consume succeeds once.
@@ -405,6 +434,122 @@ void main() {
             ),
           ),
         );
+      },
+    );
+
+    test(
+      'consumes on action/params mismatch, while peekBound and failed pre-consume validation keep the token alive',
+      () {
+        final now = DateTime.utc(2026, 12, 24, 0, 0, 0);
+        final store = AgentConfirmStore(clock: () => now);
+
+        final actionMismatch = store.issue(
+          action: 'torrents.remove',
+          targets: const ['h1'],
+          qbittorrentInstanceId: 'qbit-1',
+          minimumSeedingDays: 20,
+          params: const {'deleteFiles': true},
+        );
+        expect(
+          () => store.consume(
+            token: actionMismatch.token,
+            action: 'torrents.delete',
+            currentQBittorrentInstanceId: 'qbit-1',
+            currentMinimumSeedingDays: 20,
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.confirmTokenMismatch,
+            ),
+          ),
+        );
+        expect(store.pendingCount, 0);
+
+        final paramsMismatch = store.issue(
+          action: 'torrents.remove',
+          targets: const ['h1'],
+          qbittorrentInstanceId: 'qbit-1',
+          minimumSeedingDays: 20,
+          params: const {'deleteFiles': true},
+        );
+        expect(
+          store.peekBound(
+            token: paramsMismatch.token,
+            action: 'torrents.remove',
+            currentQBittorrentInstanceId: 'qbit-1',
+            currentMinimumSeedingDays: 20,
+            expectedParams: const {'deleteFiles': false},
+          ),
+          isNull,
+        );
+        expect(store.pendingCount, 1);
+        expect(
+          () => store.consume(
+            token: paramsMismatch.token,
+            action: 'torrents.remove',
+            currentQBittorrentInstanceId: 'qbit-1',
+            currentMinimumSeedingDays: 20,
+            expectedParams: const {'deleteFiles': false},
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.confirmTokenMismatch,
+            ),
+          ),
+        );
+        expect(store.pendingCount, 0);
+
+        final preflight = store.issue(
+          action: 'torrents.delete',
+          targets: const ['h1'],
+          qbittorrentInstanceId: 'qbit-1',
+          minimumSeedingDays: 20,
+          params: const {'deleteFiles': true},
+        );
+        final peeked = store.peekBound(
+          token: preflight.token,
+          action: 'torrents.delete',
+          currentQBittorrentInstanceId: 'qbit-1',
+          currentMinimumSeedingDays: 20,
+          expectedTargets: const ['h1'],
+          expectedParams: const {'deleteFiles': true},
+        );
+        expect(peeked?.token, preflight.token);
+        expect(store.pendingCount, 1);
+
+        // A pre-consume validation failure (missing seeding decision /
+        // threshold race) leaves the token available for a corrected retry.
+        expect(
+          () => store.consume(
+            token: preflight.token,
+            action: 'torrents.delete',
+            currentQBittorrentInstanceId: 'qbit-1',
+            currentMinimumSeedingDays: 20,
+            validateBeforeConsume: (_) {
+              throw AgentError.invalidParams('seedingAction required');
+            },
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.invalidParams,
+            ),
+          ),
+        );
+        expect(store.pendingCount, 1);
+        final consumed = store.consume(
+          token: preflight.token,
+          action: 'torrents.delete',
+          currentQBittorrentInstanceId: 'qbit-1',
+          currentMinimumSeedingDays: 20,
+        );
+        expect(consumed.token, preflight.token);
+        expect(store.pendingCount, 0);
       },
     );
   });

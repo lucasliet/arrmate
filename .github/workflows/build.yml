@@ -345,8 +345,13 @@ jobs:
       - name: Positive control for agent API sentinel check (Linux)
         if: matrix.platform == 'linux'
         run: |
+          # Build into an isolated build directory so this positive control
+          # never overwrites the verified release bundle used for packaging.
+          # Restore the default build directory even if the check fails.
+          flutter config --build-dir=build/agent-positive-control
+          trap 'flutter config --build-dir=build' EXIT
           flutter build linux --release -t lib/main_agent.dart
-          python3 tool/verify_no_agent_sentinel.py --mode require build/linux/x64/release/bundle/lib/libapp.so
+          python3 tool/verify_no_agent_sentinel.py --mode require build/agent-positive-control/linux/x64/release/bundle/lib/libapp.so
 
       - name: Package Windows application
         if: matrix.platform == 'windows'

@@ -11,9 +11,11 @@ Workflow:
    `ARRMATE_AGENT_INFO_FILE` and `ARRMATE_AGENT_LOCALE=en`.
 5. Polls for the connection file and `GET /v1/health` (`ready == true`).
 6. Exercises authentication guards, `instances.add` (all 4 lab services),
-   navigation across all 5 tabs, Settings redaction, library/activity reads,
-   Activity subtabs, `torrents.pause` / `torrents.resume` with settle, and
-   2-step `torrents.delete` with `confirmToken`.
+   navigation across all 5 tabs, navigation route guards and back navigation,
+   Settings redaction, library/activity reads, Activity subtabs,
+   `torrents.pause` / `torrents.resume` with settle, single-torrent and bulk
+   two-step removals with `confirmToken` (including mismatch/reuse rejections),
+   queue removal, and qBittorrent authentication lock / `torrents.retryAuth`.
 7. Restarts the app binary with the EXACT SAME temporary `HOME` and `XDG_*`
    to verify post-PR #72 Linux `chmod 600` credential vault persistence.
 
@@ -145,6 +147,67 @@ def assert_no_secrets(payload: Any, context: str) -> None:
             raise SmokeFailure(
                 f"Secret/prohibited value ({snippet!r}) leaked in {context}"
             )
+
+
+def set_mock_qbit_auth(
+    reject: bool,
+    *,
+    reset_attempts: bool = True,
+) -> dict[str, Any]:
+    """Toggle qBittorrent authentication rejection in the lab mock.
+
+    Returns the mock's observed auth state, including how many login POSTs it
+    saw since the last reset. Used to prove the cached auth lock avoids login
+    retries until `torrents.retryAuth` clears it.
+    """
+    payload = json.dumps(
+        {"rejectAuth": reject, "resetAttempts": reset_attempts}
+    ).encode("utf-8")
+    conn = http.client.HTTPConnection(
+        "127.0.0.1", LAB_PORTS["qbit"], timeout=5
+    )
+    try:
+        conn.request(
+            "POST",
+            "/__lab/qbit-auth",
+            body=payload,
+            headers={"Content-Type": "application/json"},
+        )
+        resp = conn.getresponse()
+        raw = resp.read()
+        if resp.status != 200:
+            raise SmokeFailure(
+                f"Mock qBittorrent auth control returned HTTP {resp.status}: "
+                f"{raw!r}"
+            )
+        return json.loads(raw.decode("utf-8"))
+    finally:
+        conn.close()
+
+
+def get_mock_qbit_auth() -> dict[str, Any]:
+    """Read qBittorrent auth rejection state and login attempt count."""
+    conn = http.client.HTTPConnection(
+        "127.0.0.1", LAB_PORTS["qbit"], timeout=5
+    )
+    try:
+        conn.request("GET", "/__lab/qbit-auth")
+        resp = conn.getresponse()
+        raw = resp.read()
+        if resp.status != 200:
+            raise SmokeFailure(
+                f"Mock qBittorrent auth state returned HTTP {resp.status}: "
+                f"{raw!r}"
+            )
+        return json.loads(raw.decode("utf-8"))
+    finally:
+        conn.close()
+
+
+def write_report(path: Path, payload: dict[str, Any]) -> None:
+    """Write a JSON evidence report, creating missing parent directories."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def wait_for_lab(timeout: float = 30.0) -> None:
@@ -325,10 +388,6 @@ def main() -> int:
         steps.append({"step": name, "status": "PASS", "details": details})
         print(f"[PASS] {name}", flush=True)
 
-    binary = args.binary if args.skip_build else build_linux_debug()
-    if not binary.is_file():
-        raise SmokeFailure(f"Binary not found: {binary}")
-
     temp_root = Path(tempfile.mkdtemp(prefix="arrmate-agent-smoke-"))
     mock_proc: subprocess.Popen[bytes] | None = None
     app_proc: subprocess.Popen[bytes] | None = None
@@ -361,6 +420,10 @@ def main() -> int:
     use_xvfb = not args.no_xvfb and not os.environ.get("DISPLAY")
 
     try:
+        binary = args.binary if args.skip_build else build_linux_debug()
+        if not binary.is_file():
+            raise SmokeFailure(f"Binary not found: {binary}")
+
         # Remove stale info file if present.
         if info_file.exists():
             info_file.unlink()
@@ -469,6 +532,63 @@ def main() -> int:
                             )
                 record("navigate_all_tabs", {"settingsTextAllowed": False})
 
+                # navigate.route rejects /player with forbiddenRoute; allowed
+                # routes navigate and navigate.back pops the pushed route.
+                forbidden = client.action(
+                    "navigate.route",
+                    {"route": "/player"},
+                    expected_status=400,
+                )
+                if forbidden.get("code") != "forbiddenRoute":
+                    raise SmokeFailure(
+                        "navigate.route(/player) did not return "
+                        f"forbiddenRoute: {forbidden}"
+                    )
+                assert_no_secrets(forbidden, "navigate.route(/player)")
+                direct = client.action(
+                    "navigate.route",
+                    {"route": "/movies"},
+                )["result"]
+                if direct.get("route") != "/movies":
+                    raise SmokeFailure(
+                        f"navigate.route(/movies) returned {direct}"
+                    )
+                pushed = client.action(
+                    "navigate.route",
+                    {"route": "/settings/system-management", "push": True},
+                )["result"]
+                if pushed.get("route") != "/settings/system-management":
+                    raise SmokeFailure(
+                        "navigate.route push did not reach nested route: "
+                        f"{pushed}"
+                    )
+                popped = client.action("navigate.back")["result"]
+                if (
+                    popped.get("popped") is not True
+                    or popped.get("route") != "/movies"
+                ):
+                    raise SmokeFailure(
+                        f"navigate.back did not pop to /movies: {popped}"
+                    )
+                root_back = client.action("navigate.back")["result"]
+                if (
+                    root_back.get("popped") is not False
+                    or root_back.get("route") != "/movies"
+                ):
+                    raise SmokeFailure(
+                        "navigate.back at the root should not pop: "
+                        f"{root_back}"
+                    )
+                record(
+                    "navigation_guards",
+                    {
+                        "forbiddenRoute": forbidden.get("code"),
+                        "pushedRoute": pushed.get("route"),
+                        "popped": popped,
+                        "rootBack": root_back,
+                    },
+                )
+
                 # Read actions across all services.
                 movies = client.action("movies.list")["result"]
                 series = client.action("series.list")["result"]
@@ -535,36 +655,391 @@ def main() -> int:
                     },
                 )
 
-                # Two-step bulk delete with confirmToken.
-                delete_target = torrents["items"][-1]["hash"]
-                before_count = torrents["total"]
-                step1 = client.action("torrents.delete", {"hashes": [delete_target]})[
-                    "result"
-                ]
-                if not step1.get("requiresConfirmation") or not step1.get(
-                    "confirmToken"
+                # qBittorrent authentication lock: rejected credentials lock
+                # the agent until torrents.retryAuth succeeds, and the cached
+                # lock must not keep retrying logins in the meantime.
+                set_mock_qbit_auth(True, reset_attempts=True)
+                first_locked = client.action(
+                    "torrents.list",
+                    {"refresh": True},
+                    expected_status=401,
+                )
+                if (
+                    first_locked.get("code") != "unauthorized"
+                    or (first_locked.get("details") or {}).get("cachedAuthLock")
+                    is not True
                 ):
-                    raise SmokeFailure(f"Step 1 did not issue confirmToken: {step1}")
+                    raise SmokeFailure(
+                        "torrents.list did not report cached auth lock: "
+                        f"{first_locked}"
+                    )
+                assert_no_secrets(first_locked, "torrents.list auth lock")
+                set_mock_qbit_auth(True, reset_attempts=True)
+                second_locked = client.action(
+                    "torrents.list",
+                    {"refresh": True},
+                    expected_status=401,
+                )
+                if (
+                    second_locked.get("code") != "unauthorized"
+                    or (second_locked.get("details") or {}).get("cachedAuthLock")
+                    is not True
+                ):
+                    raise SmokeFailure(
+                        "Cached auth lock did not persist: "
+                        f"{second_locked}"
+                    )
+                while_locked = get_mock_qbit_auth()
+                if while_locked["loginAttempts"] != 0:
+                    raise SmokeFailure(
+                        "Cached auth lock still attempted qBittorrent login: "
+                        f"{while_locked}"
+                    )
+                set_mock_qbit_auth(False, reset_attempts=True)
+                retried = client.action("torrents.retryAuth")["result"]
+                if (
+                    retried.get("retried") is not True
+                    or retried.get("instanceId") != added_ids["qbittorrent"]
+                    or retried.get("total") != len(retried.get("items") or [])
+                ):
+                    raise SmokeFailure(
+                        f"torrents.retryAuth returned unexpected result: {retried}"
+                    )
+                after_retry = get_mock_qbit_auth()
+                if after_retry["loginAttempts"] != 1:
+                    raise SmokeFailure(
+                        "torrents.retryAuth did not perform exactly one login: "
+                        f"{after_retry}"
+                    )
+                post_retry = client.action("torrents.list")["result"]
+                if post_retry["total"] != retried["total"]:
+                    raise SmokeFailure(
+                        "torrents.list still disagrees after retryAuth: "
+                        f"{post_retry['total']} != {retried['total']}"
+                    )
+                after_retry_list = get_mock_qbit_auth()
+                if after_retry_list["loginAttempts"] != 1:
+                    raise SmokeFailure(
+                        "Successful session kept logging in after retryAuth: "
+                        f"{after_retry_list}"
+                    )
+                record(
+                    "qbittorrent_auth_lock_retry",
+                    {
+                        "lockedCode": first_locked.get("code"),
+                        "cachedLockLoginAttempts": while_locked["loginAttempts"],
+                        "retryLoginAttempts": after_retry["loginAttempts"],
+                        "torrentsAfterRetry": retried["total"],
+                    },
+                )
+
+                # Two-step queue removal with confirmToken.
+                queue_before = client.action("queue.list")["result"]
+                queue_target = next(
+                    (
+                        item
+                        for item in queue_before["items"]
+                        if item.get("instanceId")
+                    ),
+                    None,
+                )
+                if queue_target is None:
+                    raise SmokeFailure("queue.list returned no removable item")
+                q_id = queue_target["id"]
+                q_instance_id = queue_target["instanceId"]
+                q_flags = {
+                    "removeFromClient": True,
+                    "blocklist": False,
+                    "skipRedownload": False,
+                }
+                queue_step1 = client.action(
+                    "queue.remove",
+                    {
+                        "id": q_id,
+                        "instanceId": q_instance_id,
+                        **q_flags,
+                    },
+                )["result"]
+                queue_token = queue_step1.get("confirmToken")
+                if not queue_step1.get("requiresConfirmation") or not queue_token:
+                    raise SmokeFailure(
+                        f"queue.remove step 1 did not issue token: {queue_step1}"
+                    )
+                queue_after_step1 = client.action("queue.list")["result"]
+                if not any(
+                    item["id"] == q_id and item.get("instanceId") == q_instance_id
+                    for item in queue_after_step1["items"]
+                ):
+                    raise SmokeFailure(
+                        "queue.remove step 1 mutated the queue before confirmation"
+                    )
+                queue_step2 = client.action(
+                    "queue.remove",
+                    {
+                        "id": q_id,
+                        "instanceId": q_instance_id,
+                        "confirmToken": queue_token,
+                        **q_flags,
+                    },
+                )["result"]
+                if (
+                    queue_step2.get("confirmed") is not True
+                    or queue_step2.get("removedId") != q_id
+                    or queue_step2.get("instanceId") != q_instance_id
+                ):
+                    raise SmokeFailure(
+                        f"queue.remove step 2 did not remove item: {queue_step2}"
+                    )
+                queue_after = client.action("queue.list")["result"]
+                if any(
+                    item["id"] == q_id and item.get("instanceId") == q_instance_id
+                    for item in queue_after["items"]
+                ):
+                    raise SmokeFailure(
+                        "queue.remove left the target item in the queue"
+                    )
+                record(
+                    "queue_remove_two_step",
+                    {
+                        "id": q_id,
+                        "instanceId": q_instance_id,
+                        "queueBefore": queue_before["total"],
+                        "queueAfter": queue_after["total"],
+                    },
+                )
+
+                # Two-step single torrent removal; diverging params burn the
+                # token, and a consumed token cannot be replayed.
+                single_before = client.action(
+                    "torrents.list", {"refresh": True}
+                )["result"]
+                if single_before["total"] < 2:
+                    raise SmokeFailure(
+                        "Not enough torrents to verify single removal: "
+                        f"{single_before['total']}"
+                    )
+                single_target = single_before["items"][-1]["hash"]
+                single_step1 = client.action(
+                    "torrents.remove",
+                    {"hash": single_target, "deleteFiles": True},
+                )["result"]
+                single_token = single_step1.get("confirmToken")
+                if not single_step1.get("requiresConfirmation") or not single_token:
+                    raise SmokeFailure(
+                        "torrents.remove step 1 did not issue token: "
+                        f"{single_step1}"
+                    )
+                single_after_step1 = client.action("torrents.list")["result"]
+                if single_after_step1["total"] != single_before["total"]:
+                    raise SmokeFailure(
+                        "torrents.remove step 1 mutated qBittorrent before "
+                        "confirmation"
+                    )
+                single_mismatch = client.action(
+                    "torrents.remove",
+                    {
+                        "hash": single_target,
+                        "deleteFiles": False,
+                        "confirmToken": single_token,
+                    },
+                    expected_status=409,
+                )
+                if single_mismatch.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "torrents.remove parameter mismatch did not return "
+                        f"confirmTokenMismatch: {single_mismatch}"
+                    )
+                single_burned = client.action(
+                    "torrents.remove",
+                    {
+                        "hash": single_target,
+                        "deleteFiles": True,
+                        "confirmToken": single_token,
+                    },
+                    expected_status=409,
+                )
+                if single_burned.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "Mismatched torrents.remove token was not burned: "
+                        f"{single_burned}"
+                    )
+                single_step1b = client.action(
+                    "torrents.remove",
+                    {"hash": single_target, "deleteFiles": True},
+                )["result"]
+                single_token_b = single_step1b.get("confirmToken")
+                if not single_token_b:
+                    raise SmokeFailure(
+                        "Second torrents.remove step 1 issued no token"
+                    )
+                single_step2 = client.action(
+                    "torrents.remove",
+                    {
+                        "hash": single_target,
+                        "deleteFiles": True,
+                        "confirmToken": single_token_b,
+                    },
+                )["result"]
+                if (
+                    single_step2.get("confirmed") is not True
+                    or single_step2.get("removedHash") != single_target.lower()
+                ):
+                    raise SmokeFailure(
+                        f"torrents.remove step 2 failed: {single_step2}"
+                    )
+                single_replay = client.action(
+                    "torrents.remove",
+                    {
+                        "hash": single_target,
+                        "deleteFiles": True,
+                        "confirmToken": single_token_b,
+                    },
+                    expected_status=409,
+                )
+                if single_replay.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "Consumed torrents.remove token was accepted on replay: "
+                        f"{single_replay}"
+                    )
+                single_after = client.action("torrents.list")["result"]
+                if (
+                    single_after["total"] != single_before["total"] - 1
+                    or single_target.lower()
+                    in [item["hash"].lower() for item in single_after["items"]]
+                ):
+                    raise SmokeFailure(
+                        "torrents.remove did not remove exactly the target: "
+                        f"{single_after['total']} (was {single_before['total']})"
+                    )
+                record(
+                    "torrents_remove_two_step",
+                    {
+                        "removedHash": single_target.lower(),
+                        "totalBefore": single_before["total"],
+                        "totalAfter": single_after["total"],
+                        "mismatchCode": single_mismatch.get("code"),
+                        "burnedTokenCode": single_burned.get("code"),
+                        "replayCode": single_replay.get("code"),
+                    },
+                )
+
+                # Two-step bulk delete with confirmToken; target mismatch
+                # burns the token and replaying a consumed token is rejected.
+                bulk_before = client.action("torrents.list")["result"]
+                if bulk_before["total"] < 2:
+                    raise SmokeFailure(
+                        "Not enough torrents to verify bulk delete: "
+                        f"{bulk_before['total']}"
+                    )
+                delete_target = bulk_before["items"][-1]["hash"]
+                other_target = next(
+                    item["hash"]
+                    for item in bulk_before["items"]
+                    if item["hash"].lower() != delete_target.lower()
+                )
+                step1 = client.action(
+                    "torrents.delete", {"hashes": [delete_target]}
+                )["result"]
+                bulk_token = step1.get("confirmToken")
+                if not step1.get("requiresConfirmation") or not bulk_token:
+                    raise SmokeFailure(
+                        f"Step 1 did not issue confirmToken: {step1}"
+                    )
                 after_step1 = client.action("torrents.list")["result"]["total"]
-                if after_step1 != before_count:
+                if after_step1 != bulk_before["total"]:
                     raise SmokeFailure(
                         "Step 1 mutated qBittorrent before confirmation!"
                     )
-
+                bulk_mismatch = client.action(
+                    "torrents.delete",
+                    {
+                        "hashes": [other_target],
+                        "confirmToken": bulk_token,
+                        "seedingAction": "deleteAll",
+                    },
+                    expected_status=409,
+                )
+                if bulk_mismatch.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "torrents.delete target mismatch did not return "
+                        f"confirmTokenMismatch: {bulk_mismatch}"
+                    )
+                bulk_burned = client.action(
+                    "torrents.delete",
+                    {
+                        "hashes": [delete_target],
+                        "confirmToken": bulk_token,
+                        "seedingAction": "deleteAll",
+                    },
+                    expected_status=409,
+                )
+                if bulk_burned.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "Mismatched torrents.delete token was not burned: "
+                        f"{bulk_burned}"
+                    )
+                step1b = client.action(
+                    "torrents.delete", {"hashes": [delete_target]}
+                )["result"]
+                bulk_token_b = step1b.get("confirmToken")
+                if not bulk_token_b:
+                    raise SmokeFailure(
+                        "Second torrents.delete step 1 issued no token"
+                    )
                 step2 = client.action(
                     "torrents.delete",
                     {
                         "hashes": [delete_target],
-                        "confirmToken": step1["confirmToken"],
+                        "confirmToken": bulk_token_b,
                         "seedingAction": "deleteAll",
                     },
                 )["result"]
-                if delete_target not in [h.lower() for h in step2["deletedHashes"]]:
+                if delete_target.lower() not in [
+                    h.lower() for h in step2["deletedHashes"]
+                ]:
                     raise SmokeFailure(f"Step 2 did not delete torrent: {step2}")
+                bulk_replay = client.action(
+                    "torrents.delete",
+                    {
+                        "hashes": [delete_target],
+                        "confirmToken": bulk_token_b,
+                        "seedingAction": "deleteAll",
+                    },
+                    expected_status=409,
+                )
+                if bulk_replay.get("code") != "confirmTokenMismatch":
+                    raise SmokeFailure(
+                        "Consumed torrents.delete token was accepted on replay: "
+                        f"{bulk_replay}"
+                    )
+                bulk_after = client.action("torrents.list")["result"]
+                if (
+                    bulk_after["total"] != bulk_before["total"] - 1
+                    or delete_target.lower()
+                    in [item["hash"].lower() for item in bulk_after["items"]]
+                ):
+                    raise SmokeFailure(
+                        "torrents.delete did not remove exactly the target: "
+                        f"{bulk_after['total']} (was {bulk_before['total']})"
+                    )
                 record(
                     "torrents_bulk_delete_two_step",
-                    {"deletedHashes": step2["deletedHashes"]},
+                    {
+                        "deletedHashes": [h.lower() for h in step2["deletedHashes"]],
+                        "totalBefore": bulk_before["total"],
+                        "totalAfter": bulk_after["total"],
+                        "mismatchCode": bulk_mismatch.get("code"),
+                        "burnedTokenCode": bulk_burned.get("code"),
+                        "replayCode": bulk_replay.get("code"),
+                    },
                 )
+
+                final_totals = {
+                    "movies": client.action("movies.list")["result"]["total"],
+                    "series": client.action("series.list")["result"]["total"],
+                    "torrents": bulk_after["total"],
+                    "queue": client.action("queue.list")["result"]["total"],
+                }
 
                 # Stop Run #1 cleanly and verify info file cleanup + vault key chmod 600.
                 stop_process(app_proc)
@@ -609,37 +1084,42 @@ def main() -> int:
                         )
                 movies_after = client_2.action("movies.list")["result"]
                 torrents_after = client_2.action("torrents.list")["result"]
-                if movies_after["total"] < 4 or torrents_after["total"] != before_count - 1:
+                series_after = client_2.action("series.list")["result"]
+                queue_after_restart = client_2.action("queue.list")["result"]
+                if (
+                    movies_after["total"] != final_totals["movies"]
+                    or series_after["total"] != final_totals["series"]
+                    or torrents_after["total"] != final_totals["torrents"]
+                    or queue_after_restart["total"] != final_totals["queue"]
+                ):
                     raise SmokeFailure(
                         "Post-restart reads did not match persisted state: "
-                        f"movies={movies_after['total']} torrents={torrents_after['total']}"
+                        f"movies={movies_after['total']}/{final_totals['movies']} "
+                        f"series={series_after['total']}/{final_totals['series']} "
+                        f"torrents={torrents_after['total']}/{final_totals['torrents']} "
+                        f"queue={queue_after_restart['total']}/{final_totals['queue']}"
                     )
                 record(
                     "restart_vault_persistence",
                     {
                         "health": health_2,
                         "moviesAfterRestart": movies_after["total"],
+                        "seriesAfterRestart": series_after["total"],
                         "torrentsAfterRestart": torrents_after["total"],
+                        "queueAfterRestart": queue_after_restart["total"],
                     },
                 )
 
         if args.report:
-            args.report.write_text(
-                json.dumps({"ok": True, "steps": steps}, indent=2) + "\n",
-                encoding="utf-8",
-            )
+            write_report(args.report, {"ok": True, "steps": steps})
         print("ALL AGENT SMOKE CHECKS PASSED.", flush=True)
         return 0
     except Exception as exc:
         print(f"[FAIL] {exc}", file=sys.stderr, flush=True)
         if args.report:
-            args.report.write_text(
-                json.dumps(
-                    {"ok": False, "error": str(exc), "steps": steps},
-                    indent=2,
-                )
-                + "\n",
-                encoding="utf-8",
+            write_report(
+                args.report,
+                {"ok": False, "error": str(exc), "steps": steps},
             )
         return 1
     finally:
