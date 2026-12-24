@@ -21,6 +21,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:ui' show SemanticsAction, Tristate;
+import 'package:flutter/rendering.dart';
+import '../helpers/semantics_node_finder.dart';
 
 class _FixedInstancesNotifier extends InstancesNotifier {
   final List<Instance> _initial;
@@ -510,6 +513,148 @@ void main() {
           expect(snap.selectionActive, isFalse);
           expect(snap.selectedCount, 0);
           expect(snap.selectedLabels, isEmpty);
+        } finally {
+          semanticsHandle.dispose();
+        }
+      },
+    );
+    testWidgets(
+      'selection, label and tap share one SemanticsNode across all 5 items',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 2000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          final torrent = _sampleTorrent();
+          Movie buildMovie(int id, String title) => Movie(
+            guid: id,
+            tmdbId: id,
+            title: title,
+            sortTitle: title.toLowerCase(),
+            year: 2021,
+            runtime: 155,
+            status: MovieStatus.released,
+            isAvailable: true,
+            minimumAvailability: MovieStatus.released,
+            monitored: true,
+            qualityProfileId: 1,
+            added: DateTime.utc(2026, 1, 1),
+          );
+          Series buildSeries(int id, String title) => Series(
+            guid: id,
+            tvdbId: id,
+            title: title,
+            sortTitle: title.toLowerCase(),
+            year: 2022,
+            status: SeriesStatus.continuing,
+            seriesType: SeriesType.standard,
+            added: DateTime.utc(2026, 1, 1),
+          );
+
+          final taps = <String, int>{};
+          void recordTap(String key) {
+            taps[key] = (taps[key] ?? 0) + 1;
+          }
+
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                locale: const Locale('en'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        TorrentListItem(
+                          torrent: torrent,
+                          isSelected: true,
+                          onTap: () => recordTap('torrent'),
+                        ),
+                        SizedBox(
+                          height: 200,
+                          child: MovieCard(
+                            movie: buildMovie(1, 'Selected Movie'),
+                            isSelected: true,
+                            onTap: () => recordTap('movieCard'),
+                          ),
+                        ),
+                        MovieListTile(
+                          movie: buildMovie(2, 'Unselected Movie'),
+                          isSelected: false,
+                          onTap: () => recordTap('movieTile'),
+                        ),
+                        SizedBox(
+                          height: 200,
+                          child: SeriesCard(
+                            series: buildSeries(3, 'Selected Series'),
+                            isSelected: true,
+                            onTap: () => recordTap('seriesCard'),
+                          ),
+                        ),
+                        SeriesListTile(
+                          series: buildSeries(4, 'Unselected Series'),
+                          isSelected: false,
+                          onTap: () => recordTap('seriesTile'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          final root = rootSemanticsNode(tester)!;
+          const expectedSelection = {
+            'Dune': true,
+            'Selected Movie': true,
+            'Unselected Movie': false,
+            'Selected Series': true,
+            'Unselected Series': false,
+          };
+
+          for (final entry in expectedSelection.entries) {
+            final nodes = collectSemanticsNodes(root, (node) {
+              final data = node.getSemanticsData();
+              return data.label.contains(entry.key) &&
+                  data.hasAction(SemanticsAction.tap);
+            });
+            expect(nodes, hasLength(1), reason: entry.key);
+            final data = nodes.single.getSemanticsData();
+            expect(
+              data.flagsCollection.isSelected,
+              entry.value ? Tristate.isTrue : Tristate.isFalse,
+              reason: entry.key,
+            );
+          }
+
+          final selectedNodes = collectSemanticsNodes(
+            root,
+            (node) =>
+                node.getSemanticsData().flagsCollection.isSelected ==
+                Tristate.isTrue,
+          );
+          expect(selectedNodes, hasLength(3));
+
+          final snap = captureSemanticsSnapshot(routePath: '/activity');
+          expect(snap.selectedCount, 3);
+          expect(snap.selectionActive, isTrue);
+
+          final torrentNode = collectSemanticsNodes(root, (node) {
+            final data = node.getSemanticsData();
+            return data.label.contains('Dune') &&
+                data.hasAction(SemanticsAction.tap);
+          }).single;
+          semanticsOwner(
+            tester,
+          ).performAction(torrentNode.id, SemanticsAction.tap);
+          await tester.pump();
+          expect(taps['torrent'], 1);
         } finally {
           semanticsHandle.dispose();
         }

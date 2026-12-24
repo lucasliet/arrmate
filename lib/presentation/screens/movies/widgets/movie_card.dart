@@ -32,22 +32,21 @@ class MovieCard extends ConsumerWidget {
         final isLargePoster = ContentLayout(
           constraints.maxWidth,
         ).hasLargePoster;
-        return Semantics(
-          selected: isSelected,
-          container: true,
-          child: Card(
-            clipBehavior: Clip.antiAlias,
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusMd),
-              side: isSelected
-                  ? BorderSide(color: theme.colorScheme.primary, width: 3)
-                  : BorderSide.none,
-            ),
-            color: isSelected
-                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
-                : null,
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusMd),
+            side: isSelected
+                ? BorderSide(color: theme.colorScheme.primary, width: 3)
+                : BorderSide.none,
+          ),
+          color: isSelected
+              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
+              : null,
+          child: Semantics(
+            selected: isSelected,
             child: InkWell(
               onTap: onTap,
               onLongPress: onLongPress,
