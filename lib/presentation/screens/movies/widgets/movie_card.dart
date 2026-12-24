@@ -32,73 +32,77 @@ class MovieCard extends ConsumerWidget {
         final isLargePoster = ContentLayout(
           constraints.maxWidth,
         ).hasLargePoster;
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMd),
-            side: isSelected
-                ? BorderSide(color: theme.colorScheme.primary, width: 3)
-                : BorderSide.none,
-          ),
-          color: isSelected
-              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
-              : null,
-          child: InkWell(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Stack(
-              children: [
-                Positioned.fill(child: MoviePoster(movie: movie)),
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.5),
-                          Colors.transparent,
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.8),
-                        ],
-                        stops: const [0.0, 0.2, 0.6, 1.0],
+        return Semantics(
+          selected: isSelected,
+          container: true,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radiusMd),
+              side: isSelected
+                  ? BorderSide(color: theme.colorScheme.primary, width: 3)
+                  : BorderSide.none,
+            ),
+            color: isSelected
+                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
+                : null,
+            child: InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: MoviePoster(movie: movie)),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.5),
+                            Colors.transparent,
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.8),
+                          ],
+                          stops: const [0.0, 0.2, 0.6, 1.0],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                _buildStatusIcons(context),
-                Positioned(
-                  left: isLargePoster ? 12 : 8,
-                  right: isLargePoster ? 12 : 8,
-                  bottom: isLargePoster ? 12 : 8,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        movie.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: isLargePoster ? 15 : 12,
-                          fontWeight: FontWeight.bold,
+                  _buildStatusIcons(context),
+                  Positioned(
+                    left: isLargePoster ? 12 : 8,
+                    right: isLargePoster ? 12 : 8,
+                    bottom: isLargePoster ? 12 : 8,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          movie.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: isLargePoster ? 15 : 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        movie.localizedYearLabel(context.l10n),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
-                          fontSize: isLargePoster ? 12 : 10,
+                        const SizedBox(height: 2),
+                        Text(
+                          movie.localizedYearLabel(context.l10n),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: isLargePoster ? 12 : 10,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

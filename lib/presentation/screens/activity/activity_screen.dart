@@ -11,6 +11,7 @@ import '../../tour/widgets/tour_mockup_banner.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/instance_load_failure_banner.dart';
 import '../../widgets/notification_icon_button.dart';
+import 'activity_tabs.dart';
 import 'history_screen.dart';
 import 'providers/activity_provider.dart';
 import 'providers/history_provider.dart';
@@ -45,13 +46,20 @@ class ActivityScreen extends ConsumerWidget {
     final showsTorrents =
         hasQBittorrent ||
         ref.watch(tourMockupProvider(InstanceType.qbittorrent));
-    final tabCount = 2 + (showsTorrents ? 1 : 0) + (showsWatching ? 1 : 0);
+    final visibleSubtabs = visibleActivitySubtabs(
+      showsTorrents: showsTorrents,
+      showsWatching: showsWatching,
+    );
+    final tabCount = visibleSubtabs.length;
     final tabs = TabBarView(
       children: [
-        const _QueueTab(),
-        const HistoryScreen(),
-        if (showsTorrents) const QBittorrentTab(),
-        if (showsWatching) const WatchingTab(),
+        for (final subtab in visibleSubtabs)
+          switch (subtab) {
+            ActivitySubtab.queue => const _QueueTab(),
+            ActivitySubtab.history => const HistoryScreen(),
+            ActivitySubtab.torrents => const QBittorrentTab(),
+            ActivitySubtab.watching => const WatchingTab(),
+          },
       ],
     );
 
@@ -74,15 +82,22 @@ class ActivityScreen extends ConsumerWidget {
                       ? const EdgeInsets.symmetric(horizontal: 32)
                       : null,
                   tabs: [
-                    Tab(text: context.l10n.activityTabQueue),
-                    Tab(text: context.l10n.activityTabHistory),
-                    if (showsTorrents)
-                      Tab(
-                        key: tourKeys.activityTorrentsTabKey,
-                        text: context.l10n.activityTabTorrents,
-                      ),
-                    if (showsWatching)
-                      Tab(text: context.l10n.activityTabWatching),
+                    for (final subtab in visibleSubtabs)
+                      switch (subtab) {
+                        ActivitySubtab.queue => Tab(
+                          text: context.l10n.activityTabQueue,
+                        ),
+                        ActivitySubtab.history => Tab(
+                          text: context.l10n.activityTabHistory,
+                        ),
+                        ActivitySubtab.torrents => Tab(
+                          key: tourKeys.activityTorrentsTabKey,
+                          text: context.l10n.activityTabTorrents,
+                        ),
+                        ActivitySubtab.watching => Tab(
+                          text: context.l10n.activityTabWatching,
+                        ),
+                      },
                   ],
                 ),
                 actions: [

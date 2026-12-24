@@ -19,6 +19,7 @@ import 'widgets/add_torrent_sheet.dart';
 import 'widgets/torrent_details_sheet.dart';
 import 'widgets/torrent_filters_sheet.dart';
 import 'widgets/torrent_list_item.dart';
+import '../../../core/constants/semantics_identifiers.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/network/api_error.dart';
 import '../../l10n/labels.dart';
@@ -131,30 +132,34 @@ class _QBittorrentTabState extends ConsumerState<QBittorrentTab> {
     int selectedCount,
     List<Torrent> visibleTorrents,
   ) {
-    return Padding(
-      key: const Key('torrentSelectionHeader'),
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: context.l10n.torrentSelectionClear,
-            onPressed: _clearSelection,
-            icon: const Icon(Icons.close),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              context.l10n.sharedSelectedCount(selectedCount),
-              style: Theme.of(context).textTheme.titleMedium,
+    return Semantics(
+      identifier: SemanticsIdentifiers.torrentSelectionHeader,
+      container: true,
+      child: Padding(
+        key: const Key('torrentSelectionHeader'),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: context.l10n.torrentSelectionClear,
+              onPressed: _clearSelection,
+              icon: const Icon(Icons.close),
             ),
-          ),
-          IconButton(
-            key: const Key('torrentSelectAllButton'),
-            tooltip: context.l10n.commonSelectAll,
-            onPressed: () => _selectAll(visibleTorrents),
-            icon: const Icon(Icons.select_all),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.sharedSelectedCount(selectedCount),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              key: const Key('torrentSelectAllButton'),
+              tooltip: context.l10n.commonSelectAll,
+              onPressed: () => _selectAll(visibleTorrents),
+              icon: const Icon(Icons.select_all),
+            ),
+          ],
+        ),
       ),
     );
   }

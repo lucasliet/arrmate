@@ -17,12 +17,19 @@ import 'presentation/providers/settings_provider.dart';
 import 'presentation/router/app_router.dart';
 
 /// Main entry point for the application.
-///
-/// Initializes Flutter bindings, sets up the [ProviderContainer] for dependency injection,
-/// triggers the initialization of the [InAppNotificationService], and runs the [ArrmateApp].
+void main() async {
+  await bootstrap();
+}
+
+/// Initializes Flutter bindings, sets up the [ProviderContainer] with optional
+/// [overrides] applied before the first frame, initializes in-app notification
+/// services, and runs [ArrmateApp].
 ///
 /// Optional service failures are logged without preventing application startup.
-void main() async {
+/// Returns the live [ProviderContainer] used by the mounted application.
+Future<ProviderContainer> bootstrap({
+  List<Override> overrides = const [],
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // The media engine has native libraries and must not be touched on web.
@@ -84,6 +91,7 @@ void main() async {
             supportsInternalVideoPlayer: false,
           ),
         ),
+      ...overrides,
     ],
   );
 
@@ -112,4 +120,5 @@ void main() async {
   runApp(
     UncontrolledProviderScope(container: container, child: const ArrmateApp()),
   );
+  return container;
 }
