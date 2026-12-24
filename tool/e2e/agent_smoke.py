@@ -662,10 +662,10 @@ def main() -> int:
                 first_locked = client.action(
                     "torrents.list",
                     {"refresh": True},
-                    expected_status=401,
+                    expected_status=502,
                 )
                 if (
-                    first_locked.get("code") != "unauthorized"
+                    first_locked.get("code") != "upstreamUnauthorized"
                     or (first_locked.get("details") or {}).get("cachedAuthLock")
                     is not True
                 ):
@@ -678,10 +678,10 @@ def main() -> int:
                 second_locked = client.action(
                     "torrents.list",
                     {"refresh": True},
-                    expected_status=401,
+                    expected_status=502,
                 )
                 if (
-                    second_locked.get("code") != "unauthorized"
+                    second_locked.get("code") != "upstreamUnauthorized"
                     or (second_locked.get("details") or {}).get("cachedAuthLock")
                     is not True
                 ):

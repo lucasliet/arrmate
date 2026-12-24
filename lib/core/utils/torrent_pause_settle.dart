@@ -91,8 +91,9 @@ bool torrentPauseSettled(
   String hash, {
   required bool paused,
 }) {
+  final normalizedHash = hash.toLowerCase();
   final reported = torrents
-      .where((torrent) => torrent.hash == hash)
+      .where((torrent) => torrent.hash.toLowerCase() == normalizedHash)
       .firstOrNull;
   return reported == null || reported.status.isPaused == paused;
 }

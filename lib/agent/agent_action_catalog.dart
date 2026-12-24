@@ -1,3 +1,5 @@
+import 'agent_constants.dart';
+
 /// Static JSON Schema catalog exposed by `GET /v1/actions`.
 ///
 /// Designed so external scripts and future MCP bridges can generate tool
@@ -146,7 +148,7 @@ const List<Map<String, dynamic>> agentActionCatalog = [
   {
     'name': 'torrents.retryAuth',
     'description':
-        'Explicitly clear the agent qBittorrent auth lock and retry loading torrents.',
+        'Explicitly clear the agent qBittorrent auth lock (engaged by upstreamUnauthorized with cachedAuthLock=true) and retry loading torrents.',
     'destructive': false,
     'inputSchema': {
       'type': 'object',
@@ -180,7 +182,7 @@ const List<Map<String, dynamic>> agentActionCatalog = [
           'type': 'integer',
           'minimum': 1,
           'maximum': 100,
-          'default': 25,
+          'default': agentHistoryDefaultPageSize,
         },
         'cursors': {
           'type': 'object',

@@ -198,7 +198,7 @@ AgentSemanticsSnapshot captureSemanticsSnapshot({
     }
 
     final isSelected = flags.isSelected == Tristate.isTrue;
-    if (isSelected) {
+    if (isSelected && _isContentSelection(data)) {
       selectedCount++;
       if (textAllowed && !isRedactedSubtree && !flags.isObscured) {
         final label = _extractSelectedLabel(node);
@@ -253,6 +253,11 @@ AgentSemanticsSnapshot captureSemanticsSnapshot({
         ? List<Map<String, dynamic>>.unmodifiable(nodes)
         : const [],
   );
+}
+
+bool _isContentSelection(SemanticsData data) {
+  final role = data.role;
+  return role != SemanticsRole.tab && role != SemanticsRole.tabBar;
 }
 
 SemanticsNode? _currentRootSemanticsNode() {

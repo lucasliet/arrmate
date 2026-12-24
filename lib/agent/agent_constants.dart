@@ -19,6 +19,10 @@ const String agentInfoFileEnv = 'ARRMATE_AGENT_INFO_FILE';
 /// (for example `en`).
 const String agentLocaleEnv = 'ARRMATE_AGENT_LOCALE';
 
+/// Default page size for `history.list`, shared by its catalog schema and
+/// executor so the advertised contract matches runtime behavior.
+const int agentHistoryDefaultPageSize = 25;
+
 /// Maximum accepted JSON request body size for `POST /v1/actions/*`.
 const int agentMaxBodyBytes = 1024 * 1024;
 

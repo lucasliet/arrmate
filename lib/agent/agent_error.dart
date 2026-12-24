@@ -5,6 +5,7 @@ class AgentErrorCode {
   AgentErrorCode._();
 
   static const String unauthorized = 'unauthorized';
+  static const String upstreamUnauthorized = 'upstreamUnauthorized';
   static const String forbidden = 'forbidden';
   static const String forbiddenHost = 'forbiddenHost';
   static const String forbiddenOrigin = 'forbiddenOrigin';
@@ -48,6 +49,26 @@ class AgentError implements Exception {
     return AgentError(
       statusCode: 401,
       code: AgentErrorCode.unauthorized,
+      message: redactErrorMessage(message),
+      retryable: false,
+      details: details,
+    );
+  }
+
+  /// Error returned when an external service configured in the app
+  /// (Radarr, Sonarr, qBittorrent, or Jellyfin) rejects its configured
+  /// credentials.
+  ///
+  /// Uses HTTP 502 and code [AgentErrorCode.upstreamUnauthorized] so callers
+  /// cannot confuse an upstream credential refusal with an invalid agent
+  /// bearer token ([AgentError.unauthorized], HTTP 401).
+  factory AgentError.upstreamUnauthorized([
+    String message = 'Upstream service rejected the configured credentials.',
+    Map<String, dynamic>? details,
+  ]) {
+    return AgentError(
+      statusCode: 502,
+      code: AgentErrorCode.upstreamUnauthorized,
       message: redactErrorMessage(message),
       retryable: false,
       details: details,

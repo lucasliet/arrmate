@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:arrmate/agent/agent_action_catalog.dart';
 import 'package:arrmate/agent/agent_error.dart';
 import 'package:arrmate/agent/agent_server.dart';
 import 'package:arrmate/core/network/api_error.dart';
@@ -167,11 +168,13 @@ void main() {
         await expectLater(
           () => server.actionExecutor.execute('torrents.list', const {}),
           throwsA(
-            isA<AgentError>().having(
-              (e) => e.code,
-              'code',
-              AgentErrorCode.unauthorized,
-            ),
+            isA<AgentError>()
+                .having(
+                  (e) => e.code,
+                  'code',
+                  AgentErrorCode.upstreamUnauthorized,
+                )
+                .having((e) => e.statusCode, 'statusCode', 502),
           ),
         );
         expect(service1GetCount, 1);
@@ -197,11 +200,13 @@ void main() {
             'hashes': ['a' * 40],
           }),
           throwsA(
-            isA<AgentError>().having(
-              (e) => e.code,
-              'code',
-              AgentErrorCode.unauthorized,
-            ),
+            isA<AgentError>()
+                .having(
+                  (e) => e.code,
+                  'code',
+                  AgentErrorCode.upstreamUnauthorized,
+                )
+                .having((e) => e.statusCode, 'statusCode', 502),
           ),
         );
         expect(service1GetCount, 1);
@@ -721,6 +726,407 @@ void main() {
         expect(deletedCalls, hasLength(1));
         expect(deletedCalls.single.$1, ['h_long']);
         expect(deletedCalls.single.$2, isTrue);
+      },
+    );
+    test('translates upstream ApiErrors into typed AgentErrors', () async {
+      final instanceRepo = _MockInstanceRepository();
+      when(() => instanceRepo.getTags(any())).thenAnswer((_) async => const []);
+
+      final container = ProviderContainer(
+        overrides: [
+          instanceRepositoryProvider.overrideWithValue(instanceRepo),
+          credentialVaultProvider.overrideWithValue(
+            CredentialVault(MemoryVaultKeyStore()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final server = AgentServer(
+        container: container,
+        routerResolver: () => null,
+        enableSemantics: false,
+      );
+      addTearDown(server.stop);
+
+      Future<AgentError> run(Object error) async {
+        when(() => instanceRepo.getSystemStatus(any())).thenThrow(error);
+        try {
+          await server.actionExecutor.execute('instances.add', {
+            'type': 'radarr',
+            'label': 'Failure Radarr',
+            'url': 'http://127.0.0.1:7878',
+            'apiKey': 'secret',
+          });
+          fail('Expected action to fail with $error');
+        } on AgentError catch (typed) {
+          return typed;
+        }
+      }
+
+      final connection = await run(const ConnectionError('connection refused'));
+      expect(connection.statusCode, 502);
+      expect(connection.code, AgentErrorCode.actionFailed);
+      expect(connection.retryable, isTrue);
+
+      final timeout = await run(const TimeoutError('timed out'));
+      expect(timeout.statusCode, 504);
+      expect(timeout.code, AgentErrorCode.timeout);
+      expect(timeout.retryable, isTrue);
+
+      final serverError = await run(const ServerError('internal error'));
+      expect(serverError.statusCode, 502);
+      expect(serverError.code, AgentErrorCode.actionFailed);
+      expect(serverError.retryable, isFalse);
+
+      final unauthorized = await run(
+        const UnauthorizedError('upstream rejected credentials'),
+      );
+      expect(unauthorized.statusCode, 502);
+      expect(unauthorized.code, AgentErrorCode.upstreamUnauthorized);
+      expect(unauthorized.retryable, isFalse);
+    });
+
+    test(
+      'torrents.pause and resume normalize hashes and reject missing ones',
+      () async {
+        final qbit = Instance(
+          id: 'qbit-1',
+          type: InstanceType.qbittorrent,
+          label: 'qBit',
+          url: 'http://127.0.0.1:8080',
+          apiKey: 'admin:pass',
+        );
+        final qbitService = _MockQBittorrentService();
+        var liveTorrents = [
+          _torrent('abc123', status: TorrentStatus.downloading, seedingTime: 0),
+        ];
+        final pauseCalls = <List<String>>[];
+        final resumeCalls = <List<String>>[];
+
+        when(() => qbitService.allowAuthenticationRetry()).thenReturn(null);
+        when(
+          () => qbitService.getTorrents(),
+        ).thenAnswer((_) async => liveTorrents);
+        when(() => qbitService.pauseTorrents(any())).thenAnswer((
+          invocation,
+        ) async {
+          final hashes = List<String>.from(
+            invocation.positionalArguments.first as List,
+          );
+          pauseCalls.add(hashes);
+          liveTorrents = [
+            for (final torrent in liveTorrents)
+              if (hashes.contains(torrent.hash))
+                _torrent(
+                  torrent.hash,
+                  status: TorrentStatus.pausedDL,
+                  seedingTime: torrent.seedingTime,
+                )
+              else
+                torrent,
+          ];
+        });
+        when(() => qbitService.resumeTorrents(any())).thenAnswer((
+          invocation,
+        ) async {
+          final hashes = List<String>.from(
+            invocation.positionalArguments.first as List,
+          );
+          resumeCalls.add(hashes);
+          liveTorrents = [
+            for (final torrent in liveTorrents)
+              if (hashes.contains(torrent.hash))
+                _torrent(
+                  torrent.hash,
+                  status: TorrentStatus.downloading,
+                  seedingTime: torrent.seedingTime,
+                )
+              else
+                torrent,
+          ];
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([qbit]),
+            ),
+            qbittorrentServiceProvider.overrideWithValue(qbitService),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+          settleDelay: (_) async {},
+        );
+        addTearDown(server.stop);
+
+        final paused = await server.actionExecutor.execute('torrents.pause', {
+          'hashes': ['ABC123'],
+        });
+        expect(paused['hashes'], ['abc123']);
+        expect(paused['settled'], isTrue);
+        expect(pauseCalls, [
+          ['abc123'],
+        ]);
+
+        final resumed = await server.actionExecutor.execute('torrents.resume', {
+          'hashes': ['ABC123'],
+        });
+        expect(resumed['hashes'], ['abc123']);
+        expect(resumed['settled'], isTrue);
+        expect(resumeCalls, [
+          ['abc123'],
+        ]);
+
+        await expectLater(
+          () => server.actionExecutor.execute('torrents.pause', {
+            'hashes': ['ABC123', 'missing'],
+          }),
+          throwsA(
+            isA<AgentError>()
+                .having((e) => e.code, 'code', AgentErrorCode.notFound)
+                .having(
+                  (e) => (e.details?['missingHashes'] as List?)?.contains(
+                    'missing',
+                  ),
+                  'missingHashes',
+                  isTrue,
+                ),
+          ),
+        );
+        expect(pauseCalls, hasLength(1));
+      },
+    );
+
+    test(
+      'torrents.remove step 2 revalidates existence and seeding warning before consuming the token',
+      () async {
+        final qbit = Instance(
+          id: 'qbit-1',
+          type: InstanceType.qbittorrent,
+          label: 'qBit',
+          url: 'http://127.0.0.1:8080',
+          apiKey: 'admin:pass',
+        );
+        final qbitService = _MockQBittorrentService();
+        var liveTorrents = [
+          _torrent(
+            'racehash',
+            status: TorrentStatus.uploading,
+            seedingTime: 40 * 86400,
+          ),
+        ];
+        final deletedCalls = <(List<String>, bool)>[];
+
+        when(() => qbitService.allowAuthenticationRetry()).thenReturn(null);
+        when(
+          () => qbitService.getTorrents(),
+        ).thenAnswer((_) async => liveTorrents);
+        when(
+          () => qbitService.deleteTorrents(
+            any(),
+            deleteFiles: any(named: 'deleteFiles'),
+          ),
+        ).thenAnswer((invocation) async {
+          final hashes = List<String>.from(
+            invocation.positionalArguments.first as List,
+          );
+          final deleteFiles = invocation.namedArguments[#deleteFiles] as bool;
+          deletedCalls.add((hashes, deleteFiles));
+          liveTorrents = liveTorrents
+              .where((t) => !hashes.contains(t.hash))
+              .toList();
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([qbit]),
+            ),
+            settingsProvider.overrideWith(
+              () => _FixedSettingsNotifier(
+                const SettingsState(minimumSeedingDays: 20),
+              ),
+            ),
+            qbittorrentServiceProvider.overrideWithValue(qbitService),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        final step1 = await server.actionExecutor.execute('torrents.remove', {
+          'hash': 'RACEHASH',
+          'deleteFiles': true,
+        });
+        expect(step1['requiresConfirmation'], isTrue);
+        expect((step1['plan'] as Map)['needsSeedingWarning'], isFalse);
+        final token = step1['confirmToken'];
+
+        // Torrent drops below the seeding threshold before step 2.
+        liveTorrents = [
+          _torrent(
+            'racehash',
+            status: TorrentStatus.uploading,
+            seedingTime: 60,
+          ),
+        ];
+        await expectLater(
+          () => server.actionExecutor.execute('torrents.remove', {
+            'hash': 'racehash',
+            'deleteFiles': true,
+            'confirmToken': token,
+          }),
+          throwsA(
+            isA<AgentError>()
+                .having((e) => e.code, 'code', AgentErrorCode.invalidParams)
+                .having(
+                  (e) => e.details?['needsSeedingWarning'],
+                  'needsSeedingWarning',
+                  isTrue,
+                )
+                .having(
+                  (e) => e.details?['requiresNewConfirmation'],
+                  'requiresNewConfirmation',
+                  isTrue,
+                ),
+          ),
+        );
+        expect(deletedCalls, isEmpty);
+
+        // Torrent disappears before step 2.
+        liveTorrents = [];
+        await expectLater(
+          () => server.actionExecutor.execute('torrents.remove', {
+            'hash': 'racehash',
+            'deleteFiles': true,
+            'confirmToken': token,
+          }),
+          throwsA(
+            isA<AgentError>()
+                .having((e) => e.code, 'code', AgentErrorCode.notFound)
+                .having(
+                  (e) => (e.details?['missingHashes'] as List?)?.contains(
+                    'racehash',
+                  ),
+                  'missingHashes',
+                  isTrue,
+                ),
+          ),
+        );
+        expect(deletedCalls, isEmpty);
+
+        // A fresh step 1 issued below the threshold warns and then deletes.
+        liveTorrents = [
+          _torrent(
+            'racehash',
+            status: TorrentStatus.uploading,
+            seedingTime: 60,
+          ),
+        ];
+        final freshStep1 = await server.actionExecutor.execute(
+          'torrents.remove',
+          {'hash': 'racehash', 'deleteFiles': true},
+        );
+        expect((freshStep1['plan'] as Map)['needsSeedingWarning'], isTrue);
+        final freshStep2 = await server.actionExecutor
+            .execute('torrents.remove', {
+              'hash': 'racehash',
+              'deleteFiles': true,
+              'confirmToken': freshStep1['confirmToken'],
+            });
+        expect(freshStep2['confirmed'], isTrue);
+        expect(freshStep2['removedHash'], 'racehash');
+        expect(deletedCalls, hasLength(1));
+        expect(deletedCalls.single.$1, ['racehash']);
+        expect(deletedCalls.single.$2, isTrue);
+      },
+    );
+
+    test(
+      'catalog and executor agree on history.list pageSize default and reject unknown keys',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://127.0.0.1:7878',
+          apiKey: 'k',
+        );
+        final movieRepo = _MockMovieRepository();
+        int? capturedPageSize;
+        when(
+          () => movieRepo.getHistory(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+            eventType: any(named: 'eventType'),
+            includeMovie: any(named: 'includeMovie'),
+          ),
+        ).thenAnswer((invocation) async {
+          capturedPageSize = invocation.namedArguments[#pageSize] as int;
+          return HistoryPage(
+            page: 1,
+            pageSize: capturedPageSize!,
+            totalRecords: 0,
+            records: const [],
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([radarr]),
+            ),
+            movieRepositoryForInstanceProvider(
+              radarr,
+            ).overrideWithValue(movieRepo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        await server.actionExecutor.execute('history.list', const {});
+        final historyAction = agentActionCatalog.firstWhere(
+          (action) => action['name'] == 'history.list',
+        );
+        final schema = historyAction['inputSchema'] as Map;
+        final properties = schema['properties'] as Map;
+        final catalogDefault = (properties['pageSize'] as Map)['default'];
+        expect(catalogDefault, 25);
+        expect(capturedPageSize, catalogDefault);
+
+        for (final action in agentActionCatalog) {
+          final name = action['name'] as String;
+          await expectLater(
+            () => server.actionExecutor.execute(name, const {
+              'unexpectedParameter': true,
+            }),
+            throwsA(
+              isA<AgentError>().having(
+                (e) => e.code,
+                'code',
+                AgentErrorCode.invalidParams,
+              ),
+            ),
+            reason: 'Unknown keys must be rejected for $name',
+          );
+        }
       },
     );
   });

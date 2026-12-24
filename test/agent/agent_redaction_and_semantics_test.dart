@@ -456,5 +456,64 @@ void main() {
         }
       },
     );
+    testWidgets(
+      'selection snapshot ignores selected NavigationBar and TabBar tabs',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                locale: const Locale('en'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: DefaultTabController(
+                  length: 2,
+                  child: Scaffold(
+                    bottomNavigationBar: NavigationBar(
+                      selectedIndex: 0,
+                      destinations: const [
+                        NavigationDestination(
+                          icon: Icon(Icons.home),
+                          label: 'Home',
+                        ),
+                        NavigationDestination(
+                          icon: Icon(Icons.settings),
+                          label: 'Settings',
+                        ),
+                      ],
+                    ),
+                    body: const Column(
+                      children: [
+                        TabBar(
+                          tabs: [
+                            Tab(text: 'One'),
+                            Tab(text: 'Two'),
+                          ],
+                        ),
+                        Expanded(child: SizedBox.shrink()),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final snap = captureSemanticsSnapshot(routePath: '/activity');
+          expect(snap.selectionActive, isFalse);
+          expect(snap.selectedCount, 0);
+          expect(snap.selectedLabels, isEmpty);
+        } finally {
+          semanticsHandle.dispose();
+        }
+      },
+    );
   });
 }

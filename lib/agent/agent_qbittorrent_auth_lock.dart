@@ -17,7 +17,8 @@ class AgentQBittorrentAuthLock {
   bool isLockedFor(String instanceId) =>
       _lockedInstanceId == instanceId && _cachedError != null;
 
-  /// Throws a cached unauthorized [AgentError] when [instanceId] is locked.
+  /// Throws a cached [AgentError.upstreamUnauthorized] when [instanceId] is
+  /// locked.
   ///
   /// Automatically clears the lock if the active instance switched to a
   /// different id.
@@ -28,7 +29,7 @@ class AgentQBittorrentAuthLock {
     }
     final error = _cachedError;
     if (_lockedInstanceId == instanceId && error != null) {
-      throw AgentError.unauthorized(error.message, {
+      throw AgentError.upstreamUnauthorized(error.message, {
         'cachedAuthLock': true,
         'instanceId': instanceId,
       });

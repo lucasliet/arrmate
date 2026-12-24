@@ -6,7 +6,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/constants/api_constants.dart';
 import '../core/network/api_error.dart';
 import '../core/security/vault_key_store.dart';
 import '../core/services/purge_service.dart';
@@ -27,6 +26,7 @@ import '../presentation/screens/movies/providers/movies_provider.dart';
 import '../presentation/screens/series/providers/series_provider.dart';
 import '../presentation/tour/app_tour_keys.dart';
 import '../presentation/widgets/instance_load_failure_banner.dart';
+import 'agent_action_validation.dart';
 import 'agent_confirm_store.dart';
 import 'agent_constants.dart';
 import 'agent_dtos.dart';
@@ -84,7 +84,47 @@ class AgentActionExecutor {
        settleDelay = settleDelay ?? Future<void>.delayed;
 
   /// Dispatches [actionName] with [params] and returns its result payload.
+  ///
+  /// Validates [params] against the published catalog schema and translates
+  /// every [ApiError] raised by upstream services into a typed [AgentError].
   Future<Map<String, dynamic>> execute(
+    String actionName,
+    Map<String, dynamic> params,
+  ) async {
+    final definition = findAgentActionDefinition(actionName);
+    if (definition == null) {
+      throw AgentError.notFound(
+        'Unknown action "$actionName".',
+        details: {'action': actionName},
+      );
+    }
+    validateAgentActionParams(actionName, params, definition: definition);
+
+    try {
+      return await _dispatch(actionName, params);
+    } on AgentError {
+      rethrow;
+    } on UnauthorizedError catch (error) {
+      throw AgentError.upstreamUnauthorized(error.message);
+    } on TimeoutError catch (error) {
+      throw AgentError.timeout(error.message);
+    } on ConnectionError catch (error) {
+      throw AgentError(
+        statusCode: 502,
+        code: AgentErrorCode.actionFailed,
+        message: redactErrorMessage(error),
+        retryable: true,
+      );
+    } on ApiError catch (error) {
+      throw AgentError(
+        statusCode: 502,
+        code: AgentErrorCode.actionFailed,
+        message: redactErrorMessage(error),
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> _dispatch(
     String actionName,
     Map<String, dynamic> params,
   ) async {
@@ -469,7 +509,7 @@ class AgentActionExecutor {
     final instanceFilter = _optionalString(params, 'instanceId');
     final defaultPage = _optionalInt(params, 'page') ?? 1;
     final pageSize =
-        _optionalInt(params, 'pageSize') ?? ApiConstants.historyPageSize;
+        _optionalInt(params, 'pageSize') ?? agentHistoryDefaultPageSize;
     if (defaultPage < 1 || pageSize < 1 || pageSize > 100) {
       throw AgentError.invalidParams(
         'page must be >= 1 and pageSize must be between 1 and 100.',
@@ -655,15 +695,6 @@ class AgentActionExecutor {
       return {'instance': AgentDtos.instance(saved)};
     } on VaultKeyUnavailable {
       throw AgentError.vaultUnavailable();
-    } on UnauthorizedError catch (error) {
-      throw AgentError.unauthorized(error.message);
-    } on ApiError catch (error) {
-      throw AgentError(
-        statusCode: 502,
-        code: AgentErrorCode.actionFailed,
-        message: redactErrorMessage(error),
-        retryable: error is ConnectionError || error is TimeoutError,
-      );
     }
   }
 
@@ -673,10 +704,26 @@ class AgentActionExecutor {
     Map<String, dynamic> params, {
     required bool paused,
   }) async {
-    final hashes = _requireStringList(params, 'hashes');
+    final requestedHashes = _requireStringList(params, 'hashes');
     final (instance, service) = _requireQBittorrentServiceGuarded();
 
     try {
+      final torrents = await _loadTorrentsGuarded(refresh: true);
+      final liveByHash = {
+        for (final torrent in torrents) torrent.hash.toLowerCase(): torrent,
+      };
+      final missing = <String>[
+        for (final hash in requestedHashes)
+          if (!liveByHash.containsKey(hash.toLowerCase())) hash,
+      ];
+      if (missing.isNotEmpty) {
+        throw AgentError.notFound(
+          'Some requested torrent hashes were not found.',
+          details: {'missingHashes': missing},
+        );
+      }
+
+      final hashes = [for (final hash in requestedHashes) hash.toLowerCase()];
       if (paused) {
         await service.pauseTorrents(hashes);
       } else {
@@ -705,7 +752,7 @@ class AgentActionExecutor {
     } on UnauthorizedError catch (error) {
       qbitAuthLock.recordUnauthorized(instance.id, error);
       providerCache.evict(qbittorrentTorrentsProvider);
-      throw AgentError.unauthorized(error.message, {
+      throw AgentError.upstreamUnauthorized(error.message, {
         'cachedAuthLock': true,
         'instanceId': instance.id,
       });
@@ -898,7 +945,7 @@ class AgentActionExecutor {
       } on UnauthorizedError catch (error) {
         qbitAuthLock.recordUnauthorized(instance.id, error);
         providerCache.evict(qbittorrentTorrentsProvider);
-        throw AgentError.unauthorized(error.message, {
+        throw AgentError.upstreamUnauthorized(error.message, {
           'cachedAuthLock': true,
           'instanceId': instance.id,
         });
@@ -989,6 +1036,57 @@ class AgentActionExecutor {
         'deleteFiles': _requireBool(params, 'deleteFiles'),
     };
 
+    // Pre-flight existence and seeding-warning state before consuming the
+    // token. If the torrent disappeared or crossed below minimumSeedingDays
+    // after step 1, fail closed while keeping the token available for a
+    // corrected retry.
+    final preview = confirmStore.peekBound(
+      token: confirmToken,
+      action: 'torrents.remove',
+      currentQBittorrentInstanceId: instance.id,
+      currentMinimumSeedingDays: minimumSeedingDays,
+      expectedTargets: expectedTargets,
+      expectedParams: expectedParams.isEmpty ? null : expectedParams,
+    );
+    if (preview != null) {
+      final previewHash = preview.targets.single;
+      final liveTorrents = await _loadTorrentsGuarded(refresh: true);
+      final liveTarget = liveTorrents
+          .where((t) => t.hash.toLowerCase() == previewHash)
+          .firstOrNull;
+      if (liveTarget == null) {
+        throw AgentError.notFound(
+          'Torrent "$previewHash" is no longer available.',
+          details: {
+            'hash': previewHash,
+            'missingHashes': [previewHash],
+          },
+        );
+      }
+      final previewDeleteFiles = preview.params['deleteFiles'] as bool;
+      final nowNeedsWarning = planSingleTorrentRemove(
+        liveTarget,
+        deleteFiles: previewDeleteFiles,
+        minimumSeedingDays: minimumSeedingDays,
+      ).needsSeedingWarning;
+      final alreadyWarned = preview.belowThresholdHashes.contains(previewHash);
+      if (nowNeedsWarning && !alreadyWarned) {
+        final newBelowThreshold = _belowThresholdHashes([
+          liveTarget,
+        ], minimumSeedingDays: minimumSeedingDays).toList()..sort();
+        throw AgentError.invalidParams(
+          'Torrent "$previewHash" is now below minimumSeedingDays and '
+          'requires a new seeding warning confirmation.',
+          details: {
+            'hash': previewHash,
+            'needsSeedingWarning': true,
+            'requiresNewConfirmation': true,
+            'newBelowThresholdHashes': newBelowThreshold,
+          },
+        );
+      }
+    }
+
     final record = confirmStore.consume(
       token: confirmToken,
       action: 'torrents.remove',
@@ -1005,7 +1103,7 @@ class AgentActionExecutor {
     } on UnauthorizedError catch (error) {
       qbitAuthLock.recordUnauthorized(instance.id, error);
       providerCache.evict(qbittorrentTorrentsProvider);
-      throw AgentError.unauthorized(error.message, {
+      throw AgentError.upstreamUnauthorized(error.message, {
         'cachedAuthLock': true,
         'instanceId': instance.id,
       });
@@ -1207,7 +1305,7 @@ class AgentActionExecutor {
     } on UnauthorizedError catch (error) {
       qbitAuthLock.recordUnauthorized(instance.id, error);
       providerCache.evict(qbittorrentTorrentsProvider);
-      throw AgentError.unauthorized(error.message, {
+      throw AgentError.upstreamUnauthorized(error.message, {
         'cachedAuthLock': true,
         'instanceId': instance.id,
       });

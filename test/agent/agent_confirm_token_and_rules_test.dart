@@ -202,6 +202,31 @@ void main() {
     );
 
     test(
+      'torrentPauseSettled and waitForTorrentPauseSettle compare hashes case-insensitively',
+      () async {
+        final torrent = _makeTorrent(
+          hash: 'abc123',
+          status: TorrentStatus.pausedDL,
+          seedingTime: 0,
+        );
+        expect(torrentPauseSettled([torrent], 'ABC123', paused: true), isTrue);
+        expect(
+          torrentPauseSettled([torrent], 'ABC123', paused: false),
+          isFalse,
+        );
+
+        final result = await waitForTorrentPauseSettle(
+          hashes: const ['ABC123'],
+          paused: true,
+          fetchTorrents: () async => [torrent],
+        );
+        expect(result.settled, isTrue);
+        expect(result.attempts, 1);
+        expect(result.unsettledHashes, isEmpty);
+      },
+    );
+
+    test(
       'waitForTorrentPauseSettle retries up to 5x1s and reports settled/unsettled accurately',
       () async {
         var reads = 0;
