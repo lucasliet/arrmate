@@ -1,0 +1,65 @@
+name: Agent API Linux Smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrmate-agent-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.41.2'
+
+jobs:
+  agent-smoke-linux:
+    name: Agent API Smoke (Linux debug + Xvfb)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build and Xvfb dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang lld llvm cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libsecret-1-dev libmpv-dev libepoxy-dev \
+            xvfb
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Run Linux debug agent API smoke test
+        run: |
+          python3 tool/e2e/agent_smoke.py \
+            --report agent-smoke-report.json \
+            --app-log agent-smoke-app.log \
+            --mock-log agent-smoke-mock.log
+
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-smoke-linux-evidence
+          path: |
+            agent-smoke-report.json
+            agent-smoke-app.log
+            agent-smoke-mock.log
+          if-no-files-found: ignore
+          retention-days: 14
