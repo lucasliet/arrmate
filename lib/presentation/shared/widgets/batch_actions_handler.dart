@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/semantics_identifiers.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/purge_service.dart';
+import '../../../core/utils/torrent_deletion_rules.dart';
 import '../../../domain/models/models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../l10n/error_messages.dart';
@@ -618,7 +620,6 @@ class BatchActionsHandler {
     }
 
     final minimumSeedingDays = _ref.read(settingsProvider).minimumSeedingDays;
-    final minimumSeconds = minimumSeedingDays * 86400;
     final navigator = Navigator.of(context);
 
     final confirmed = await _confirm(
@@ -629,26 +630,29 @@ class BatchActionsHandler {
     if (confirmed != true) return null;
     if (!context.mounted) return null;
 
-    final belowThreshold = torrents
-        .where((t) => isBelowSeedingThreshold(t, minimumSeconds))
-        .toList();
-    var toDelete = torrents;
-    if (belowThreshold.isNotEmpty) {
-      final action = await showSeedingWarningDialog(
+    final plan = planTorrentBulkDelete(
+      torrents,
+      minimumSeedingDays: minimumSeedingDays,
+    );
+    var action = SeedingAction.deleteAll;
+    if (plan.requiresSeedingAction) {
+      final chosen = await showSeedingWarningDialog(
         context: context,
-        belowThreshold: belowThreshold,
+        belowThreshold: plan.belowThreshold,
         minimumSeedingDays: minimumSeedingDays,
-        footnote: belowThreshold.length == torrents.length
+        footnote: plan.belowThreshold.length == torrents.length
             ? l10n.sharedTorrentsKeepSeedingAll
             : l10n.sharedTorrentsKeepSeedingSome,
       );
-      if (action == null || action == SeedingAction.cancel) return null;
-      if (action == SeedingAction.keepBelowThreshold) {
-        toDelete = torrents
-            .where((t) => !isBelowSeedingThreshold(t, minimumSeconds))
-            .toList();
-      }
+      if (chosen == null || chosen == SeedingAction.cancel) return null;
+      action = chosen;
     }
+
+    final toDelete = resolveTorrentBulkDeleteTargets(
+      plan.torrents,
+      belowThresholdHashes: plan.belowThresholdHashes,
+      action: action,
+    );
 
     final kept = torrents.length - toDelete.length;
     if (toDelete.isEmpty) {
@@ -715,22 +719,26 @@ class BatchActionsHandler {
     final theme = Theme.of(context);
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(content),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.error,
+      builder: (context) => Semantics(
+        identifier: SemanticsIdentifiers.batchConfirmDialog,
+        container: true,
+        child: AlertDialog(
+          title: Text(title),
+          content: Text(content),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.commonCancel),
             ),
-            child: Text(context.l10n.commonConfirm),
-          ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.error,
+              ),
+              child: Text(context.l10n.commonConfirm),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -745,42 +753,46 @@ class BatchActionsHandler {
     return showDialog<_BatchDeleteOptions>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(content),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                value: addExclusion,
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.l10n.sharedAddImportExclusion),
-                subtitle: Text(context.l10n.sharedAddImportExclusionSubtitle),
-                controlAffinity: ListTileControlAffinity.leading,
-                onChanged: (value) {
-                  setState(() => addExclusion = value ?? false);
-                },
+        builder: (context, setState) => Semantics(
+          identifier: SemanticsIdentifiers.batchDeleteDialog,
+          container: true,
+          child: AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(content),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  value: addExclusion,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.sharedAddImportExclusion),
+                  subtitle: Text(context.l10n.sharedAddImportExclusionSubtitle),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  onChanged: (value) {
+                    setState(() => addExclusion = value ?? false);
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(context.l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  context,
+                  _BatchDeleteOptions(addExclusion: addExclusion),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.error,
+                ),
+                child: Text(context.l10n.commonConfirm),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(
-                context,
-                _BatchDeleteOptions(addExclusion: addExclusion),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.error,
-              ),
-              child: Text(context.l10n.commonConfirm),
-            ),
-          ],
         ),
       ),
     );
