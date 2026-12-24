@@ -601,6 +601,128 @@ void main() {
         expect(queueDeleteCalls, [(55, false, true, true)]);
       },
     );
+
+    test(
+      'torrents.delete step 2 rejects a torrent that fell below minimumSeedingDays until seedingAction is explicit without burning the confirmToken',
+      () async {
+        final qbit = Instance(
+          id: 'qbit-1',
+          type: InstanceType.qbittorrent,
+          label: 'qBit',
+          url: 'http://127.0.0.1:8080',
+          apiKey: 'admin:pass',
+        );
+        final qbitService = _MockQBittorrentService();
+        var liveTorrents = [
+          _torrent(
+            'h_fell',
+            status: TorrentStatus.uploading,
+            seedingTime: 30 * 86400,
+          ),
+          _torrent(
+            'h_long',
+            status: TorrentStatus.uploading,
+            seedingTime: 40 * 86400,
+          ),
+        ];
+        final deletedCalls = <(List<String>, bool)>[];
+
+        when(() => qbitService.allowAuthenticationRetry()).thenReturn(null);
+        when(
+          () => qbitService.getTorrents(),
+        ).thenAnswer((_) async => liveTorrents);
+        when(
+          () => qbitService.deleteTorrents(
+            any(),
+            deleteFiles: any(named: 'deleteFiles'),
+          ),
+        ).thenAnswer((invocation) async {
+          final hashes = List<String>.from(
+            invocation.positionalArguments.first as List,
+          );
+          final deleteFiles = invocation.namedArguments[#deleteFiles] as bool;
+          deletedCalls.add((hashes, deleteFiles));
+          liveTorrents = liveTorrents
+              .where((t) => !hashes.contains(t.hash))
+              .toList();
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([qbit]),
+            ),
+            settingsProvider.overrideWith(
+              () => _FixedSettingsNotifier(
+                const SettingsState(minimumSeedingDays: 20),
+              ),
+            ),
+            qbittorrentServiceProvider.overrideWithValue(qbitService),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+          settleDelay: (_) async {},
+        );
+        addTearDown(server.stop);
+
+        // Step 1 sees both torrents above the threshold and issues a token
+        // with an empty frozen below-threshold set.
+        final step1 = await server.actionExecutor.execute('torrents.delete', {
+          'hashes': ['h_fell', 'h_long'],
+        });
+        expect((step1['plan'] as Map)['requiresSeedingAction'], isFalse);
+        expect(deletedCalls, isEmpty);
+
+        // Before step 2, h_fell drops below minimumSeedingDays.
+        liveTorrents = [
+          _torrent('h_fell', status: TorrentStatus.uploading, seedingTime: 60),
+          liveTorrents.firstWhere((t) => t.hash == 'h_long'),
+        ];
+
+        // No explicit seedingAction: reject with a typed error and do NOT
+        // consume the token or delete anything.
+        await expectLater(
+          () => server.actionExecutor.execute('torrents.delete', {
+            'hashes': ['h_fell', 'h_long'],
+            'confirmToken': step1['confirmToken'],
+          }),
+          throwsA(
+            isA<AgentError>()
+                .having((e) => e.code, 'code', AgentErrorCode.invalidParams)
+                .having(
+                  (e) => e.details?['requiresSeedingAction'],
+                  'requiresSeedingAction',
+                  isTrue,
+                )
+                .having(
+                  (e) => (e.details?['newBelowThresholdHashes'] as List?)
+                      ?.contains('h_fell'),
+                  'newBelowThresholdHashes',
+                  isTrue,
+                ),
+          ),
+        );
+        expect(deletedCalls, isEmpty);
+
+        // The same token still works once an explicit decision is supplied;
+        // keepBelowThreshold protects both the frozen and newly-below hashes.
+        final step2 = await server.actionExecutor.execute('torrents.delete', {
+          'hashes': ['h_fell', 'h_long'],
+          'confirmToken': step1['confirmToken'],
+          'seedingAction': 'keepBelowThreshold',
+        });
+        expect(step2['deletedHashes'], ['h_long']);
+        expect(step2['keptHashes'], ['h_fell']);
+        expect(deletedCalls, hasLength(1));
+        expect(deletedCalls.single.$1, ['h_long']);
+        expect(deletedCalls.single.$2, isTrue);
+      },
+    );
   });
 
   group('activity.subtab & navigate.route', () {

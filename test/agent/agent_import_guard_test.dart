@@ -5,12 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 /// Extracts imported, exported, and part URIs from Dart source text.
+///
+/// Handles directives split across multiple lines and conditional imports or
+/// exports (`if (...) '...'`), returning every referenced URI.
 List<String> _extractDirectiveUris(String content) {
-  final pattern = RegExp(
-    r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
+  final directivePattern = RegExp(
+    r'^[ \t]*(?:import|export|part)\b[\s\S]*?;',
     multiLine: true,
   );
-  return [for (final match in pattern.allMatches(content)) match.group(1)!];
+  final stringLiteralPattern = RegExp(r'''['"]([^'"\r\n]+)['"]''');
+  final uris = <String>[];
+  for (final directive in directivePattern.allMatches(content)) {
+    for (final literal in stringLiteralPattern.allMatches(
+      directive.group(0)!,
+    )) {
+      uris.add(literal.group(1)!);
+    }
+  }
+  return uris;
 }
 
 /// Resolves a Dart URI relative to [fromLibRelativePath] inside `lib/`.
@@ -33,6 +45,32 @@ bool _isAgentFile(String libRelativePath) {
 
 void main() {
   group('Agent import isolation guard', () {
+    test(
+      'extracts multiline directives and conditional import/export URIs',
+      () {
+        const source = '''
+import 'direct.dart';
+import
+  'base.dart'
+  if (dart.library.io) 'base_io.dart'
+  if (dart.library.html) "base_web.dart";
+export 're_export.dart' show Thing;
+import 'deferred.dart' deferred as deferred;
+part 'piece.dart';
+// import 'commented_out.dart';
+''';
+        expect(_extractDirectiveUris(source), [
+          'direct.dart',
+          'base.dart',
+          'base_io.dart',
+          'base_web.dart',
+          're_export.dart',
+          'deferred.dart',
+          'piece.dart',
+        ]);
+      },
+    );
+
     test(
       'no lib/ file outside lib/agent/ and lib/main_agent.dart imports the agent (directly or transitively)',
       () {

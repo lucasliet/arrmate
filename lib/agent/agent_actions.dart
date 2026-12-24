@@ -800,6 +800,46 @@ class AgentActionExecutor {
           ).map((h) => h.toLowerCase()).toList()
         : null;
 
+    // Pre-flight the token binding and the live seeding snapshot before
+    // consuming it. A torrent that was above the threshold at step 1 can fall
+    // below it before step 2; deleting its files then without an explicit
+    // seedingAction decision must fail closed while keeping the token usable
+    // for a corrected retry.
+    final preview = confirmStore.peekBound(
+      token: confirmToken,
+      action: 'torrents.delete',
+      currentQBittorrentInstanceId: instance.id,
+      currentMinimumSeedingDays: minimumSeedingDays,
+      expectedTargets: expectedTargets,
+      expectedParams: const {'deleteFiles': true},
+    );
+    List<Torrent>? preflightTorrents;
+    if (preview != null) {
+      preflightTorrents = await _loadTorrentsGuarded(refresh: true);
+      final preflightByHash = {
+        for (final t in preflightTorrents) t.hash.toLowerCase(): t,
+      };
+      final preflightTargets = [
+        for (final hash in preview.targets)
+          if (preflightByHash.containsKey(hash)) preflightByHash[hash]!,
+      ];
+      final newBelowThreshold = _belowThresholdHashes(
+        preflightTargets,
+        minimumSeedingDays: minimumSeedingDays,
+      ).difference(preview.belowThresholdHashes);
+      if (newBelowThreshold.isNotEmpty && parsedSeedingAction == null) {
+        throw AgentError.invalidParams(
+          'Torrents fell below minimumSeedingDays after confirmation was '
+          'issued; an explicit seedingAction ("keepBelowThreshold" or '
+          '"deleteAll") is required.',
+          details: {
+            'newBelowThresholdHashes': newBelowThreshold.toList()..sort(),
+            'requiresSeedingAction': true,
+          },
+        );
+      }
+    }
+
     final record = confirmStore.consume(
       token: confirmToken,
       action: 'torrents.delete',
@@ -819,16 +859,30 @@ class AgentActionExecutor {
     );
 
     final action = parsedSeedingAction ?? SeedingAction.deleteAll;
-    final currentTorrents = await _loadTorrentsGuarded(refresh: true);
+    final currentTorrents =
+        preflightTorrents ?? await _loadTorrentsGuarded(refresh: true);
     final byHash = {for (final t in currentTorrents) t.hash.toLowerCase(): t};
     final boundTorrents = [
       for (final hash in record.targets)
         if (byHash.containsKey(hash)) byHash[hash]!,
     ];
 
+    // keepBelowThreshold protects both the step-1 snapshot and any torrent
+    // that crossed below the threshold by step 2.
+    final effectiveBelowThresholdHashes =
+        action == SeedingAction.keepBelowThreshold
+        ? {
+            ...record.belowThresholdHashes,
+            ..._belowThresholdHashes(
+              boundTorrents,
+              minimumSeedingDays: minimumSeedingDays,
+            ),
+          }
+        : record.belowThresholdHashes;
+
     final targetsToDelete = resolveTorrentBulkDeleteTargets(
       boundTorrents,
-      belowThresholdHashes: record.belowThresholdHashes,
+      belowThresholdHashes: effectiveBelowThresholdHashes,
       action: action,
     );
     final deleteHashes = [for (final t in targetsToDelete) t.hash];
@@ -1109,6 +1163,18 @@ class AgentActionExecutor {
   }
 
   // ---- Helpers ------------------------------------------------------------
+
+  Set<String> _belowThresholdHashes(
+    List<Torrent> torrents, {
+    required int minimumSeedingDays,
+  }) {
+    final minimumSeconds = minimumSeedingDays * 86400;
+    return {
+      for (final torrent in torrents)
+        if (isBelowSeedingThreshold(torrent, minimumSeconds))
+          torrent.hash.toLowerCase(),
+    };
+  }
 
   (Instance, QBittorrentService) _requireQBittorrentServiceGuarded() {
     final instance = container.read(currentQBittorrentInstanceProvider);
