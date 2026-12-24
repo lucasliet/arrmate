@@ -41,26 +41,25 @@ class TorrentListItem extends StatelessWidget {
 
     // The selection highlight wins over the critical one: while selecting, the
     // user needs to see what the bulk action will hit.
-    return Semantics(
-      selected: isSelected,
-      container: true,
-      child: Card(
-        margin: margin,
-        elevation: 0,
-        color: isSelected
-            ? context.colorScheme.primaryContainer.withValues(alpha: 0.3)
+    return Card(
+      margin: margin,
+      elevation: 0,
+      color: isSelected
+          ? context.colorScheme.primaryContainer.withValues(alpha: 0.3)
+          : isCritical
+          ? context.colorScheme.errorContainer.withValues(alpha: 0.35)
+          : context.colorScheme.surfaceContainer,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: isSelected
+            ? BorderSide(color: context.colorScheme.primary, width: 2)
             : isCritical
-            ? context.colorScheme.errorContainer.withValues(alpha: 0.35)
-            : context.colorScheme.surfaceContainer,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: isSelected
-              ? BorderSide(color: context.colorScheme.primary, width: 2)
-              : isCritical
-              ? BorderSide(color: context.colorScheme.error, width: 1.5)
-              : BorderSide.none,
-        ),
+            ? BorderSide(color: context.colorScheme.error, width: 1.5)
+            : BorderSide.none,
+      ),
+      child: Semantics(
+        selected: isSelected,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,

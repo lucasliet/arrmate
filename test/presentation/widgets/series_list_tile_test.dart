@@ -1,12 +1,15 @@
+import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:arrmate/core/platform/platform_capabilities.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/queue_lookup_provider.dart';
 import 'package:arrmate/presentation/screens/series/widgets/series_list_tile.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/localized_app.dart';
+import '../../helpers/semantics_node_finder.dart';
 
 void main() {
   final series = Series(
@@ -104,4 +107,68 @@ void main() {
       expect(find.byType(CachedNetworkImage), findsNothing);
     },
   );
+  testWidgets('SeriesListTile exposes selection, label and tap on same node', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    try {
+      var taps = 0;
+
+      await tester.pumpWidget(
+        wrap(
+          SeriesListTile(series: series, isSelected: true, onTap: () => taps++),
+        ),
+      );
+      await tester.pump();
+
+      final root = rootSemanticsNode(tester)!;
+      List<SemanticsNode> findTappable() {
+        return collectSemanticsNodes(root, (node) {
+          final data = node.getSemanticsData();
+          return data.label.contains('Test Series') &&
+              data.hasAction(SemanticsAction.tap);
+        });
+      }
+
+      final tappable = findTappable();
+      expect(tappable, hasLength(1));
+      expect(
+        tappable.single.getSemanticsData().flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      final selectedNodes = collectSemanticsNodes(
+        root,
+        (node) =>
+            node.getSemanticsData().flagsCollection.isSelected ==
+            Tristate.isTrue,
+      );
+      expect(selectedNodes, hasLength(1));
+      expect(selectedNodes.single, same(tappable.single));
+
+      await tester.pumpWidget(
+        wrap(
+          SeriesListTile(
+            series: series,
+            isSelected: false,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final unselectedTappable = findTappable().single;
+      expect(
+        unselectedTappable.getSemanticsData().flagsCollection.isSelected,
+        Tristate.isFalse,
+      );
+
+      semanticsOwner(
+        tester,
+      ).performAction(unselectedTappable.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(taps, 1);
+    } finally {
+      semanticsHandle.dispose();
+    }
+  });
 }
