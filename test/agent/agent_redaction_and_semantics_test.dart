@@ -138,18 +138,61 @@ void main() {
           'torrents.delete',
         ]) {
           final error = AgentError.invalidParams(
-            'Missing required parameter(s) "label" for action "$action".',
+            'Missing required parameter(s) "label".',
+            details: {'action': action},
           );
           expect(error.message, contains(action));
           expect(error.message, isNot(contains('[host]')));
+          expect(error.toJson()['message'], contains(action));
+          expect(error.toJson()['message'], isNot(contains('[host]')));
         }
 
         final hostError = AgentError.invalidParams(
-          'Failed host lookup: media.home.arpa while calling instances.add.',
+          'Failed host lookup: media.home.arpa.',
         );
-        expect(hostError.message, contains('instances.add'));
         expect(hostError.message, contains('[host]'));
         expect(hostError.message, isNot(contains('media.home.arpa')));
+      },
+    );
+
+    test(
+      'external text that collides with a catalog action name is still redacted',
+      () {
+        const collidingInputs = [
+          'http://queue.list.internal:8989/api',
+          'Failed host lookup: instances.add.home.arpa',
+          'connect ECONNREFUSED queue.remove.corp.local:7878',
+        ];
+        for (final input in collidingInputs) {
+          final redacted = redactErrorMessage(input);
+          expect(redacted, isNot(contains('queue.list')));
+          expect(redacted, isNot(contains('instances.add')));
+          expect(redacted, isNot(contains('queue.remove')));
+          expect(
+            redacted.contains('[host]') ||
+                redacted.contains('[url]') ||
+                redacted.contains('[redacted]'),
+            isTrue,
+          );
+        }
+
+        final collision = AgentError.invalidParams(
+          'Failed host lookup: instances.add.home.arpa at '
+          'http://queue.list.internal:8989/api.',
+          details: {'action': 'instances.add'},
+        );
+        expect(collision.message, contains('for action "instances.add".'));
+        expect(collision.message, isNot(contains('instances.add.home.arpa')));
+        expect(collision.message, isNot(contains('queue.list.internal')));
+        expect(collision.toJson()['message'], contains('instances.add'));
+        expect(
+          collision.toJson()['message'],
+          isNot(contains('instances.add.home.arpa')),
+        );
+        expect(
+          collision.toJson()['message'],
+          isNot(contains('queue.list.internal')),
+        );
       },
     );
 

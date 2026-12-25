@@ -96,8 +96,14 @@ class AgentActionExecutor {
     final definition = findAgentActionDefinition(actionName);
     if (definition == null) {
       throw AgentError.notFound(
-        'Unknown action "$actionName".',
-        details: {'action': actionName},
+        isCatalogActionName(actionName)
+            ? 'Unknown action.'
+            : 'Unknown action "${redactErrorMessage(actionName)}".',
+        details: {
+          'action': isCatalogActionName(actionName)
+              ? actionName
+              : redactErrorMessage(actionName),
+        },
       );
     }
     validateAgentActionParams(actionName, params, definition: definition);
@@ -169,8 +175,14 @@ class AgentActionExecutor {
         return _queueRemove(params);
       default:
         throw AgentError.notFound(
-          'Unknown action "$actionName".',
-          details: {'action': actionName},
+          isCatalogActionName(actionName)
+              ? 'Unknown action.'
+              : 'Unknown action "${redactErrorMessage(actionName)}".',
+          details: {
+            'action': isCatalogActionName(actionName)
+                ? actionName
+                : redactErrorMessage(actionName),
+          },
         );
     }
   }

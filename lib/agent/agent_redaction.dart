@@ -52,39 +52,46 @@ String redactUrlUserInfo(String url) {
 /// and [sanitizeAgentText] so neither credentials, hosts, tokens, passkeys,
 /// nor magnet URIs leak into agent error responses or `recentErrors`.
 ///
-/// Catalog action names such as `instances.add` stay intact. The shared host
-/// matcher would otherwise treat those dotted identifiers as hostnames.
+/// External text is always fully redacted. Catalog action names are restored
+/// only when they are supplied separately as a trusted identifier.
 String redactErrorMessage(Object error) {
   final raw = error.toString();
-  final protected = _protectAgentActionNames(raw);
-  final redacted = SensitiveDataRedactor.redact(protected);
-  return sanitizeAgentText(_restoreAgentActionNames(redacted));
+  final redacted = SensitiveDataRedactor.redact(raw);
+  return sanitizeAgentText(redacted);
 }
 
-final List<String> _agentActionNamesLongestFirst = [
-  for (final action in agentActionCatalog) action['name']! as String,
-]..sort((a, b) => b.length.compareTo(a.length));
-
-String _actionNamePlaceholder(int index) => 'AGETACTIONTOKEN${index}X';
-
-String _protectAgentActionNames(String input) {
-  var result = input;
-  for (var i = 0; i < _agentActionNamesLongestFirst.length; i++) {
-    result = result.replaceAll(
-      _agentActionNamesLongestFirst[i],
-      _actionNamePlaceholder(i),
-    );
+/// Whether [actionName] is a published agent catalog identifier.
+bool isCatalogActionName(String actionName) {
+  for (final action in agentActionCatalog) {
+    if (action['name'] == actionName) return true;
   }
-  return result;
+  return false;
 }
 
-String _restoreAgentActionNames(String input) {
-  var result = input;
-  for (var i = 0; i < _agentActionNamesLongestFirst.length; i++) {
-    result = result.replaceAll(
-      _actionNamePlaceholder(i),
-      _agentActionNamesLongestFirst[i],
-    );
+/// Redacts [message] and, when [details] carries a catalog `action`, appends
+/// that trusted identifier after redaction.
+String redactAgentErrorMessage(
+  String message, {
+  Map<String, dynamic>? details,
+}) {
+  final action = details?['action'];
+  final trustedAction = action is String && isCatalogActionName(action)
+      ? action
+      : null;
+  var base = message;
+  if (trustedAction != null) {
+    final dottedSuffix = ' for action "$trustedAction".';
+    final bareSuffix = ' for action "$trustedAction"';
+    if (base.endsWith(dottedSuffix)) {
+      base = base.substring(0, base.length - dottedSuffix.length);
+    } else if (base.endsWith(bareSuffix)) {
+      base = base.substring(0, base.length - bareSuffix.length);
+    }
   }
-  return result;
+  final redacted = redactErrorMessage(base);
+  if (trustedAction == null) return redacted;
+  if (redacted.endsWith('.')) {
+    return '$redacted for action "$trustedAction".';
+  }
+  return '$redacted for action "$trustedAction"';
 }

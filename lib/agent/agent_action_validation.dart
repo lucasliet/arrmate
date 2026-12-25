@@ -56,8 +56,7 @@ void _validateObject({
     if (missing.isNotEmpty) {
       throw AgentError.invalidParams(
         'Missing required parameter(s) '
-        '${missing.map((key) => '"${_joinPath(path, key)}"').join(', ')} '
-        'for action "$actionName".',
+        '${missing.map((key) => '"${_joinPath(path, key)}"').join(', ')}.',
         details: {'action': actionName, 'missingProperties': missing},
       );
     }
@@ -73,8 +72,7 @@ void _validateObject({
     unknown.sort();
     throw AgentError.invalidParams(
       'Unknown parameter(s) '
-      '${unknown.map((key) => '"${_joinPath(path, key)}"').join(', ')} '
-      'for action "$actionName".',
+      '${unknown.map((key) => '"${_joinPath(path, key)}"').join(', ')}.',
       details: {
         'action': actionName,
         'unknownProperties': unknown,
@@ -201,7 +199,7 @@ void _validateValue(
   final allowed = schema['enum'];
   if (allowed is List && !allowed.contains(value)) {
     throw AgentError.invalidParams(
-      'Invalid value for "$path" in action "$actionName".',
+      'Invalid value for "$path".',
       details: {'action': actionName, 'parameter': path, 'allowed': allowed},
     );
   }

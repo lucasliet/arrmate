@@ -82,7 +82,7 @@ class AgentError implements Exception {
     return AgentError(
       statusCode: 400,
       code: AgentErrorCode.invalidParams,
-      message: redactErrorMessage(message),
+      message: redactAgentErrorMessage(message, details: details),
       retryable: false,
       details: details,
     );
@@ -92,7 +92,7 @@ class AgentError implements Exception {
     return AgentError(
       statusCode: 404,
       code: AgentErrorCode.notFound,
-      message: redactErrorMessage(message),
+      message: redactAgentErrorMessage(message, details: details),
       retryable: false,
       details: details,
     );
@@ -169,7 +169,7 @@ class AgentError implements Exception {
   Map<String, dynamic> toJson() {
     return {
       'code': code,
-      'message': redactErrorMessage(message),
+      'message': redactAgentErrorMessage(message, details: details),
       'retryable': retryable,
       'details': details,
     };

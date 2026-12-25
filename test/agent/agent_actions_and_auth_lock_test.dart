@@ -404,6 +404,20 @@ void main() {
                 .having((e) => e.statusCode, 'statusCode', 503),
           ),
         );
+
+        await expectLater(
+          () => server.actionExecutor.execute('instances.add', {
+            'type': 'radarr',
+            'url': 'http://127.0.0.1:7878',
+            'apiKey': 'secret',
+          }),
+          throwsA(
+            isA<AgentError>()
+                .having((e) => e.code, 'code', AgentErrorCode.invalidParams)
+                .having((e) => e.message, 'message', contains('instances.add'))
+                .having((e) => e.message, 'message', isNot(contains('[host]'))),
+          ),
+        );
       },
     );
 
