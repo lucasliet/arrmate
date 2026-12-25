@@ -991,6 +991,7 @@ class AgentActionExecutor {
     if (container.exists(qbittorrentTorrentsProvider)) {
       container.invalidate(qbittorrentTorrentsProvider);
     }
+    await _invalidateQueueAfterTorrentMutation();
     onStateMutated();
 
     return {
@@ -1180,6 +1181,7 @@ class AgentActionExecutor {
     if (container.exists(qbittorrentTorrentsProvider)) {
       container.invalidate(qbittorrentTorrentsProvider);
     }
+    await _invalidateQueueAfterTorrentMutation();
     onStateMutated();
 
     return {'confirmed': true, 'removedHash': hash, 'deleteFiles': deleteFiles};
@@ -1388,6 +1390,21 @@ class AgentActionExecutor {
       minimumSeedingDays: container.read(settingsProvider).minimumSeedingDays,
       destinationFingerprint: _destinationFingerprint(instance),
     );
+  }
+
+  /// Drops the cached activity queue after a torrent removal.
+  ///
+  /// Radarr and Sonarr remove the matching queue item when the download
+  /// client torrent disappears, so a later `queue.list` must not reuse the
+  /// pre-delete snapshot kept by [AgentProviderCache]. History is read
+  /// directly from the repositories, and Watching is a Jellyfin feed, so
+  /// those providers do not need the same invalidation.
+  Future<void> _invalidateQueueAfterTorrentMutation() async {
+    providerCache.evict(queueProvider);
+    container.invalidate(queueProvider);
+    if (container.exists(queueProvider)) {
+      await container.read(queueProvider.notifier).refresh();
+    }
   }
 
   /// Returns the currently configured instance with [instanceId], if any.

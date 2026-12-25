@@ -608,6 +608,149 @@ void main() {
     );
 
     test(
+      'torrents.remove and torrents.delete refresh queue.list so a later read is not stale',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://127.0.0.1:7878',
+          apiKey: 'k',
+        );
+        final qbit = Instance(
+          id: 'qbit-1',
+          type: InstanceType.qbittorrent,
+          label: 'qBit',
+          url: 'http://127.0.0.1:8080',
+          apiKey: 'admin:pass',
+        );
+        final qbitService = _MockQBittorrentService();
+        final movieRepo = _MockMovieRepository();
+        var liveTorrents = [
+          _torrent('h_keep', status: TorrentStatus.uploading, seedingTime: 60),
+          _torrent('h_drop', status: TorrentStatus.downloading, seedingTime: 0),
+          _torrent('h_bulk', status: TorrentStatus.downloading, seedingTime: 0),
+        ];
+        var liveQueue = [
+          const QueueItem(
+            id: 1,
+            title: 'Keep',
+            status: QueueStatus.downloading,
+            protocol: 'torrent',
+            sizeleft: 10,
+            downloadId: 'h_keep',
+          ),
+          const QueueItem(
+            id: 2,
+            title: 'Drop',
+            status: QueueStatus.downloading,
+            protocol: 'torrent',
+            sizeleft: 20,
+            downloadId: 'h_drop',
+          ),
+          const QueueItem(
+            id: 3,
+            title: 'Bulk',
+            status: QueueStatus.downloading,
+            protocol: 'torrent',
+            sizeleft: 30,
+            downloadId: 'h_bulk',
+          ),
+        ];
+
+        when(() => qbitService.allowAuthenticationRetry()).thenReturn(null);
+        when(
+          () => qbitService.getTorrents(),
+        ).thenAnswer((_) async => liveTorrents);
+        when(
+          () => qbitService.deleteTorrents(
+            any(),
+            deleteFiles: any(named: 'deleteFiles'),
+          ),
+        ).thenAnswer((invocation) async {
+          final hashes = invocation.positionalArguments.first as List<String>;
+          liveTorrents = liveTorrents
+              .where((torrent) => !hashes.contains(torrent.hash))
+              .toList();
+          liveQueue = liveQueue
+              .where((item) => !hashes.contains(item.downloadId))
+              .toList();
+        });
+        when(
+          () => movieRepo.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer(
+          (_) async => QueueItems(
+            page: 1,
+            pageSize: 100,
+            sortKey: 'timeleft',
+            sortDirection: 'ascending',
+            totalRecords: liveQueue.length,
+            records: liveQueue,
+          ),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([radarr, qbit]),
+            ),
+            settingsProvider.overrideWith(
+              () => _FixedSettingsNotifier(
+                const SettingsState(minimumSeedingDays: 20),
+              ),
+            ),
+            qbittorrentServiceProvider.overrideWithValue(qbitService),
+            movieRepositoryForInstanceProvider(
+              radarr,
+            ).overrideWithValue(movieRepo),
+          ],
+        );
+        addTearDown(container.dispose);
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        final before = await server.actionExecutor.execute('queue.list', {});
+        expect(before['total'], 3);
+
+        final removeStep1 = await server.actionExecutor.execute(
+          'torrents.remove',
+          {'hash': 'h_drop', 'deleteFiles': true},
+        );
+        await server.actionExecutor.execute('torrents.remove', {
+          'confirmToken': removeStep1['confirmToken'],
+        });
+        final afterRemove = await server.actionExecutor.execute(
+          'queue.list',
+          {},
+        );
+        expect(afterRemove['total'], 2);
+
+        final deleteStep1 = await server.actionExecutor.execute(
+          'torrents.delete',
+          {
+            'hashes': ['h_bulk'],
+          },
+        );
+        await server.actionExecutor.execute('torrents.delete', {
+          'confirmToken': deleteStep1['confirmToken'],
+          'seedingAction': 'deleteAll',
+        });
+        final afterDelete = await server.actionExecutor.execute(
+          'queue.list',
+          {},
+        );
+        expect(afterDelete['total'], 1);
+      },
+    );
+
+    test(
       'torrents.delete step 2 rejects a torrent that fell below minimumSeedingDays until seedingAction is explicit without burning the confirmToken',
       () async {
         final qbit = Instance(

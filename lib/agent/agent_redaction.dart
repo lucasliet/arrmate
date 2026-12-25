@@ -1,4 +1,5 @@
 import '../core/utils/sensitive_data_redactor.dart';
+import 'agent_action_catalog.dart';
 
 /// Matches any URI with a `scheme://...` authority/path/query/fragment.
 final RegExp _schemeUriPattern = RegExp(
@@ -50,8 +51,40 @@ String redactUrlUserInfo(String url) {
 /// Redacts an error message or log entry using both [SensitiveDataRedactor]
 /// and [sanitizeAgentText] so neither credentials, hosts, tokens, passkeys,
 /// nor magnet URIs leak into agent error responses or `recentErrors`.
+///
+/// Catalog action names such as `instances.add` stay intact. The shared host
+/// matcher would otherwise treat those dotted identifiers as hostnames.
 String redactErrorMessage(Object error) {
   final raw = error.toString();
-  final redacted = SensitiveDataRedactor.redact(raw);
-  return sanitizeAgentText(redacted);
+  final protected = _protectAgentActionNames(raw);
+  final redacted = SensitiveDataRedactor.redact(protected);
+  return sanitizeAgentText(_restoreAgentActionNames(redacted));
+}
+
+final List<String> _agentActionNamesLongestFirst = [
+  for (final action in agentActionCatalog) action['name']! as String,
+]..sort((a, b) => b.length.compareTo(a.length));
+
+String _actionNamePlaceholder(int index) => 'AGETACTIONTOKEN${index}X';
+
+String _protectAgentActionNames(String input) {
+  var result = input;
+  for (var i = 0; i < _agentActionNamesLongestFirst.length; i++) {
+    result = result.replaceAll(
+      _agentActionNamesLongestFirst[i],
+      _actionNamePlaceholder(i),
+    );
+  }
+  return result;
+}
+
+String _restoreAgentActionNames(String input) {
+  var result = input;
+  for (var i = 0; i < _agentActionNamesLongestFirst.length; i++) {
+    result = result.replaceAll(
+      _actionNamePlaceholder(i),
+      _agentActionNamesLongestFirst[i],
+    );
+  }
+  return result;
 }

@@ -1038,7 +1038,9 @@ def main() -> int:
                     "movies": client.action("movies.list")["result"]["total"],
                     "series": client.action("series.list")["result"]["total"],
                     "torrents": bulk_after["total"],
-                    "queue": client.action("queue.list")["result"]["total"],
+                    "queue": client.action("queue.list", {"refresh": True})[
+                        "result"
+                    ]["total"],
                 }
 
                 # Stop Run #1 cleanly and verify info file cleanup + vault key chmod 600.
@@ -1085,7 +1087,9 @@ def main() -> int:
                 movies_after = client_2.action("movies.list")["result"]
                 torrents_after = client_2.action("torrents.list")["result"]
                 series_after = client_2.action("series.list")["result"]
-                queue_after_restart = client_2.action("queue.list")["result"]
+                queue_after_restart = client_2.action(
+                    "queue.list", {"refresh": True}
+                )["result"]
                 if (
                     movies_after["total"] != final_totals["movies"]
                     or series_after["total"] != final_totals["series"]

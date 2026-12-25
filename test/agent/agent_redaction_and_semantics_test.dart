@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:arrmate/agent/agent_dtos.dart';
+import 'package:arrmate/agent/agent_error.dart';
 import 'package:arrmate/agent/agent_redaction.dart';
 import 'package:arrmate/agent/agent_semantics_snapshot.dart';
 import 'package:arrmate/core/constants/semantics_identifiers.dart';
@@ -124,6 +125,31 @@ void main() {
         expect(sanitized, isNot(contains('passkey12345')));
         expect(sanitized, isNot(contains('private.tracker.org')));
         expect(sanitized, isNot(contains('magnet:')));
+      },
+    );
+
+    test(
+      'invalidParams keeps dotted agent action names and still redacts hosts',
+      () {
+        for (final action in [
+          'instances.add',
+          'navigate.tab',
+          'queue.remove',
+          'torrents.delete',
+        ]) {
+          final error = AgentError.invalidParams(
+            'Missing required parameter(s) "label" for action "$action".',
+          );
+          expect(error.message, contains(action));
+          expect(error.message, isNot(contains('[host]')));
+        }
+
+        final hostError = AgentError.invalidParams(
+          'Failed host lookup: media.home.arpa while calling instances.add.',
+        );
+        expect(hostError.message, contains('instances.add'));
+        expect(hostError.message, contains('[host]'));
+        expect(hostError.message, isNot(contains('media.home.arpa')));
       },
     );
 
