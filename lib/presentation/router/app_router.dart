@@ -32,9 +32,17 @@ import '../widgets/app_shell.dart';
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
-late final GoRouter appRouter;
+late GoRouter appRouter;
+bool _isRouterInitialized = false;
+
+/// Whether [initializeRouter] has constructed [appRouter].
+bool get isRouterInitialized => _isRouterInitialized;
+
+/// Returns [appRouter] once initialized, or `null` before [initializeRouter].
+GoRouter? get maybeAppRouter => _isRouterInitialized ? appRouter : null;
 
 void initializeRouter(String initialLocation) {
+  _isRouterInitialized = true;
   appRouter = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,

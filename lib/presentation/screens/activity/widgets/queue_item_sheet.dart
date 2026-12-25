@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/semantics_identifiers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/torrent_deletion_rules.dart';
 import '../../../../domain/models/models.dart';
 import '../../../providers/instances_provider.dart';
 import '../../../widgets/instance_origin_badge.dart';
@@ -32,96 +34,100 @@ class _QueueItemSheetState extends ConsumerState<QueueItemSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final progress = item.progressPercent / 100;
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.65,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return SingleChildScrollView(
-          controller: scrollController,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
+    return Semantics(
+      identifier: SemanticsIdentifiers.queueItemSheet,
+      container: true,
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.65,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) {
+          return SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              _buildStatusBadge(context),
-              const SizedBox(height: 8),
-              Text(
-                item.localizedDisplayTitle(context.l10n),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              if (item.episode != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  item.episode!.localizedFullLabel(context.l10n),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              if (item.instanceId != null) ...[
+                _buildStatusBadge(context),
                 const SizedBox(height: 8),
-                InstanceOriginBadge(
-                  instanceId: item.instanceId,
-                  instanceType: item.instanceType,
-                ),
-              ],
-              const SizedBox(height: 8),
-              if (item.qualityLabel != null || item.size != null)
                 Text(
-                  formatListWithSeparator([
-                    if (item.qualityLabel != null) item.qualityLabel!,
-                    if (item.size != null) formatBytes(item.size!),
-                  ]),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  item.localizedDisplayTitle(context.l10n),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
-              if (item.movieId != null ||
-                  item.seriesId != null ||
-                  item.movie != null ||
-                  item.series != null) ...[
-                const SizedBox(height: 16),
-                _buildOpenMediaSection(context),
-              ],
-              if (item.customFormats.isNotEmpty) ...[
+                if (item.episode != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    item.episode!.localizedFullLabel(context.l10n),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                if (item.instanceId != null) ...[
+                  const SizedBox(height: 8),
+                  InstanceOriginBadge(
+                    instanceId: item.instanceId,
+                    instanceType: item.instanceType,
+                  ),
+                ],
                 const SizedBox(height: 8),
-                _buildCustomFormats(context, item),
-              ],
-              if (item.status == QueueStatus.downloading) ...[
-                const SizedBox(height: 16),
-                _buildProgressSection(context, item, progress),
-              ],
-              if ((item.errorMessage?.trim().isNotEmpty ?? false) ||
-                  item.statusMessages.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _buildErrorSection(context, item),
-              ],
-              if (item.needsManualImport && item.downloadId != null) ...[
+                if (item.qualityLabel != null || item.size != null)
+                  Text(
+                    formatListWithSeparator([
+                      if (item.qualityLabel != null) item.qualityLabel!,
+                      if (item.size != null) formatBytes(item.size!),
+                    ]),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (item.movieId != null ||
+                    item.seriesId != null ||
+                    item.movie != null ||
+                    item.series != null) ...[
+                  const SizedBox(height: 16),
+                  _buildOpenMediaSection(context),
+                ],
+                if (item.customFormats.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _buildCustomFormats(context, item),
+                ],
+                if (item.status == QueueStatus.downloading) ...[
+                  const SizedBox(height: 16),
+                  _buildProgressSection(context, item, progress),
+                ],
+                if ((item.errorMessage?.trim().isNotEmpty ?? false) ||
+                    item.statusMessages.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _buildErrorSection(context, item),
+                ],
+                if (item.needsManualImport && item.downloadId != null) ...[
+                  const SizedBox(height: 24),
+                  _buildManualImportSection(context),
+                ],
                 const SizedBox(height: 24),
-                _buildManualImportSection(context),
+                _buildActionsSection(context),
+                const SizedBox(height: 24),
+                _buildDetailsSection(context, item),
               ],
-              const SizedBox(height: 24),
-              _buildActionsSection(context),
-              const SizedBox(height: 24),
-              _buildDetailsSection(context, item),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -486,16 +492,21 @@ class _QueueItemSheetState extends ConsumerState<QueueItemSheet> {
   }
 
   Future<void> _handleRemove() async {
-    final item = widget.item;
+    final plan = planQueueItemRemove(
+      widget.item,
+      removeFromClient: _removeFromClient,
+      blocklist: _addToBlocklist,
+      skipRedownload: !_searchForReplacement,
+    );
 
     try {
       await ref
           .read(queueProvider.notifier)
           .removeQueueItem(
-            item,
-            removeFromClient: _removeFromClient,
-            blocklist: _addToBlocklist,
-            skipRedownload: !_searchForReplacement,
+            plan.item,
+            removeFromClient: plan.removeFromClient,
+            blocklist: plan.blocklist,
+            skipRedownload: plan.skipRedownload,
           );
 
       if (!mounted) return;

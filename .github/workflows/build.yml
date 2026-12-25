@@ -154,6 +154,9 @@ jobs:
           BUILD_ARGS+=(--dart-define=GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" --dart-define=GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}")
           flutter build apk "${BUILD_ARGS[@]}"
 
+      - name: Reject agent API sentinel in Android release APKs
+        run: python3 tool/verify_no_agent_sentinel.py --mode reject --apk "build/app/outputs/flutter-apk/app-arm*.apk"
+
       - name: Save Gradle task outputs
         uses: actions/cache/save@v4
         with:
@@ -207,6 +210,9 @@ jobs:
           fi
           BUILD_ARGS+=(--dart-define=GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" --dart-define=GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}")
           flutter build ios "${BUILD_ARGS[@]}"
+
+      - name: Reject agent API sentinel in iOS release binary
+        run: python3 tool/verify_no_agent_sentinel.py --mode reject build/ios/iphoneos/Runner.app/Frameworks/App.framework/App
 
       - name: Verify Apple Intelligence linking
         if: hashFiles('tool/verify_foundation_models_linking.sh') != ''
@@ -287,6 +293,19 @@ jobs:
           BUILD_ARGS+=(--dart-define=GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" --dart-define=GOOGLE_CLIENT_SECRET="${{ secrets.GOOGLE_CLIENT_SECRET }}")
           flutter build "$TARGET_PLATFORM" "${BUILD_ARGS[@]}"
 
+      - name: Reject agent API sentinel in Linux release binary
+        if: matrix.platform == 'linux'
+        run: python3 tool/verify_no_agent_sentinel.py --mode reject build/linux/x64/release/bundle/lib/libapp.so
+
+      - name: Reject agent API sentinel in Windows release binary
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: python tool/verify_no_agent_sentinel.py --mode reject build/windows/x64/runner/Release/data/app.so
+
+      - name: Reject agent API sentinel in macOS release binary
+        if: matrix.platform == 'macos'
+        run: python3 tool/verify_no_agent_sentinel.py --mode reject build/macos/Build/Products/Release/Arrmate.app/Contents/Frameworks/App.framework/App
+
       - name: Verify Apple Intelligence linking
         if: matrix.platform == 'macos' && hashFiles('tool/verify_foundation_models_linking.sh') != ''
         run: bash tool/verify_foundation_models_linking.sh build/macos/Build/Products/Release/Arrmate.app
@@ -322,6 +341,17 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           bash .ci-packaging/tool/build_appimage.sh "$GITHUB_WORKSPACE"
+
+      - name: Positive control for agent API sentinel check (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          # Build into an isolated build directory so this positive control
+          # never overwrites the verified release bundle used for packaging.
+          # Restore the default build directory even if the check fails.
+          flutter config --build-dir=build/agent-positive-control
+          trap 'flutter config --build-dir=build' EXIT
+          flutter build linux --release -t lib/main_agent.dart
+          python3 tool/verify_no_agent_sentinel.py --mode require build/agent-positive-control/linux/x64/release/bundle/lib/libapp.so
 
       - name: Package Windows application
         if: matrix.platform == 'windows'

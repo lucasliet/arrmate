@@ -43,61 +43,64 @@ class SeriesCard extends StatelessWidget {
           color: isSelected
               ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
               : null,
-          child: InkWell(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Stack(
-              children: [
-                Positioned.fill(child: SeriesPoster(series: series)),
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.5),
-                          Colors.transparent,
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.8),
-                        ],
-                        stops: const [0.0, 0.2, 0.6, 1.0],
+          child: Semantics(
+            selected: isSelected,
+            child: InkWell(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: SeriesPoster(series: series)),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.5),
+                            Colors.transparent,
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.8),
+                          ],
+                          stops: const [0.0, 0.2, 0.6, 1.0],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                _buildStatusIcons(context),
-                Positioned(
-                  left: isLargePoster ? 12 : 8,
-                  right: isLargePoster ? 12 : 8,
-                  bottom: isLargePoster ? 12 : 8,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        series.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: isLargePoster ? 15 : 12,
-                          fontWeight: FontWeight.bold,
+                  _buildStatusIcons(context),
+                  Positioned(
+                    left: isLargePoster ? 12 : 8,
+                    right: isLargePoster ? 12 : 8,
+                    bottom: isLargePoster ? 12 : 8,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          series.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: isLargePoster ? 15 : 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${series.year} • '
-                        '${context.l10n.seriesSeasonCount(series.seasonCount)}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
-                          fontSize: isLargePoster ? 12 : 10,
+                        const SizedBox(height: 2),
+                        Text(
+                          '${series.year} • '
+                          '${context.l10n.seriesSeasonCount(series.seasonCount)}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: isLargePoster ? 12 : 10,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

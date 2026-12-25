@@ -1,8 +1,11 @@
+import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/screens/activity/widgets/torrent_list_item.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../../helpers/localized_app.dart';
+import '../../../../helpers/semantics_node_finder.dart';
 
 void main() {
   group('TorrentListItem', () {
@@ -436,6 +439,86 @@ void main() {
         find.byKey(const ValueKey('torrent-cross-seed-badge')),
         findsNothing,
       );
+    });
+
+    testWidgets('exposes selection, label and tap on the same semantics node', (
+      tester,
+    ) async {
+      final semanticsHandle = tester.ensureSemantics();
+      try {
+        final torrent = _torrent();
+        var taps = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: Scaffold(
+              body: TorrentListItem(
+                torrent: torrent,
+                isSelected: true,
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final root = rootSemanticsNode(tester)!;
+        List<SemanticsNode> findTappable() {
+          return collectSemanticsNodes(root, (node) {
+            final data = node.getSemanticsData();
+            return data.label.contains('Test Torrent') &&
+                data.hasAction(SemanticsAction.tap);
+          });
+        }
+
+        final tappable = findTappable();
+        expect(tappable, hasLength(1));
+        final tappableData = tappable.single.getSemanticsData();
+        expect(tappableData.flagsCollection.isSelected, Tristate.isTrue);
+        expect(tappableData.label, isNotEmpty);
+        expect(
+          collectSemanticsNodes(
+            root,
+            (node) =>
+                node.getSemanticsData().flagsCollection.isSelected ==
+                Tristate.isTrue,
+          ),
+          hasLength(1),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: Scaffold(
+              body: TorrentListItem(
+                torrent: torrent,
+                isSelected: false,
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final unselected = findTappable().single;
+        expect(
+          unselected.getSemanticsData().flagsCollection.isSelected,
+          Tristate.isFalse,
+        );
+
+        semanticsOwner(
+          tester,
+        ).performAction(unselected.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(taps, 1);
+      } finally {
+        semanticsHandle.dispose();
+      }
     });
   });
 }
