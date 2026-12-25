@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -767,7 +768,7 @@ class AgentActionExecutor {
     Map<String, dynamic> params,
   ) async {
     final confirmToken = _optionalString(params, 'confirmToken');
-    final (instance, service) = _requireQBittorrentServiceGuarded();
+    final instance = _requireQBittorrentServiceGuarded().$1;
     final minimumSeedingDays = container
         .read(settingsProvider)
         .minimumSeedingDays;
@@ -802,6 +803,7 @@ class AgentActionExecutor {
         targets: [for (final t in plan.torrents) t.hash.toLowerCase()],
         qbittorrentInstanceId: instance.id,
         minimumSeedingDays: minimumSeedingDays,
+        destinationFingerprint: _destinationFingerprint(instance),
         belowThresholdHashes: plan.belowThresholdHashes,
         params: const {'deleteFiles': true},
       );
@@ -851,47 +853,67 @@ class AgentActionExecutor {
     // consuming it. A torrent that was above the threshold at step 1 can fall
     // below it before step 2; deleting its files then without an explicit
     // seedingAction decision must fail closed while keeping the token usable
-    // for a corrected retry.
+    // for a corrected retry. Context is re-read after the async load so a
+    // configuration, instance or minimumSeedingDays change during I/O is
+    // caught before consuming or deleting.
+    var context = _readQbitExecutionContext();
     final preview = confirmStore.peekBound(
       token: confirmToken,
       action: 'torrents.delete',
-      currentQBittorrentInstanceId: instance.id,
-      currentMinimumSeedingDays: minimumSeedingDays,
+      currentQBittorrentInstanceId: context.instance.id,
+      currentMinimumSeedingDays: context.minimumSeedingDays,
+      currentDestinationFingerprint: context.destinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: const {'deleteFiles': true},
     );
     List<Torrent>? preflightTorrents;
     if (preview != null) {
+      final loadFingerprint = context.destinationFingerprint;
       preflightTorrents = await _loadTorrentsGuarded(refresh: true);
-      final preflightByHash = {
-        for (final t in preflightTorrents) t.hash.toLowerCase(): t,
-      };
-      final preflightTargets = [
-        for (final hash in preview.targets)
-          if (preflightByHash.containsKey(hash)) preflightByHash[hash]!,
-      ];
-      final newBelowThreshold = _belowThresholdHashes(
-        preflightTargets,
-        minimumSeedingDays: minimumSeedingDays,
-      ).difference(preview.belowThresholdHashes);
-      if (newBelowThreshold.isNotEmpty && parsedSeedingAction == null) {
-        throw AgentError.invalidParams(
-          'Torrents fell below minimumSeedingDays after confirmation was '
-          'issued; an explicit seedingAction ("keepBelowThreshold" or '
-          '"deleteAll") is required.',
-          details: {
-            'newBelowThresholdHashes': newBelowThreshold.toList()..sort(),
-            'requiresSeedingAction': true,
-          },
-        );
+      context = _readQbitExecutionContext();
+      final postLoadPreview = loadFingerprint == context.destinationFingerprint
+          ? confirmStore.peekBound(
+              token: confirmToken,
+              action: 'torrents.delete',
+              currentQBittorrentInstanceId: context.instance.id,
+              currentMinimumSeedingDays: context.minimumSeedingDays,
+              currentDestinationFingerprint: context.destinationFingerprint,
+              expectedTargets: expectedTargets,
+              expectedParams: const {'deleteFiles': true},
+            )
+          : null;
+      if (postLoadPreview != null) {
+        final preflightByHash = {
+          for (final t in preflightTorrents) t.hash.toLowerCase(): t,
+        };
+        final preflightTargets = [
+          for (final hash in postLoadPreview.targets)
+            if (preflightByHash.containsKey(hash)) preflightByHash[hash]!,
+        ];
+        final newBelowThreshold = _belowThresholdHashes(
+          preflightTargets,
+          minimumSeedingDays: context.minimumSeedingDays,
+        ).difference(postLoadPreview.belowThresholdHashes);
+        if (newBelowThreshold.isNotEmpty && parsedSeedingAction == null) {
+          throw AgentError.invalidParams(
+            'Torrents fell below minimumSeedingDays after confirmation was '
+            'issued; an explicit seedingAction ("keepBelowThreshold" or '
+            '"deleteAll") is required.',
+            details: {
+              'newBelowThresholdHashes': newBelowThreshold.toList()..sort(),
+              'requiresSeedingAction': true,
+            },
+          );
+        }
       }
     }
 
     final record = confirmStore.consume(
       token: confirmToken,
       action: 'torrents.delete',
-      currentQBittorrentInstanceId: instance.id,
-      currentMinimumSeedingDays: minimumSeedingDays,
+      currentQBittorrentInstanceId: context.instance.id,
+      currentMinimumSeedingDays: context.minimumSeedingDays,
+      currentDestinationFingerprint: context.destinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: const {'deleteFiles': true},
       validateBeforeConsume: (candidate) {
@@ -905,6 +927,9 @@ class AgentActionExecutor {
       },
     );
 
+    final liveInstance = context.instance;
+    final liveService = context.service;
+    final liveMinimumSeedingDays = context.minimumSeedingDays;
     final action = parsedSeedingAction ?? SeedingAction.deleteAll;
     final currentTorrents =
         preflightTorrents ?? await _loadTorrentsGuarded(refresh: true);
@@ -922,7 +947,7 @@ class AgentActionExecutor {
             ...record.belowThresholdHashes,
             ..._belowThresholdHashes(
               boundTorrents,
-              minimumSeedingDays: minimumSeedingDays,
+              minimumSeedingDays: liveMinimumSeedingDays,
             ),
           }
         : record.belowThresholdHashes;
@@ -940,14 +965,24 @@ class AgentActionExecutor {
     ];
 
     if (deleteHashes.isNotEmpty) {
+      final beforeDelete = _readQbitExecutionContext();
+      if (beforeDelete.destinationFingerprint !=
+              record.destinationFingerprint ||
+          beforeDelete.minimumSeedingDays != record.minimumSeedingDays ||
+          beforeDelete.instance.id != record.qbittorrentInstanceId) {
+        throw AgentError.confirmTokenMismatch(
+          'Destination configuration or minimumSeedingDays changed before '
+          'removal.',
+        );
+      }
       try {
-        await service.deleteTorrents(deleteHashes, deleteFiles: true);
+        await liveService.deleteTorrents(deleteHashes, deleteFiles: true);
       } on UnauthorizedError catch (error) {
-        qbitAuthLock.recordUnauthorized(instance.id, error);
+        qbitAuthLock.recordUnauthorized(liveInstance.id, error);
         providerCache.evict(qbittorrentTorrentsProvider);
         throw AgentError.upstreamUnauthorized(error.message, {
           'cachedAuthLock': true,
-          'instanceId': instance.id,
+          'instanceId': liveInstance.id,
         });
       }
     }
@@ -974,7 +1009,7 @@ class AgentActionExecutor {
     Map<String, dynamic> params,
   ) async {
     final confirmToken = _optionalString(params, 'confirmToken');
-    final (instance, service) = _requireQBittorrentServiceGuarded();
+    final instance = _requireQBittorrentServiceGuarded().$1;
     final minimumSeedingDays = container
         .read(settingsProvider)
         .minimumSeedingDays;
@@ -1003,6 +1038,7 @@ class AgentActionExecutor {
         targets: [target.hash.toLowerCase()],
         qbittorrentInstanceId: instance.id,
         minimumSeedingDays: minimumSeedingDays,
+        destinationFingerprint: _destinationFingerprint(instance),
         belowThresholdHashes: plan.needsSeedingWarning
             ? {target.hash.toLowerCase()}
             : const {},
@@ -1039,73 +1075,104 @@ class AgentActionExecutor {
     // Pre-flight existence and seeding-warning state before consuming the
     // token. If the torrent disappeared or crossed below minimumSeedingDays
     // after step 1, fail closed while keeping the token available for a
-    // corrected retry.
+    // corrected retry. Context is re-read after the async load so changes to
+    // the instance, destination config or minimumSeedingDays during I/O
+    // invalidate the token before any removal.
+    var context = _readQbitExecutionContext();
     final preview = confirmStore.peekBound(
       token: confirmToken,
       action: 'torrents.remove',
-      currentQBittorrentInstanceId: instance.id,
-      currentMinimumSeedingDays: minimumSeedingDays,
+      currentQBittorrentInstanceId: context.instance.id,
+      currentMinimumSeedingDays: context.minimumSeedingDays,
+      currentDestinationFingerprint: context.destinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: expectedParams.isEmpty ? null : expectedParams,
     );
     if (preview != null) {
       final previewHash = preview.targets.single;
+      final loadFingerprint = context.destinationFingerprint;
       final liveTorrents = await _loadTorrentsGuarded(refresh: true);
-      final liveTarget = liveTorrents
-          .where((t) => t.hash.toLowerCase() == previewHash)
-          .firstOrNull;
-      if (liveTarget == null) {
-        throw AgentError.notFound(
-          'Torrent "$previewHash" is no longer available.',
-          details: {
-            'hash': previewHash,
-            'missingHashes': [previewHash],
-          },
-        );
-      }
-      final previewDeleteFiles = preview.params['deleteFiles'] as bool;
-      final nowNeedsWarning = planSingleTorrentRemove(
-        liveTarget,
-        deleteFiles: previewDeleteFiles,
-        minimumSeedingDays: minimumSeedingDays,
-      ).needsSeedingWarning;
-      final alreadyWarned = preview.belowThresholdHashes.contains(previewHash);
-      if (nowNeedsWarning && !alreadyWarned) {
-        final newBelowThreshold = _belowThresholdHashes([
+      context = _readQbitExecutionContext();
+      final postLoadPreview = loadFingerprint == context.destinationFingerprint
+          ? confirmStore.peekBound(
+              token: confirmToken,
+              action: 'torrents.remove',
+              currentQBittorrentInstanceId: context.instance.id,
+              currentMinimumSeedingDays: context.minimumSeedingDays,
+              currentDestinationFingerprint: context.destinationFingerprint,
+              expectedTargets: expectedTargets,
+              expectedParams: expectedParams.isEmpty ? null : expectedParams,
+            )
+          : null;
+      if (postLoadPreview != null) {
+        final liveTarget = liveTorrents
+            .where((t) => t.hash.toLowerCase() == previewHash)
+            .firstOrNull;
+        if (liveTarget == null) {
+          throw AgentError.notFound(
+            'Torrent "$previewHash" is no longer available.',
+            details: {
+              'hash': previewHash,
+              'missingHashes': [previewHash],
+            },
+          );
+        }
+        final previewDeleteFiles = preview.params['deleteFiles'] as bool;
+        final nowNeedsWarning = planSingleTorrentRemove(
           liveTarget,
-        ], minimumSeedingDays: minimumSeedingDays).toList()..sort();
-        throw AgentError.invalidParams(
-          'Torrent "$previewHash" is now below minimumSeedingDays and '
-          'requires a new seeding warning confirmation.',
-          details: {
-            'hash': previewHash,
-            'needsSeedingWarning': true,
-            'requiresNewConfirmation': true,
-            'newBelowThresholdHashes': newBelowThreshold,
-          },
+          deleteFiles: previewDeleteFiles,
+          minimumSeedingDays: context.minimumSeedingDays,
+        ).needsSeedingWarning;
+        final alreadyWarned = preview.belowThresholdHashes.contains(
+          previewHash,
         );
+        if (nowNeedsWarning && !alreadyWarned) {
+          final newBelowThreshold = _belowThresholdHashes([
+            liveTarget,
+          ], minimumSeedingDays: context.minimumSeedingDays).toList()..sort();
+          throw AgentError.invalidParams(
+            'Torrent "$previewHash" is now below minimumSeedingDays and '
+            'requires a new seeding warning confirmation.',
+            details: {
+              'hash': previewHash,
+              'needsSeedingWarning': true,
+              'requiresNewConfirmation': true,
+              'newBelowThresholdHashes': newBelowThreshold,
+            },
+          );
+        }
       }
     }
 
     final record = confirmStore.consume(
       token: confirmToken,
       action: 'torrents.remove',
-      currentQBittorrentInstanceId: instance.id,
-      currentMinimumSeedingDays: minimumSeedingDays,
+      currentQBittorrentInstanceId: context.instance.id,
+      currentMinimumSeedingDays: context.minimumSeedingDays,
+      currentDestinationFingerprint: context.destinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: expectedParams.isEmpty ? null : expectedParams,
     );
 
     final hash = record.targets.single;
     final deleteFiles = record.params['deleteFiles'] as bool;
+    final beforeDelete = _readQbitExecutionContext();
+    if (beforeDelete.destinationFingerprint != record.destinationFingerprint ||
+        beforeDelete.minimumSeedingDays != record.minimumSeedingDays ||
+        beforeDelete.instance.id != record.qbittorrentInstanceId) {
+      throw AgentError.confirmTokenMismatch(
+        'Destination configuration or minimumSeedingDays changed before '
+        'removal.',
+      );
+    }
     try {
-      await service.deleteTorrents([hash], deleteFiles: deleteFiles);
+      await context.service.deleteTorrents([hash], deleteFiles: deleteFiles);
     } on UnauthorizedError catch (error) {
-      qbitAuthLock.recordUnauthorized(instance.id, error);
+      qbitAuthLock.recordUnauthorized(context.instance.id, error);
       providerCache.evict(qbittorrentTorrentsProvider);
       throw AgentError.upstreamUnauthorized(error.message, {
         'cachedAuthLock': true,
-        'instanceId': instance.id,
+        'instanceId': context.instance.id,
       });
     }
 
@@ -1151,10 +1218,23 @@ class AgentActionExecutor {
         blocklist: blocklist,
         skipRedownload: skipRedownload,
       );
+      final instance = container
+          .read(instancesProvider)
+          .instances
+          .where((candidate) => candidate.id == instanceId)
+          .firstOrNull;
+      if (instance == null) {
+        throw AgentError.notFound(
+          'Instance "$instanceId" is no longer configured.',
+          details: {'instanceId': instanceId},
+        );
+      }
+
       final targetKey = '$instanceId:$id';
       final record = confirmStore.issue(
         action: 'queue.remove',
         targets: [targetKey],
+        destinationFingerprint: _destinationFingerprint(instance),
         params: {
           'id': id,
           'instanceId': instanceId,
@@ -1194,9 +1274,27 @@ class AgentActionExecutor {
         'skipRedownload': _requireBool(params, 'skipRedownload'),
     };
 
+    final pending = confirmStore.peek(confirmToken);
+    final candidateInstanceId =
+        (pending?.params['instanceId'] ??
+                expectedParams['instanceId'] ??
+                params['instanceId'])
+            as String?;
+    Instance? liveInstance;
+    if (candidateInstanceId != null) {
+      liveInstance = container
+          .read(instancesProvider)
+          .instances
+          .where((candidate) => candidate.id == candidateInstanceId)
+          .firstOrNull;
+    }
+
     final record = confirmStore.consume(
       token: confirmToken,
       action: 'queue.remove',
+      currentDestinationFingerprint: liveInstance == null
+          ? null
+          : _destinationFingerprint(liveInstance),
       expectedTargets: expectedTargets,
       expectedParams: expectedParams.isEmpty ? null : expectedParams,
     );
@@ -1207,15 +1305,17 @@ class AgentActionExecutor {
     final blocklist = record.params['blocklist'] as bool;
     final skipRedownload = record.params['skipRedownload'] as bool;
 
+    // Revalidate the effective instance record immediately before removal.
     final instance = container
         .read(instancesProvider)
         .instances
         .where((candidate) => candidate.id == instanceId)
         .firstOrNull;
-    if (instance == null) {
-      throw AgentError.notFound(
-        'Instance "$instanceId" is no longer configured.',
-        details: {'instanceId': instanceId},
+    if (instance == null ||
+        _destinationFingerprint(instance) != record.destinationFingerprint) {
+      throw AgentError.confirmTokenMismatch(
+        'Instance configuration changed or is no longer configured; '
+        'confirmation token invalidated.',
       );
     }
 
@@ -1285,6 +1385,37 @@ class AgentActionExecutor {
       throw AgentError.noInstance('qbittorrent');
     }
     return (instance, service);
+  }
+
+  _QbitExecutionContext _readQbitExecutionContext() {
+    final (instance, service) = _requireQBittorrentServiceGuarded();
+    return _QbitExecutionContext(
+      instance: instance,
+      service: service,
+      minimumSeedingDays: container.read(settingsProvider).minimumSeedingDays,
+      destinationFingerprint: _destinationFingerprint(instance),
+    );
+  }
+
+  /// SHA-256 fingerprint of the effective destination identity and connection
+  /// config. Secrets are hashed rather than stored in plaintext.
+  String _destinationFingerprint(Instance instance) {
+    final canonical = jsonEncode({
+      'id': instance.id,
+      'type': instance.type.name,
+      'url': instance.url.trim(),
+      'effectiveUrl': instance.effectiveUrl.trim(),
+      'alternativeUrl': instance.alternativeUrl?.trim(),
+      'connectionUrls': instance.connectionUrls,
+      'apiKey': instance.apiKey,
+      'headers': [
+        for (final header in instance.headers)
+          {'name': header.name, 'value': header.value},
+      ],
+      if (instance.userSession != null)
+        'userSession': instance.userSession!.toJson(),
+    });
+    return sha256.convert(utf8.encode(canonical)).toString();
   }
 
   Future<List<Torrent>> _loadTorrentsGuarded({required bool refresh}) async {
@@ -1394,4 +1525,18 @@ class AgentActionExecutor {
     }
     return result;
   }
+}
+
+class _QbitExecutionContext {
+  final Instance instance;
+  final QBittorrentService service;
+  final int minimumSeedingDays;
+  final String destinationFingerprint;
+
+  const _QbitExecutionContext({
+    required this.instance,
+    required this.service,
+    required this.minimumSeedingDays,
+    required this.destinationFingerprint,
+  });
 }

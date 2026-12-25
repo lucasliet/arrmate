@@ -463,6 +463,70 @@ void main() {
     );
 
     test(
+      'binds destinationFingerprint in peekBound and consume, burning the token on mismatch',
+      () {
+        final now = DateTime.utc(2026, 12, 25, 0, 0, 0);
+        final store = AgentConfirmStore(clock: () => now);
+        final record = store.issue(
+          action: 'queue.remove',
+          targets: const ['radarr-1:55'],
+          destinationFingerprint: 'sha256-server-a',
+          params: const {'id': 55, 'instanceId': 'radarr-1'},
+        );
+
+        expect(
+          store.peekBound(
+            token: record.token,
+            action: 'queue.remove',
+            currentDestinationFingerprint: 'sha256-server-a',
+          ),
+          isNotNull,
+        );
+        expect(
+          store.peekBound(
+            token: record.token,
+            action: 'queue.remove',
+            currentDestinationFingerprint: 'sha256-server-b',
+          ),
+          isNull,
+        );
+        expect(store.pendingCount, 1);
+
+        expect(
+          () => store.consume(
+            token: record.token,
+            action: 'queue.remove',
+            currentDestinationFingerprint: 'sha256-server-b',
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.confirmTokenMismatch,
+            ),
+          ),
+        );
+        expect(store.pendingCount, 0);
+
+        // Burned token cannot be consumed later even with the original config.
+        expect(
+          () => store.consume(
+            token: record.token,
+            action: 'queue.remove',
+            currentDestinationFingerprint: 'sha256-server-a',
+          ),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.code,
+              'code',
+              AgentErrorCode.confirmTokenMismatch,
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
       'consumes on action/params mismatch, while peekBound and failed pre-consume validation keep the token alive',
       () {
         final now = DateTime.utc(2026, 12, 24, 0, 0, 0);

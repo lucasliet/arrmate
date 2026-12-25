@@ -70,10 +70,12 @@ Todo o código fica em `lib/agent/`:
   providers/repositórios existentes, aplica as regras de negócio e traduz
   erros de serviços externos (`ApiError`) em `AgentError` tipados.
 - `agent_confirm_store.dart`: tokens de confirmação em memória, uso único,
-  TTL de 60 s, vinculados a ação, instância qBittorrent ativa,
-  `minimumSeedingDays`, alvos normalizados em minúsculas e parâmetros
-  explícitos. `peekBound` permite pré-validação sem consumir; `consume` valida
-  e queima o token em caso de divergência de contexto.
+  TTL de 60 s, vinculados a ação, instância qBittorrent ativa, fingerprint
+  SHA-256 da configuração efetiva do destino (endpoint, tipo, credenciais e
+  cabeçalhos, sem segredo em texto claro), `minimumSeedingDays`, alvos
+  normalizados em minúsculas e parâmetros explícitos. `peekBound` permite
+  pré-validação sem consumir; `consume` valida e queima o token em caso de
+  divergência de contexto.
 - `agent_qbittorrent_auth_lock.dart`: trava por instância após credencial
   recusada pelo qBittorrent; impede novas tentativas automáticas até troca de
   instância ou `torrents.retryAuth`.
@@ -185,7 +187,12 @@ Comportamentos relevantes:
   `404 notFound` e `details.missingHashes` e aguardam o estado reportado pelo
   qBittorrent (comparação de hash sem diferenciar maiúsculas/minúsculas).
 - **Remoção destrutiva em duas etapas**: `torrents.delete`, `torrents.remove`
-  e `queue.remove` exigem `confirmToken` de uso único. O segundo passo de
+  e `queue.remove` exigem `confirmToken` de uso único, vinculado também ao
+  fingerprint da configuração efetiva do destino (editar URL, credenciais ou
+  tipo da instância, ainda que o ID local seja preservado, invalida o token).
+  Na segunda etapa, `minimumSeedingDays`, instância e cliente efetivos são
+  relidos imediatamente após o recarregamento assíncrono de torrents, antes de
+  consumir o token e antes de remover. O segundo passo de
   `torrents.remove` pré-valida o token vinculado, recarrega os torrents atuais
   e rejeita antes de consumir o token quando o torrent sumiu (`404 notFound`
   com `missingHashes`) ou passou a ficar abaixo de `minimumSeedingDays` sem

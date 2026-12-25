@@ -12,6 +12,10 @@ class AgentConfirmRecord {
   final DateTime expiresAt;
   final String? qbittorrentInstanceId;
   final int? minimumSeedingDays;
+
+  /// Opaque fingerprint of the effective destination configuration (endpoint,
+  /// type and credentials), never the raw secret values.
+  final String? destinationFingerprint;
   final List<String> targets;
   final Set<String> belowThresholdHashes;
   final Map<String, dynamic> params;
@@ -23,6 +27,7 @@ class AgentConfirmRecord {
     required this.expiresAt,
     this.qbittorrentInstanceId,
     this.minimumSeedingDays,
+    this.destinationFingerprint,
     required this.targets,
     this.belowThresholdHashes = const {},
     this.params = const {},
@@ -34,8 +39,9 @@ class AgentConfirmRecord {
 ///
 /// Tokens live exclusively in memory, so restarting the server invalidates
 /// every issued token automatically. Each token binds the resolved target set,
-/// active qBittorrent instance, `minimumSeedingDays`, explicit parameters, and
-/// the frozen below-threshold seeding set computed during step 1.
+/// active qBittorrent instance, effective destination fingerprint,
+/// `minimumSeedingDays`, explicit parameters, and the frozen below-threshold
+/// seeding set computed during step 1.
 class AgentConfirmStore {
   final Duration ttl;
   final DateTime Function() _clock;
@@ -55,6 +61,7 @@ class AgentConfirmStore {
     required List<String> targets,
     String? qbittorrentInstanceId,
     int? minimumSeedingDays,
+    String? destinationFingerprint,
     Set<String> belowThresholdHashes = const {},
     Map<String, dynamic> params = const {},
   }) {
@@ -71,6 +78,7 @@ class AgentConfirmStore {
       expiresAt: now.add(ttl),
       qbittorrentInstanceId: qbittorrentInstanceId,
       minimumSeedingDays: minimumSeedingDays,
+      destinationFingerprint: destinationFingerprint,
       targets: canonicalTargets,
       belowThresholdHashes: Set<String>.unmodifiable({
         for (final h in belowThresholdHashes) h.toLowerCase(),
@@ -78,6 +86,15 @@ class AgentConfirmStore {
       params: Map<String, dynamic>.unmodifiable(params),
     );
     _records[token] = record;
+    return record;
+  }
+
+  /// Returns the live, unexpired record for [token] without checking context
+  /// bindings, consuming it or throwing. Used to resolve which instance's
+  /// current configuration must be checked before calling [consume].
+  AgentConfirmRecord? peek(String token) {
+    final record = _records[token];
+    if (record == null || _clock().isAfter(record.expiresAt)) return null;
     return record;
   }
 
@@ -94,6 +111,7 @@ class AgentConfirmStore {
     required String action,
     String? currentQBittorrentInstanceId,
     int? currentMinimumSeedingDays,
+    String? currentDestinationFingerprint,
     List<String>? expectedTargets,
     Map<String, dynamic>? expectedParams,
   }) {
@@ -105,6 +123,7 @@ class AgentConfirmStore {
       action: action,
       currentQBittorrentInstanceId: currentQBittorrentInstanceId,
       currentMinimumSeedingDays: currentMinimumSeedingDays,
+      currentDestinationFingerprint: currentDestinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: expectedParams,
     );
@@ -118,9 +137,10 @@ class AgentConfirmStore {
   /// - [AgentErrorCode.confirmTokenExpired] when the token has exceeded [ttl];
   /// - [AgentErrorCode.confirmTokenMismatch] when the token is unknown,
   ///   already consumed, belongs to a different action, or any bound context
-  ///   (`qbittorrentInstanceId`, `minimumSeedingDays`, targets, or explicit
-  ///   params) changed. Every binding mismatch burns the token so a failed
-  ///   confirmation cannot be replayed with corrected parameters.
+  ///   (`qbittorrentInstanceId`, `minimumSeedingDays`, `destinationFingerprint`,
+  ///   targets, or explicit params) changed. Every binding mismatch burns the
+  ///   token so a failed confirmation cannot be replayed with corrected
+  ///   parameters.
   /// - Any error thrown by [validateBeforeConsume]; in that case the token is
   ///   kept for a corrected retry (used for missing seeding decisions and
   ///   threshold races).
@@ -129,6 +149,7 @@ class AgentConfirmStore {
     required String action,
     String? currentQBittorrentInstanceId,
     int? currentMinimumSeedingDays,
+    String? currentDestinationFingerprint,
     List<String>? expectedTargets,
     Map<String, dynamic>? expectedParams,
     void Function(AgentConfirmRecord record)? validateBeforeConsume,
@@ -151,6 +172,7 @@ class AgentConfirmStore {
       action: action,
       currentQBittorrentInstanceId: currentQBittorrentInstanceId,
       currentMinimumSeedingDays: currentMinimumSeedingDays,
+      currentDestinationFingerprint: currentDestinationFingerprint,
       expectedTargets: expectedTargets,
       expectedParams: expectedParams,
     );
@@ -170,6 +192,7 @@ class AgentConfirmStore {
     required String action,
     String? currentQBittorrentInstanceId,
     int? currentMinimumSeedingDays,
+    String? currentDestinationFingerprint,
     List<String>? expectedTargets,
     Map<String, dynamic>? expectedParams,
   }) {
@@ -191,6 +214,13 @@ class AgentConfirmStore {
         record.minimumSeedingDays != currentMinimumSeedingDays) {
       return AgentError.confirmTokenMismatch(
         'minimumSeedingDays changed; confirmation token invalidated.',
+      );
+    }
+
+    if (record.destinationFingerprint != null &&
+        record.destinationFingerprint != currentDestinationFingerprint) {
+      return AgentError.confirmTokenMismatch(
+        'Destination configuration changed; confirmation token invalidated.',
       );
     }
 
