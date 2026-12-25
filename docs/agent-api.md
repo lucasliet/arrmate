@@ -190,6 +190,12 @@ Comportamentos relevantes:
   e `queue.remove` exigem `confirmToken` de uso único, vinculado também ao
   fingerprint da configuração efetiva do destino (editar URL, credenciais ou
   tipo da instância, ainda que o ID local seja preservado, invalida o token).
+  `queue.remove` monta o plano a partir de uma leitura atual da fila do
+  destino, sem reutilizar dados em cache do provider de atividade quando a
+  consulta falha, e revalida o fingerprint e a identidade do item antes de
+  emitir o token e de novo antes de remover. Falha de leitura, dado
+  desatualizado, mudança de destino ou identidade divergente não emitem
+  confirmação nem executam a remoção.
   Na segunda etapa, `minimumSeedingDays`, instância e cliente efetivos são
   relidos imediatamente após o recarregamento assíncrono de torrents, antes de
   consumir o token e antes de remover. O segundo passo de

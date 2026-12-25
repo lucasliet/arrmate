@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:arrmate/agent/agent_error.dart';
 import 'package:arrmate/agent/agent_server.dart';
+import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/data/api/qbittorrent_service.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/domain/repositories/repositories.dart';
 import 'package:arrmate/presentation/providers/data_providers.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/providers/settings_provider.dart';
+import 'package:arrmate/presentation/screens/activity/providers/activity_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -85,7 +87,12 @@ Torrent _torrent(
   );
 }
 
-QueueItems _queueItems(int id) {
+QueueItems _queueItems(
+  int id, {
+  String title = 'Dune',
+  String? downloadId,
+  int? movieId,
+}) {
   return QueueItems(
     page: 1,
     pageSize: 20,
@@ -95,7 +102,9 @@ QueueItems _queueItems(int id) {
     records: [
       QueueItem(
         id: id,
-        title: 'Dune',
+        title: title,
+        movieId: movieId,
+        downloadId: downloadId,
         status: QueueStatus.downloading,
         protocol: 'torrent',
         sizeleft: 50,
@@ -676,6 +685,423 @@ void main() {
         await expectation;
 
         expect(deleted, isEmpty);
+        expect(server.confirmStore.pendingCount, 0);
+      },
+    );
+  });
+
+  group('P1: queue.remove confirmation requires a fresh destination read', () {
+    const removeParams = {
+      'id': 55,
+      'instanceId': 'radarr-1',
+      'removeFromClient': true,
+      'blocklist': false,
+      'skipRedownload': false,
+    };
+
+    Future<
+      ({
+        ProviderContainer container,
+        AgentServer server,
+        _MockMovieRepository repo,
+        List<int> deletes,
+        _EditableInstancesNotifier instances,
+      })
+    >
+    startQueueServer({
+      required Instance radarr,
+      required _MockMovieRepository repo,
+    }) async {
+      final deletes = <int>[];
+      when(
+        () => repo.deleteQueueItem(
+          any(),
+          removeFromClient: any(named: 'removeFromClient'),
+          blocklist: any(named: 'blocklist'),
+          skipRedownload: any(named: 'skipRedownload'),
+        ),
+      ).thenAnswer((invocation) async {
+        deletes.add(invocation.positionalArguments.first as int);
+      });
+
+      final container = ProviderContainer(
+        overrides: [
+          instancesProvider.overrideWith(
+            () => _EditableInstancesNotifier([radarr]),
+          ),
+          movieRepositoryForInstanceProvider(radarr).overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+      final server = AgentServer(
+        container: container,
+        routerResolver: () => null,
+        enableSemantics: false,
+      );
+      addTearDown(server.stop);
+      return (
+        container: container,
+        server: server,
+        repo: repo,
+        deletes: deletes,
+        instances:
+            container.read(instancesProvider.notifier)
+                as _EditableInstancesNotifier,
+      );
+    }
+
+    test(
+      'does not issue confirmation or delete when the destination queue read fails',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final repo = _MockMovieRepository();
+        when(
+          () => repo.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenThrow(const ConnectionError('offline'));
+        final env = await startQueueServer(radarr: radarr, repo: repo);
+
+        await expectLater(
+          () => env.server.actionExecutor.execute('queue.remove', removeParams),
+          throwsA(isA<AgentError>()),
+        );
+        expect(env.server.confirmStore.pendingCount, 0);
+        expect(env.deletes, isEmpty);
+      },
+    );
+
+    test(
+      'does not issue confirmation or delete from stale queueProvider data after a failed refresh',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final repo = _MockMovieRepository();
+        var queueShouldFail = false;
+        when(
+          () => repo.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) async {
+          if (queueShouldFail) {
+            throw const ConnectionError('offline');
+          }
+          return _queueItems(55, downloadId: 'hash-a', movieId: 11);
+        });
+        final env = await startQueueServer(radarr: radarr, repo: repo);
+        final subscription = env.container.listen(queueProvider, (_, _) {});
+        addTearDown(subscription.close);
+
+        final loaded = await env.container.read(queueProvider.future);
+        expect(loaded.single.id, 55);
+
+        queueShouldFail = true;
+        await env.container.read(queueProvider.notifier).refresh();
+        expect(env.container.read(queueProvider).valueOrNull?.single.id, 55);
+        expect(env.container.read(queueFailuresProvider), isNotEmpty);
+
+        await expectLater(
+          () => env.server.actionExecutor.execute('queue.remove', removeParams),
+          throwsA(isA<AgentError>()),
+        );
+        expect(env.server.confirmStore.pendingCount, 0);
+        expect(env.deletes, isEmpty);
+      },
+    );
+
+    test(
+      'does not issue confirmation when destination config changes during the stage 1 queue read',
+      () async {
+        final radarrA = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr A',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final radarrB = radarrA.copyWith(
+          label: 'Radarr B',
+          url: 'http://10.0.0.2:7878',
+          apiKey: 'key-b',
+        );
+        final repoA = _MockMovieRepository();
+        final repoB = _MockMovieRepository();
+        final pendingRead = Completer<QueueItems>();
+        final pendingStarted = Completer<void>();
+        when(
+          () => repoA.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) {
+          if (!pendingStarted.isCompleted) pendingStarted.complete();
+          return pendingRead.future;
+        });
+        when(
+          () => repoB.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer(
+          (_) async => _queueItems(55, downloadId: 'hash-b', movieId: 22),
+        );
+
+        final deletesA = <int>[];
+        final deletesB = <int>[];
+        _stubQueueDelete(repoA, deletesA);
+        _stubQueueDelete(repoB, deletesB);
+        when(
+          () => repoA.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) {
+          if (!pendingStarted.isCompleted) pendingStarted.complete();
+          return pendingRead.future;
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _EditableInstancesNotifier([radarrA]),
+            ),
+            movieRepositoryForInstanceProvider(
+              radarrA,
+            ).overrideWithValue(repoA),
+            movieRepositoryForInstanceProvider(
+              radarrB,
+            ).overrideWithValue(repoB),
+          ],
+        );
+        final instancesNotifier =
+            container.read(instancesProvider.notifier)
+                as _EditableInstancesNotifier;
+        addTearDown(container.dispose);
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        final step1Future = server.actionExecutor.execute(
+          'queue.remove',
+          removeParams,
+        );
+        await pendingStarted.future.timeout(const Duration(seconds: 5));
+        instancesNotifier.replaceForTest([radarrB]);
+        final expectation = expectLater(
+          step1Future,
+          throwsA(isA<AgentError>()),
+        );
+        pendingRead.complete(
+          _queueItems(55, downloadId: 'hash-a', movieId: 11),
+        );
+        await expectation;
+
+        expect(server.confirmStore.pendingCount, 0);
+        expect(deletesA, isEmpty);
+        expect(deletesB, isEmpty);
+      },
+    );
+
+    test(
+      'rejects stage 2 and does not delete when the live queue item identity no longer matches the plan',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final repo = _MockMovieRepository();
+        var liveQueue = _queueItems(
+          55,
+          title: 'Dune',
+          downloadId: 'hash-a',
+          movieId: 11,
+        );
+        when(
+          () => repo.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) async => liveQueue);
+        final env = await startQueueServer(radarr: radarr, repo: repo);
+
+        final step1 = await env.server.actionExecutor.execute(
+          'queue.remove',
+          removeParams,
+        );
+        expect(step1['requiresConfirmation'], isTrue);
+
+        liveQueue = _queueItems(
+          55,
+          title: 'Arrival',
+          downloadId: 'hash-b',
+          movieId: 22,
+        );
+        await expectLater(
+          () => env.server.actionExecutor.execute('queue.remove', {
+            'confirmToken': step1['confirmToken'],
+          }),
+          throwsA(_isMismatch()),
+        );
+        expect(env.deletes, isEmpty);
+        expect(env.server.confirmStore.pendingCount, 0);
+
+        await expectLater(
+          () => env.server.actionExecutor.execute('queue.remove', {
+            'confirmToken': step1['confirmToken'],
+          }),
+          throwsA(_isMismatch()),
+        );
+        expect(env.deletes, isEmpty);
+      },
+    );
+
+    test(
+      'does not delete when the stage 2 destination queue read fails',
+      () async {
+        final radarr = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final repo = _MockMovieRepository();
+        var queueShouldFail = false;
+        when(
+          () => repo.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) async {
+          if (queueShouldFail) {
+            throw const ConnectionError('offline');
+          }
+          return _queueItems(55, downloadId: 'hash-a', movieId: 11);
+        });
+        final env = await startQueueServer(radarr: radarr, repo: repo);
+
+        final step1 = await env.server.actionExecutor.execute(
+          'queue.remove',
+          removeParams,
+        );
+        queueShouldFail = true;
+        await expectLater(
+          () => env.server.actionExecutor.execute('queue.remove', {
+            'confirmToken': step1['confirmToken'],
+          }),
+          throwsA(isA<AgentError>()),
+        );
+        expect(env.deletes, isEmpty);
+      },
+    );
+
+    test(
+      'rejects stage 2 when destination config changes during the pending queue revalidation read',
+      () async {
+        final radarrA = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          label: 'Radarr A',
+          url: 'http://10.0.0.1:7878',
+          apiKey: 'key-a',
+        );
+        final radarrB = radarrA.copyWith(
+          label: 'Radarr B',
+          url: 'http://10.0.0.2:7878',
+          apiKey: 'key-b',
+        );
+        final repoA = _MockMovieRepository();
+        final repoB = _MockMovieRepository();
+        final deletesA = <int>[];
+        final deletesB = <int>[];
+        _stubQueueDelete(repoA, deletesA);
+        _stubQueueDelete(repoB, deletesB);
+
+        var repoACalls = 0;
+        final pendingReads = <Completer<QueueItems>>[];
+        final pendingStarted = Completer<void>();
+        when(
+          () => repoA.getQueue(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+          ),
+        ).thenAnswer((_) {
+          repoACalls++;
+          if (repoACalls == 1) {
+            return Future.value(
+              _queueItems(55, downloadId: 'hash-a', movieId: 11),
+            );
+          }
+          final completer = Completer<QueueItems>();
+          pendingReads.add(completer);
+          if (!pendingStarted.isCompleted) pendingStarted.complete();
+          return completer.future;
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _EditableInstancesNotifier([radarrA]),
+            ),
+            movieRepositoryForInstanceProvider(
+              radarrA,
+            ).overrideWithValue(repoA),
+            movieRepositoryForInstanceProvider(
+              radarrB,
+            ).overrideWithValue(repoB),
+          ],
+        );
+        final instancesNotifier =
+            container.read(instancesProvider.notifier)
+                as _EditableInstancesNotifier;
+        addTearDown(container.dispose);
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        final step1 = await server.actionExecutor.execute(
+          'queue.remove',
+          removeParams,
+        );
+        final step2Future = server.actionExecutor.execute('queue.remove', {
+          'confirmToken': step1['confirmToken'],
+        });
+        await pendingStarted.future.timeout(const Duration(seconds: 5));
+        instancesNotifier.replaceForTest([radarrB]);
+        final expectation = expectLater(step2Future, throwsA(_isMismatch()));
+        for (final pending in pendingReads) {
+          if (!pending.isCompleted) {
+            pending.complete(
+              _queueItems(55, downloadId: 'hash-a', movieId: 11),
+            );
+          }
+        }
+        await expectation;
+
+        expect(deletesA, isEmpty);
+        expect(deletesB, isEmpty);
         expect(server.confirmStore.pendingCount, 0);
       },
     );

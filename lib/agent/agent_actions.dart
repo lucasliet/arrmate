@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/constants/api_constants.dart';
 import '../core/network/api_error.dart';
 import '../core/security/vault_key_store.dart';
 import '../core/services/purge_service.dart';
@@ -1188,6 +1189,10 @@ class AgentActionExecutor {
   ///
   /// Uses the pure rules in `torrent_deletion_rules.dart` shared with
   /// `QueueItemSheet._handleRemove` (no seeding check; explicit flags).
+  ///
+  /// Both stages read the target destination queue directly. Cached
+  /// [queueProvider] data is never used, because that provider can keep
+  /// previous items after a failed fetch.
   Future<Map<String, dynamic>> _queueRemove(Map<String, dynamic> params) async {
     final confirmToken = _optionalString(params, 'confirmToken');
 
@@ -1198,47 +1203,24 @@ class AgentActionExecutor {
       final blocklist = _requireBool(params, 'blocklist');
       final skipRedownload = _requireBool(params, 'skipRedownload');
 
-      final items = await providerCache.keepAliveAndReadFuture(
-        queueProvider,
-        queueProvider.future,
+      final snapshot = await _readBoundQueueItem(
+        instanceId: instanceId,
+        id: id,
       );
-      final target = items
-          .where((item) => item.id == id && item.instanceId == instanceId)
-          .firstOrNull;
-      if (target == null) {
-        throw AgentError.notFound(
-          'Queue item $id for instance "$instanceId" was not found.',
-          details: {'id': id, 'instanceId': instanceId},
-        );
-      }
-
       final plan = planQueueItemRemove(
-        target,
+        snapshot.item,
         removeFromClient: removeFromClient,
         blocklist: blocklist,
         skipRedownload: skipRedownload,
       );
-      final instance = container
-          .read(instancesProvider)
-          .instances
-          .where((candidate) => candidate.id == instanceId)
-          .firstOrNull;
-      if (instance == null) {
-        throw AgentError.notFound(
-          'Instance "$instanceId" is no longer configured.',
-          details: {'instanceId': instanceId},
-        );
-      }
 
       final targetKey = '$instanceId:$id';
       final record = confirmStore.issue(
         action: 'queue.remove',
         targets: [targetKey],
-        destinationFingerprint: _destinationFingerprint(instance),
+        destinationFingerprint: snapshot.destinationFingerprint,
         params: {
-          'id': id,
-          'instanceId': instanceId,
-          'instanceType': target.instanceType?.name,
+          ..._queueItemIdentity(snapshot.item),
           'removeFromClient': plan.removeFromClient,
           'blocklist': plan.blocklist,
           'skipRedownload': plan.skipRedownload,
@@ -1276,17 +1258,30 @@ class AgentActionExecutor {
 
     final pending = confirmStore.peek(confirmToken);
     final candidateInstanceId =
-        (pending?.params['instanceId'] ??
-                expectedParams['instanceId'] ??
-                params['instanceId'])
-            as String?;
+        (pending?.params['instanceId'] ?? params['instanceId']) as String?;
     Instance? liveInstance;
     if (candidateInstanceId != null) {
-      liveInstance = container
-          .read(instancesProvider)
-          .instances
-          .where((candidate) => candidate.id == candidateInstanceId)
-          .firstOrNull;
+      liveInstance = _findInstance(candidateInstanceId);
+    }
+
+    final preview = confirmStore.peekBound(
+      token: confirmToken,
+      action: 'queue.remove',
+      currentDestinationFingerprint: liveInstance == null
+          ? null
+          : _destinationFingerprint(liveInstance),
+      expectedTargets: expectedTargets,
+      expectedParams: expectedParams.isEmpty ? null : expectedParams,
+    );
+    if (preview != null) {
+      await _revalidateQueueRemoveTarget(
+        record: preview,
+        burnTokenOnMismatch: true,
+        confirmToken: confirmToken,
+        expectedTargets: expectedTargets,
+        expectedParams: expectedParams.isEmpty ? null : expectedParams,
+      );
+      liveInstance = _findInstance(preview.params['instanceId'] as String);
     }
 
     final record = confirmStore.consume(
@@ -1305,24 +1300,22 @@ class AgentActionExecutor {
     final blocklist = record.params['blocklist'] as bool;
     final skipRedownload = record.params['skipRedownload'] as bool;
 
-    // Revalidate the effective instance record immediately before removal.
-    final instance = container
-        .read(instancesProvider)
-        .instances
-        .where((candidate) => candidate.id == instanceId)
-        .firstOrNull;
-    if (instance == null ||
-        _destinationFingerprint(instance) != record.destinationFingerprint) {
+    await _revalidateQueueRemoveTarget(
+      record: record,
+      burnTokenOnMismatch: false,
+    );
+    final beforeDelete = _requireQueueDestination(instanceId);
+    if (_destinationFingerprint(beforeDelete) !=
+        record.destinationFingerprint) {
       throw AgentError.confirmTokenMismatch(
-        'Instance configuration changed or is no longer configured; '
-        'confirmation token invalidated.',
+        'Destination configuration changed before removal.',
       );
     }
 
-    switch (instance.type) {
+    switch (beforeDelete.type) {
       case InstanceType.radarr:
         await container
-            .read(movieRepositoryForInstanceProvider(instance))
+            .read(movieRepositoryForInstanceProvider(beforeDelete))
             .deleteQueueItem(
               id,
               removeFromClient: removeFromClient,
@@ -1331,7 +1324,7 @@ class AgentActionExecutor {
             );
       case InstanceType.sonarr:
         await container
-            .read(seriesRepositoryForInstanceProvider(instance))
+            .read(seriesRepositoryForInstanceProvider(beforeDelete))
             .deleteQueueItem(
               id,
               removeFromClient: removeFromClient,
@@ -1394,6 +1387,222 @@ class AgentActionExecutor {
       service: service,
       minimumSeedingDays: container.read(settingsProvider).minimumSeedingDays,
       destinationFingerprint: _destinationFingerprint(instance),
+    );
+  }
+
+  /// Returns the currently configured instance with [instanceId], if any.
+  Instance? _findInstance(String instanceId) {
+    return container
+        .read(instancesProvider)
+        .instances
+        .where((candidate) => candidate.id == instanceId)
+        .firstOrNull;
+  }
+
+  /// Resolves the live Radarr or Sonarr instance that owns a queue item.
+  Instance _requireQueueDestination(String instanceId) {
+    final instance = _findInstance(instanceId);
+    if (instance == null) {
+      throw AgentError.notFound(
+        'Instance "$instanceId" is no longer configured.',
+        details: {'instanceId': instanceId},
+      );
+    }
+    switch (instance.type) {
+      case InstanceType.radarr:
+      case InstanceType.sonarr:
+        return instance;
+      case InstanceType.qbittorrent:
+      case InstanceType.jellyfin:
+        throw AgentError.invalidParams(
+          'Queue removal is only supported for Radarr and Sonarr instances.',
+        );
+    }
+  }
+
+  /// Reads every queue page from [instance] and fails if the destination
+  /// cannot be queried. Never falls back to cached activity-provider data.
+  Future<List<QueueItem>> _fetchQueueItemsForDestination(
+    Instance instance,
+  ) async {
+    Future<QueueItems> loadPage(int page, int pageSize) {
+      switch (instance.type) {
+        case InstanceType.radarr:
+          return container
+              .read(movieRepositoryForInstanceProvider(instance))
+              .getQueue(page: page, pageSize: pageSize);
+        case InstanceType.sonarr:
+          return container
+              .read(seriesRepositoryForInstanceProvider(instance))
+              .getQueue(page: page, pageSize: pageSize);
+        case InstanceType.qbittorrent:
+        case InstanceType.jellyfin:
+          throw AgentError.invalidParams(
+            'Queue removal is only supported for Radarr and Sonarr instances.',
+          );
+      }
+    }
+
+    final itemsById = <int, QueueItem>{};
+    var fetchedRecordCount = 0;
+    var page = 1;
+    while (true) {
+      final queue = await loadPage(page, ApiConstants.queuePageSize);
+      fetchedRecordCount += queue.records.length;
+      for (final item in queue.records) {
+        itemsById[item.id] = item.copyWith(
+          instanceId: instance.id,
+          instanceType: instance.type,
+        );
+      }
+      if (fetchedRecordCount >= queue.totalRecords || queue.records.isEmpty) {
+        return itemsById.values.toList();
+      }
+      page++;
+    }
+  }
+
+  /// Identity fields bound into a `queue.remove` confirmation token.
+  Map<String, dynamic> _queueItemIdentity(QueueItem item) {
+    return {
+      'id': item.id,
+      'instanceId': item.instanceId,
+      'instanceType': item.instanceType?.name,
+      'downloadId': item.downloadId,
+      'title': item.title,
+      'movieId': item.movieId,
+      'seriesId': item.seriesId,
+      'episodeId': item.episodeId,
+    };
+  }
+
+  /// Whether [item] still matches the identity frozen in a confirmation token.
+  bool _queueItemIdentityMatches(
+    QueueItem item,
+    Map<String, dynamic> expected,
+  ) {
+    final actual = _queueItemIdentity(item);
+    for (final entry in actual.entries) {
+      if (expected[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  /// Fresh destination read bound to the live instance fingerprint.
+  ///
+  /// Throws when the destination cannot be read, the configuration changes
+  /// during I/O, or [id] is absent from the successful response.
+  Future<_QueueRemoveSnapshot> _readBoundQueueItem({
+    required String instanceId,
+    required int id,
+  }) async {
+    final instance = _requireQueueDestination(instanceId);
+    final fingerprint = _destinationFingerprint(instance);
+    final items = await _fetchQueueItemsForDestination(instance);
+    final liveInstance = _requireQueueDestination(instanceId);
+    final liveFingerprint = _destinationFingerprint(liveInstance);
+    if (liveFingerprint != fingerprint) {
+      throw AgentError.confirmTokenMismatch(
+        'Destination configuration changed while reading the queue.',
+      );
+    }
+
+    final target = items
+        .where((item) => item.id == id && item.instanceId == instanceId)
+        .firstOrNull;
+    if (target == null) {
+      throw AgentError.notFound(
+        'Queue item $id for instance "$instanceId" was not found.',
+        details: {'id': id, 'instanceId': instanceId},
+      );
+    }
+    return _QueueRemoveSnapshot(
+      instance: liveInstance,
+      item: target,
+      destinationFingerprint: liveFingerprint,
+    );
+  }
+
+  /// Re-reads the destination queue and checks fingerprint plus item identity.
+  ///
+  /// Fetch failures propagate without consuming a still-pending token. A
+  /// missing item fails closed with [AgentError.notFound] and also keeps the
+  /// token. Configuration or identity mismatches burn the token when
+  /// [burnTokenOnMismatch] is true.
+  Future<_QueueRemoveSnapshot> _revalidateQueueRemoveTarget({
+    required AgentConfirmRecord record,
+    required bool burnTokenOnMismatch,
+    String? confirmToken,
+    List<String>? expectedTargets,
+    Map<String, dynamic>? expectedParams,
+  }) async {
+    final id = record.params['id'] as int;
+    final instanceId = record.params['instanceId'] as String;
+    late final _QueueRemoveSnapshot snapshot;
+    try {
+      snapshot = await _readBoundQueueItem(instanceId: instanceId, id: id);
+    } on AgentError catch (error) {
+      if (burnTokenOnMismatch &&
+          confirmToken != null &&
+          error.code == AgentErrorCode.confirmTokenMismatch) {
+        _burnQueueRemoveToken(
+          confirmToken: confirmToken,
+          instanceId: instanceId,
+          expectedTargets: expectedTargets,
+          expectedParams: expectedParams,
+        );
+      }
+      rethrow;
+    }
+    final fingerprintMatches =
+        snapshot.destinationFingerprint == record.destinationFingerprint;
+    final identityMatches = _queueItemIdentityMatches(
+      snapshot.item,
+      record.params,
+    );
+    if (fingerprintMatches && identityMatches) {
+      final beforeExecute = _requireQueueDestination(instanceId);
+      if (_destinationFingerprint(beforeExecute) ==
+          record.destinationFingerprint) {
+        return _QueueRemoveSnapshot(
+          instance: beforeExecute,
+          item: snapshot.item,
+          destinationFingerprint: record.destinationFingerprint!,
+        );
+      }
+    }
+
+    if (burnTokenOnMismatch && confirmToken != null) {
+      _burnQueueRemoveToken(
+        confirmToken: confirmToken,
+        instanceId: instanceId,
+        expectedTargets: expectedTargets,
+        expectedParams: expectedParams,
+      );
+    }
+    throw AgentError.confirmTokenMismatch(
+      'Destination configuration or queue item identity changed; '
+      'confirmation token invalidated.',
+    );
+  }
+
+  /// Consumes [confirmToken] so a destination or identity mismatch cannot be
+  /// retried with the same confirmation.
+  void _burnQueueRemoveToken({
+    required String confirmToken,
+    required String instanceId,
+    List<String>? expectedTargets,
+    Map<String, dynamic>? expectedParams,
+  }) {
+    final liveInstance = _findInstance(instanceId);
+    confirmStore.consume(
+      token: confirmToken,
+      action: 'queue.remove',
+      currentDestinationFingerprint: liveInstance == null
+          ? null
+          : _destinationFingerprint(liveInstance),
+      expectedTargets: expectedTargets,
+      expectedParams: expectedParams,
     );
   }
 
@@ -1537,6 +1746,19 @@ class _QbitExecutionContext {
     required this.instance,
     required this.service,
     required this.minimumSeedingDays,
+    required this.destinationFingerprint,
+  });
+}
+
+/// Fresh queue item bound to the destination configuration that produced it.
+class _QueueRemoveSnapshot {
+  final Instance instance;
+  final QueueItem item;
+  final String destinationFingerprint;
+
+  const _QueueRemoveSnapshot({
+    required this.instance,
+    required this.item,
     required this.destinationFingerprint,
   });
 }
