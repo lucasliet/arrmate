@@ -8,6 +8,7 @@ import 'package:arrmate/domain/repositories/series_repository.dart';
 import 'package:arrmate/presentation/providers/data_providers.dart';
 import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
 import 'package:arrmate/presentation/shared/providers/person_library_provider.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,10 @@ class _FakeMetadataService extends MediaMetadataService {
     requested.add(tvdbId);
     await held[tvdbId]?.future;
     if (slow.contains(tvdbId) && receiveTimeout == null) {
-      throw Exception('timeout');
+      throw DioException.receiveTimeout(
+        timeout: const Duration(seconds: 15),
+        requestOptions: RequestOptions(),
+      );
     }
     return casts[tvdbId] ?? (throw Exception('offline'));
   }
@@ -269,6 +273,23 @@ void main() {
       expect(index.failed, 0);
       expect(index.castByTvdbId.keys, {100, 200});
       expect(service.requested, [100, 200, 100]);
+    });
+
+    test('should not take a run of slow series for a dead server', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [for (var i = 11; i <= 24; i++) _series(i)]);
+      final service = _FakeMetadataService({
+        for (var i = 11; i <= 24; i++) i * 100: ['A'],
+      })..slow.addAll([for (var i = 11; i <= 22; i++) i * 100]);
+
+      // When
+      final index = await completeIndex(container(service));
+
+      // Then
+      expect(index.failed, 0);
+      expect(index.castByTvdbId, hasLength(14));
     });
 
     test('should report a series that fails both times', () async {

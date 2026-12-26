@@ -159,6 +159,9 @@ String _failureReason(Object error) => error is DioException
     ? '${error.type.name} ${error.response?.statusCode ?? ''}'.trimRight()
     : '${error.runtimeType}';
 
+bool _isReceiveTimeout(Object error) =>
+    error is DioException && error.type == DioExceptionType.receiveTimeout;
+
 /// Cast of every series in the library, growing as each one is looked up.
 ///
 /// Sonarr exposes no cast, so the public metadata server is asked once per
@@ -200,7 +203,7 @@ final seriesCastIndexProvider = StreamProvider.autoDispose<SeriesCastIndex>((
     return;
   }
 
-  Future<(int, bool)> lookUp(int id, Duration? receiveTimeout) async {
+  Future<(int, Object?)> lookUp(int id, Duration? receiveTimeout) async {
     try {
       final names = await service.getSeriesCastNames(
         id,
@@ -210,44 +213,48 @@ final seriesCastIndexProvider = StreamProvider.autoDispose<SeriesCastIndex>((
         fetchedAt: DateTime.now(),
         names: names.map(personNameKey).toSet(),
       );
-      return (id, true);
+      return (id, null);
     } catch (e) {
       logger.warning(
         '[SeriesCastIndex] Cast unavailable for $id: ${_failureReason(e)}',
       );
-      return (id, false);
+      return (id, e);
     }
   }
 
   final failed = <int>{};
+  var isUnreachable = false;
   try {
     yield snapshot();
     for (final receiveTimeout in const [null, _slowSeriesTimeout]) {
       final queue = Queue.of(receiveTimeout == null ? pending : [...failed]);
-      final running = <int, Future<(int, bool)>>{};
+      final running = <int, Future<(int, Object?)>>{};
       var failuresInARow = 0;
       while (queue.isNotEmpty || running.isNotEmpty) {
         while (queue.isNotEmpty && running.length < _batchSize) {
           final id = queue.removeFirst();
           running[id] = lookUp(id, receiveTimeout);
         }
-        final (id, succeeded) = await Future.any(running.values);
+        final (id, error) = await Future.any(running.values);
         running.remove(id);
-        if (succeeded) {
-          failuresInARow = 0;
+        if (error == null) {
           failed.remove(id);
         } else {
-          failuresInARow++;
           failed.add(id);
         }
+        // Too slow for the first timeout is not down: those are asked again.
+        final isSlow =
+            receiveTimeout == null && error != null && _isReceiveTimeout(error);
+        failuresInARow = error == null || isSlow ? 0 : failuresInARow + 1;
         if (failuresInARow == _batchSize) {
           // The server is unreachable; the rest would only fail one by one.
+          isUnreachable = true;
           failed.addAll(queue);
           queue.clear();
         }
         yield snapshot(failed: failed.length);
       }
-      if (failed.isEmpty || failuresInARow >= _batchSize) break;
+      if (failed.isEmpty || isUnreachable) break;
     }
     yield snapshot(failed: failed.length, isComplete: true);
   } finally {
