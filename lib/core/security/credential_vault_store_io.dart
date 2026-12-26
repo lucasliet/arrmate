@@ -12,9 +12,12 @@ import 'vault_key_store.dart';
 
 /// Creates the key store for the current native platform.
 ///
-/// Android, iOS, macOS, and Windows use only the OS vault. A missing key
-/// comes back as null. A read or write failure throws [VaultKeyUnavailable]
-/// so the caller does not replace the stored key or the saved ciphertext.
+/// Android, iOS, and Windows use only the OS vault. A missing key comes back
+/// as null. A read or write failure throws [VaultKeyUnavailable] so the
+/// caller does not replace the stored key or the saved ciphertext.
+/// macOS always uses a `chmod 600` file: the ad-hoc signature changes on
+/// every build, so the keychain would ask for the login password after each
+/// update and the read would time out.
 /// Linux uses a `chmod 600` file when the session bus is missing, or when
 /// the Secret Service is not on the bus. A timeout, a locked keyring, or a
 /// cancelled unlock stays a failure and does not create a second key. That
@@ -25,10 +28,12 @@ import 'vault_key_store.dart';
 /// (5 seconds) so a slow Keystore or Keychain save is not treated as a
 /// failure. Either timeout still throws [VaultKeyUnavailable].
 ///
-/// [allowFileFallback] overrides the Linux check for tests.
+/// [allowFileFallback] and [operatingSystem] override the platform checks for
+/// tests.
 VaultKeyStore createPlatformVaultKeyStore({
   bool? useSecureStorage,
   bool? allowFileFallback,
+  String? operatingSystem,
   VaultKeyStore? secure,
   VaultKeyStore? file,
   Duration secureTimeout = const Duration(seconds: 2),
@@ -46,7 +51,9 @@ VaultKeyStore createPlatformVaultKeyStore({
     return MemoryVaultKeyStore.shared;
   }
   final primary = secure ?? SecureVaultKeyStore();
-  final fileAllowed = allowFileFallback ?? Platform.isLinux;
+  final platform = operatingSystem ?? Platform.operatingSystem;
+  final fileAllowed =
+      allowFileFallback ?? (platform == 'linux' || platform == 'macos');
   if (!fileAllowed) {
     return _SecureOnlyVaultKeyStore(
       primary,
@@ -57,11 +64,10 @@ VaultKeyStore createPlatformVaultKeyStore({
   final fallback =
       file ??
       FileVaultKeyStore(
-        directory: () => getApplicationSupportDirectory().timeout(
-          const Duration(milliseconds: 400),
-        ),
+        directory: () =>
+            getApplicationSupportDirectory().timeout(secureTimeout),
       );
-  final enabled = useSecureStorage ?? _secureStorageAvailable();
+  final enabled = useSecureStorage ?? _secureStorageAvailable(platform);
   return _FallbackVaultKeyStore(
     primary: primary,
     fallback: fallback,
@@ -71,8 +77,9 @@ VaultKeyStore createPlatformVaultKeyStore({
   );
 }
 
-bool _secureStorageAvailable() {
-  if (!Platform.isLinux) return true;
+bool _secureStorageAvailable(String platform) {
+  if (platform == 'macos') return false;
+  if (platform != 'linux') return true;
   final bus = Platform.environment['DBUS_SESSION_BUS_ADDRESS'];
   return bus != null && bus.isNotEmpty;
 }
@@ -109,18 +116,11 @@ bool secretServiceIsAbsent(Object error) {
   return mentionsSecrets && (serviceUnknown || text.contains('not provided'));
 }
 
-/// OS secure storage (Keystore, Keychain, DPAPI, libsecret).
+/// OS secure storage (Keystore, iOS Keychain, DPAPI, libsecret).
 class SecureVaultKeyStore implements VaultKeyStore {
-  /// macOS login-keychain options.
-  ///
-  /// Ad-hoc signed builds have no `keychain-access-groups` entitlement, so
-  /// the data-protection keychain fails with error -34018. The login
-  /// keychain is the same choice the Google token store makes.
-  static const macOsOptions = MacOsOptions(usesDataProtectionKeychain: false);
-
   /// Creates the store, optionally injecting [storage] for tests.
   SecureVaultKeyStore({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage(mOptions: macOsOptions);
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const _keyName = 'arrmate_credential_vault_key';
 
@@ -233,7 +233,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
   Future<Uint8List?> read() async {
     if (!usePrimary) {
       _warnOnce(
-        '[CredentialVault] No D-Bus session bus; storing the vault key in a '
+        '[CredentialVault] OS vault not used; storing the vault key in a '
         'private file',
       );
       return fallback.read();
@@ -305,7 +305,7 @@ class _FallbackVaultKeyStore implements VaultKeyStore {
   Future<void> write(Uint8List key) async {
     if (!usePrimary) {
       _warnOnce(
-        '[CredentialVault] No D-Bus session bus; storing the vault key in a '
+        '[CredentialVault] OS vault not used; storing the vault key in a '
         'private file',
       );
       await fallback.write(key);

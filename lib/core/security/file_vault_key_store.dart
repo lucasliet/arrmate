@@ -11,9 +11,10 @@ typedef VaultChmod = Future<int> Function(String filePath);
 
 /// AES key file readable only by the current user.
 ///
-/// Used only on Linux when the Secret Service is unavailable. [chmod] `600`
-/// is applied to an empty file first and is fail-closed: a failed restriction
-/// deletes the temporary file and throws before any key bytes are written.
+/// Used on macOS, and on Linux when the Secret Service is unavailable. [chmod]
+/// `600` is applied to an empty file first and is fail-closed: a failed
+/// restriction deletes the temporary file and throws before any key bytes are
+/// written.
 class FileVaultKeyStore implements VaultKeyStore {
   /// Name of the key file inside the app support directory.
   static const String fileName = 'credential_vault.key';
