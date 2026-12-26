@@ -64,7 +64,9 @@ targets. The runner includes:
 - No keychain entitlement: the ad-hoc signature changes on every build, so
   keychain ACLs would prompt for the login password after each update. The
   Google Drive tokens live in `google_tokens.json` (mode 0600) in the app
-  support directory instead (`FileGoogleTokenStore`).
+  support directory instead (`FileGoogleTokenStore`), and so does the key
+  that encrypts instance credentials, in `credential_vault.key`
+  (`FileVaultKeyStore`).
 - HTTP transport support for user-configured self-hosted servers, matching
   the existing iOS configuration, and a local-network usage description.
 - Registration of the existing `arrmate://` URL scheme.

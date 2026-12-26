@@ -295,26 +295,37 @@ void main() {
     expect(await MemoryVaultKeyStore.shared.read(), before);
   });
 
-  test('uses a file fallback only when the platform is Linux', () async {
-    final file = MemoryVaultKeyStore();
-    final secure = _RejectingKeyStore();
-    final store = createPlatformVaultKeyStore(
-      useSecureStorage: false,
-      secure: secure,
-      file: file,
-      secureTimeout: const Duration(milliseconds: 20),
-    );
-    final key = Uint8List(32);
+  for (final platform in ['linux', 'macos', 'android', 'ios', 'windows']) {
+    final usesFile = platform == 'linux' || platform == 'macos';
+    test(
+      '${usesFile ? 'uses' : 'does not use'} a file fallback on $platform',
+      () async {
+        final file = MemoryVaultKeyStore();
+        final secure = _RejectingKeyStore();
+        final store = createPlatformVaultKeyStore(
+          useSecureStorage: false,
+          operatingSystem: platform,
+          secure: secure,
+          file: file,
+          secureTimeout: const Duration(milliseconds: 20),
+        );
+        final key = Uint8List(32);
 
-    if (Platform.isLinux) {
-      await store.write(key);
-      expect(await file.read(), isNotNull);
-    } else {
-      await expectLater(store.write(key), throwsA(isA<VaultKeyUnavailable>()));
-      expect(secure.writes, 1);
-      expect(await file.read(), isNull);
-    }
-  });
+        if (usesFile) {
+          await store.write(key);
+          expect(secure.writes, 0);
+          expect(await file.read(), isNotNull);
+        } else {
+          await expectLater(
+            store.write(key),
+            throwsA(isA<VaultKeyUnavailable>()),
+          );
+          expect(secure.writes, 1);
+          expect(await file.read(), isNull);
+        }
+      },
+    );
+  }
 
   test('does not fall back to a file outside Linux', () async {
     final file = MemoryVaultKeyStore();
@@ -670,12 +681,26 @@ void main() {
     expect(await file.read(), isNull);
   });
 
-  test('uses the login keychain on macOS', () {
-    expect(
-      SecureVaultKeyStore.macOsOptions.usesDataProtectionKeychain,
-      isFalse,
-    );
-  });
+  test(
+    'keeps the key in a private file on macOS without the keychain',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('arrmate-vault');
+      addTearDown(() => directory.delete(recursive: true));
+      VaultKeyStore openStore() => createPlatformVaultKeyStore(
+        operatingSystem: 'macos',
+        secure: _HangingKeyStore(),
+        file: FileVaultKeyStore(directory: () async => directory),
+        secureTimeout: const Duration(milliseconds: 20),
+      );
+
+      final encoded = await CredentialVault(openStore()).encode([sample()]);
+      final loaded = await CredentialVault(openStore()).load(encoded);
+
+      expect(encoded, contains(credentialCipherPrefix));
+      expect(loaded.instances.single.credentialsUnreadable, isFalse);
+      expect(loaded.instances.single.apiKey, secret);
+    },
+  );
 
   test('restricts the key file before writing the key bytes', () async {
     final directory = await Directory.systemTemp.createTemp(
