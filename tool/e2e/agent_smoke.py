@@ -314,35 +314,39 @@ def launch_app(
 ) -> subprocess.Popen[bytes]:
     launch_env = dict(env)
     xvfb_proc: subprocess.Popen[bytes] | None = None
-    if use_xvfb:
-        xvfb = shutil.which("Xvfb")
-        if not xvfb:
-            raise SmokeFailure("Xvfb is required when DISPLAY is not set")
-        display = _free_display_number()
-        xvfb_proc = subprocess.Popen(
-            [
-                xvfb,
-                f":{display}",
-                "-screen",
-                "0",
-                "1280x800x24",
-                "-nolisten",
-                "tcp",
-            ],
+    try:
+        if use_xvfb:
+            xvfb = shutil.which("Xvfb")
+            if not xvfb:
+                raise SmokeFailure("Xvfb is required when DISPLAY is not set")
+            display = _free_display_number()
+            xvfb_proc = subprocess.Popen(
+                [
+                    xvfb,
+                    f":{display}",
+                    "-screen",
+                    "0",
+                    "1280x800x24",
+                    "-nolisten",
+                    "tcp",
+                ],
+                stdout=log_handle,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            _wait_for_xvfb(display, xvfb_proc)
+            launch_env["DISPLAY"] = f":{display}"
+        proc = subprocess.Popen(
+            [str(binary)],
+            cwd=str(REPO_ROOT),
+            env=launch_env,
             stdout=log_handle,
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-        _wait_for_xvfb(display, xvfb_proc)
-        launch_env["DISPLAY"] = f":{display}"
-    proc = subprocess.Popen(
-        [str(binary)],
-        cwd=str(REPO_ROOT),
-        env=launch_env,
-        stdout=log_handle,
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
+    except Exception:
+        stop_process(xvfb_proc)
+        raise
     proc.xvfb_proc = xvfb_proc  # type: ignore[attr-defined]
     return proc
 
