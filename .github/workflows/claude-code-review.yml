@@ -29,9 +29,9 @@ jobs:
     env:
       ZAI_MODEL: glm-5.3
       # Bots whose pushes may trigger a review. claude-code-action refuses runs
-      # started by any other bot, which left the check red when a Cursor agent
-      # pushed to a PR branch.
-      REVIEW_ALLOWED_BOTS: 'cursor,cursor[bot]'
+      # started by any other bot, which left the check red when a Cursor or
+      # OpenBot agent pushed to a PR branch.
+      REVIEW_ALLOWED_BOTS: 'cursor,cursor[bot],openbotgit,openbotgit[bot]'
       REVIEW_TOOLS: 'Read,Grep,Glob,Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*),mcp__github_inline_comment__create_inline_comment'
       REVIEW_PROMPT: |
         /code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}
