@@ -500,6 +500,9 @@ class AgentActionExecutor {
   /// and per-instance pagination cursors, without touching global UI filter
   /// providers (`historyEventTypeFilterProvider` /
   /// `historyInstanceFilterProvider`).
+  ///
+  /// The returned `cursors` hold only instances with a page left to load, and
+  /// a request carrying `cursors` skips every instance missing from it.
   Future<Map<String, dynamic>> _historyList(Map<String, dynamic> params) async {
     final rawEventType = _optionalString(params, 'eventType');
     HistoryEventType? eventType;
@@ -521,6 +524,7 @@ class AgentActionExecutor {
     }
 
     final instanceFilter = _optionalString(params, 'instanceId');
+    final hasCursors = params['cursors'] != null;
     final defaultPage = _optionalInt(params, 'page') ?? 1;
     final pageSize =
         _optionalInt(params, 'pageSize') ?? agentHistoryDefaultPageSize;
@@ -547,18 +551,22 @@ class AgentActionExecutor {
       }
     }
 
+    bool isRequested(Instance instance) =>
+        (instanceFilter == null || instance.id == instanceFilter) &&
+        (!hasCursors || requestedCursors.containsKey(instance.id));
+
     final radarrInstances = container
         .read(instancesByTypeProvider(InstanceType.radarr))
-        .where((i) => instanceFilter == null || i.id == instanceFilter)
+        .where(isRequested)
         .toList();
     final sonarrInstances = container
         .read(instancesByTypeProvider(InstanceType.sonarr))
-        .where((i) => instanceFilter == null || i.id == instanceFilter)
+        .where(isRequested)
         .toList();
 
     final events = <HistoryEvent>[];
     final failures = <InstanceLoadFailure>[];
-    final nextCursors = <String, int?>{};
+    final nextCursors = <String, int>{};
     var anyHasMore = false;
 
     Future<void> loadForInstance(
@@ -574,8 +582,6 @@ class AgentActionExecutor {
         if (historyPage.hasMore) {
           anyHasMore = true;
           nextCursors[instance.id] = page + 1;
-        } else {
-          nextCursors[instance.id] = null;
         }
       } catch (error) {
         failures.add(

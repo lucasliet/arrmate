@@ -206,7 +206,9 @@ Comportamentos relevantes:
   `requiresNewConfirmation` e `newBelowThresholdHashes`). Para concluir, é
   necessário emitir novo passo 1 com o aviso atualizado.
 - **Histórico**: `history.list` pagina com `pageSize` padrão 25 (1–100),
-  isolado por instância, com `cursors` opcionais.
+  isolado por instância, com `cursors` opcionais. Para continuar, reenvie os
+  `cursors` da resposta anterior: eles trazem só as instâncias com página a
+  carregar, e as ausentes não são consultadas de novo.
 
 ## Semântica e limitações
 

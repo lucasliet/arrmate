@@ -94,6 +94,50 @@ Torrent _torrent(
   );
 }
 
+MovieRepository _movieRepoWithHistory({
+  required int totalRecords,
+  required int idBase,
+}) {
+  final repository = _MockMovieRepository();
+  when(
+    () => repository.getHistory(
+      page: any(named: 'page'),
+      pageSize: any(named: 'pageSize'),
+      eventType: any(named: 'eventType'),
+      includeMovie: any(named: 'includeMovie'),
+    ),
+  ).thenAnswer((invocation) async {
+    final page = invocation.namedArguments[#page] as int;
+    return HistoryPage(
+      page: page,
+      pageSize: 1,
+      totalRecords: totalRecords,
+      records: [
+        HistoryEvent(
+          id: idBase + page,
+          eventType: HistoryEventType.grabbed,
+          date: DateTime.utc(2026, 12, 24, page),
+          sourceTitle: 'Dune.2021.1080p',
+          quality: const MediaQuality(
+            revision: 1,
+            quality: QualityInfo(
+              id: 1,
+              name: 'Bluray-1080p',
+              source: 'bluray',
+              resolution: 1080,
+            ),
+          ),
+        ),
+      ],
+    );
+  });
+  return repository;
+}
+
+List<int> _historyIds(Map<String, dynamic> result) => [
+  for (final item in result['items'] as List) item['id'] as int,
+];
+
 void main() {
   setUpAll(() {
     registerFallbackValue(Instance.radarrVoid);
@@ -329,6 +373,63 @@ void main() {
           HistoryEventType.failed,
         );
         expect(container.read(historyInstanceFilterProvider), 'other-instance');
+      },
+    );
+
+    test(
+      'history.list cursors can be sent back until every instance is exhausted',
+      () async {
+        final shortHistory = Instance(
+          id: 'radarr-1',
+          type: InstanceType.radarr,
+          url: 'http://127.0.0.1:7878',
+          apiKey: 'k1',
+        );
+        final longHistory = Instance(
+          id: 'radarr-2',
+          type: InstanceType.radarr,
+          url: 'http://127.0.0.1:7879',
+          apiKey: 'k2',
+        );
+        final shortRepo = _movieRepoWithHistory(totalRecords: 1, idBase: 100);
+        final longRepo = _movieRepoWithHistory(totalRecords: 2, idBase: 200);
+
+        final container = ProviderContainer(
+          overrides: [
+            instancesProvider.overrideWith(
+              () => _MutableInstancesNotifier([shortHistory, longHistory]),
+            ),
+            movieRepositoryForInstanceProvider(
+              shortHistory,
+            ).overrideWithValue(shortRepo),
+            movieRepositoryForInstanceProvider(
+              longHistory,
+            ).overrideWithValue(longRepo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final server = AgentServer(
+          container: container,
+          routerResolver: () => null,
+          enableSemantics: false,
+        );
+        addTearDown(server.stop);
+
+        final page1 = await server.actionExecutor.execute('history.list', {
+          'pageSize': 1,
+        });
+        expect(_historyIds(page1), unorderedEquals([101, 201]));
+        expect(page1['hasMore'], isTrue);
+        expect(page1['cursors'], {'radarr-2': 2});
+
+        final page2 = await server.actionExecutor.execute('history.list', {
+          'pageSize': 1,
+          'cursors': page1['cursors'],
+        });
+        expect(_historyIds(page2), [202]);
+        expect(page2['hasMore'], isFalse);
+        expect(page2['cursors'], isEmpty);
       },
     );
 
