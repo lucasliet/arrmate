@@ -286,6 +286,25 @@ def wait_for_health_ready(
     raise SmokeFailure(f"Agent /v1/health did not become ready: {last}")
 
 
+def _free_display_number() -> int:
+    for number in range(99, 200):
+        if not Path(f"/tmp/.X{number}-lock").exists():
+            return number
+    raise SmokeFailure("No free Xvfb display number is available")
+
+
+def _wait_for_xvfb(display: int, proc: subprocess.Popen[bytes], timeout: float = 10.0) -> None:
+    lock = Path(f"/tmp/.X{display}-lock")
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise SmokeFailure(f"Xvfb exited before display :{display} became ready")
+        if lock.exists():
+            return
+        time.sleep(0.1)
+    raise SmokeFailure(f"Xvfb display :{display} did not become ready")
+
+
 def launch_app(
     binary: Path,
     env: dict[str, str],
@@ -293,24 +312,48 @@ def launch_app(
     *,
     use_xvfb: bool,
 ) -> subprocess.Popen[bytes]:
-    cmd: list[str] = []
+    launch_env = dict(env)
+    xvfb_proc: subprocess.Popen[bytes] | None = None
     if use_xvfb:
-        xvfb = shutil.which("xvfb-run")
+        xvfb = shutil.which("Xvfb")
         if not xvfb:
-            raise SmokeFailure("xvfb-run is required when DISPLAY is not set")
-        cmd.extend([xvfb, "-a", "--server-args=-screen 0 1280x800x24"])
-    cmd.append(str(binary))
-    return subprocess.Popen(
-        cmd,
+            raise SmokeFailure("Xvfb is required when DISPLAY is not set")
+        display = _free_display_number()
+        xvfb_proc = subprocess.Popen(
+            [
+                xvfb,
+                f":{display}",
+                "-screen",
+                "0",
+                "1280x800x24",
+                "-nolisten",
+                "tcp",
+            ],
+            stdout=log_handle,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        _wait_for_xvfb(display, xvfb_proc)
+        launch_env["DISPLAY"] = f":{display}"
+    proc = subprocess.Popen(
+        [str(binary)],
         cwd=str(REPO_ROOT),
-        env=env,
+        env=launch_env,
         stdout=log_handle,
         stderr=subprocess.STDOUT,
+        start_new_session=True,
     )
+    proc.xvfb_proc = xvfb_proc  # type: ignore[attr-defined]
+    return proc
 
 
 def stop_process(proc: subprocess.Popen[bytes] | None, timeout: float = 15.0) -> None:
+    """Ask [proc] to exit with SIGTERM, then force-kill on timeout."""
     if proc is None or proc.poll() is not None:
+        xvfb_proc = getattr(proc, "xvfb_proc", None) if proc is not None else None
+        if xvfb_proc is not None:
+            stop_process(xvfb_proc, timeout=timeout)
+            proc.xvfb_proc = None  # type: ignore[attr-defined]
         return
     try:
         proc.send_signal(signal.SIGTERM)
@@ -318,6 +361,10 @@ def stop_process(proc: subprocess.Popen[bytes] | None, timeout: float = 15.0) ->
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait(timeout=5)
+    xvfb_proc = getattr(proc, "xvfb_proc", None)
+    if xvfb_proc is not None:
+        stop_process(xvfb_proc, timeout=timeout)
+        proc.xvfb_proc = None  # type: ignore[attr-defined]
 
 
 def build_linux_debug() -> Path:
@@ -1046,6 +1093,9 @@ def main() -> int:
                 # Stop Run #1 cleanly and verify info file cleanup + vault key chmod 600.
                 stop_process(app_proc)
                 app_proc = None
+                deadline = time.monotonic() + 5.0
+                while info_file.exists() and time.monotonic() < deadline:
+                    time.sleep(0.1)
                 if info_file.exists():
                     raise SmokeFailure(
                         "Agent info file was not removed on graceful shutdown"
