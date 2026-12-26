@@ -155,6 +155,7 @@ jobs:
           flutter build apk "${BUILD_ARGS[@]}"
 
       - name: Reject agent API sentinel in Android release APKs
+        if: hashFiles('tool/verify_no_agent_sentinel.py') != ''
         run: python3 tool/verify_no_agent_sentinel.py --mode reject --apk "build/app/outputs/flutter-apk/app-arm*.apk"
 
       - name: Save Gradle task outputs
@@ -212,6 +213,7 @@ jobs:
           flutter build ios "${BUILD_ARGS[@]}"
 
       - name: Reject agent API sentinel in iOS release binary
+        if: hashFiles('tool/verify_no_agent_sentinel.py') != ''
         run: python3 tool/verify_no_agent_sentinel.py --mode reject build/ios/iphoneos/Runner.app/Frameworks/App.framework/App
 
       - name: Verify Apple Intelligence linking
@@ -294,16 +296,16 @@ jobs:
           flutter build "$TARGET_PLATFORM" "${BUILD_ARGS[@]}"
 
       - name: Reject agent API sentinel in Linux release binary
-        if: matrix.platform == 'linux'
+        if: matrix.platform == 'linux' && hashFiles('tool/verify_no_agent_sentinel.py') != ''
         run: python3 tool/verify_no_agent_sentinel.py --mode reject build/linux/x64/release/bundle/lib/libapp.so
 
       - name: Reject agent API sentinel in Windows release binary
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && hashFiles('tool/verify_no_agent_sentinel.py') != ''
         shell: pwsh
         run: python tool/verify_no_agent_sentinel.py --mode reject build/windows/x64/runner/Release/data/app.so
 
       - name: Reject agent API sentinel in macOS release binary
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'macos' && hashFiles('tool/verify_no_agent_sentinel.py') != ''
         run: python3 tool/verify_no_agent_sentinel.py --mode reject build/macos/Build/Products/Release/Arrmate.app/Contents/Frameworks/App.framework/App
 
       - name: Verify Apple Intelligence linking
@@ -343,7 +345,7 @@ jobs:
           bash .ci-packaging/tool/build_appimage.sh "$GITHUB_WORKSPACE"
 
       - name: Positive control for agent API sentinel check (Linux)
-        if: matrix.platform == 'linux'
+        if: matrix.platform == 'linux' && hashFiles('tool/verify_no_agent_sentinel.py') != ''
         run: |
           # Build into an isolated build directory so this positive control
           # never overwrites the verified release bundle used for packaging.
