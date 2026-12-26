@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:collection';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/platform/platform_capabilities.dart';
@@ -13,6 +15,9 @@ import 'media_preview_details_provider.dart';
 
 /// Requests sent at once while resolving the people of many titles.
 const _batchSize = 6;
+
+/// How long to wait for a series that did not answer in the default time.
+const _slowSeriesTimeout = Duration(seconds: 60);
 
 /// How long the credits of the whole Radarr library are reused.
 const _creditIndexLifetime = Duration(minutes: 10);
@@ -150,10 +155,15 @@ final seriesCastStoreProvider = Provider<SeriesCastStore>(
   (ref) => SeriesCastStore(),
 );
 
+String _failureReason(Object error) => error is DioException
+    ? '${error.type.name} ${error.response?.statusCode ?? ''}'.trimRight()
+    : '${error.runtimeType}';
+
 /// Cast of every series in the library, growing as each one is looked up.
 ///
 /// Sonarr exposes no cast, so the public metadata server is asked once per
-/// series and the answers are kept on the device. Closing the last listener
+/// series and the answers are kept on the device. A series that fails is asked
+/// once more, with a longer timeout, after the others. Closing the last listener
 /// stops the lookup; the next one resumes from what was stored. The web build
 /// asks nothing: that server sends no CORS headers.
 final seriesCastIndexProvider = StreamProvider.autoDispose<SeriesCastIndex>((
@@ -190,37 +200,56 @@ final seriesCastIndexProvider = StreamProvider.autoDispose<SeriesCastIndex>((
     return;
   }
 
-  var failed = 0;
+  Future<(int, bool)> lookUp(int id, Duration? receiveTimeout) async {
+    try {
+      final names = await service.getSeriesCastNames(
+        id,
+        receiveTimeout: receiveTimeout,
+      );
+      stored[id] = StoredSeriesCast(
+        fetchedAt: DateTime.now(),
+        names: names.map(personNameKey).toSet(),
+      );
+      return (id, true);
+    } catch (e) {
+      logger.warning(
+        '[SeriesCastIndex] Cast unavailable for $id: ${_failureReason(e)}',
+      );
+      return (id, false);
+    }
+  }
+
+  final failed = <int>{};
   try {
     yield snapshot();
-    for (var start = 0; start < pending.length; start += _batchSize) {
-      final batch = pending.skip(start).take(_batchSize).toList();
-      final fetched = await Future.wait(
-        batch.map((id) async {
-          try {
-            final names = await service.getSeriesCastNames(id);
-            stored[id] = StoredSeriesCast(
-              fetchedAt: DateTime.now(),
-              names: names.map(personNameKey).toSet(),
-            );
-            return true;
-          } catch (e) {
-            logger.warning(
-              '[SeriesCastIndex] Cast unavailable for $id: ${e.runtimeType}',
-            );
-            return false;
-          }
-        }),
-      );
-      failed += fetched.where((succeeded) => !succeeded).length;
-      if (!fetched.contains(true)) {
-        // The server is unreachable; the rest would only fail one by one.
-        failed += pending.length - start - batch.length;
-        break;
+    for (final receiveTimeout in const [null, _slowSeriesTimeout]) {
+      final queue = Queue.of(receiveTimeout == null ? pending : [...failed]);
+      final running = <int, Future<(int, bool)>>{};
+      var failuresInARow = 0;
+      while (queue.isNotEmpty || running.isNotEmpty) {
+        while (queue.isNotEmpty && running.length < _batchSize) {
+          final id = queue.removeFirst();
+          running[id] = lookUp(id, receiveTimeout);
+        }
+        final (id, succeeded) = await Future.any(running.values);
+        running.remove(id);
+        if (succeeded) {
+          failuresInARow = 0;
+          failed.remove(id);
+        } else {
+          failuresInARow++;
+          failed.add(id);
+        }
+        if (failuresInARow == _batchSize) {
+          // The server is unreachable; the rest would only fail one by one.
+          failed.addAll(queue);
+          queue.clear();
+        }
+        yield snapshot(failed: failed.length);
       }
-      yield snapshot(failed: failed);
+      if (failed.isEmpty || failuresInARow >= _batchSize) break;
     }
-    yield snapshot(failed: failed, isComplete: true);
+    yield snapshot(failed: failed.length, isComplete: true);
   } finally {
     await store.save(stored);
   }
