@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/semantics_identifiers.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
@@ -52,140 +53,147 @@ class _QueueOptionsSheetState extends State<QueueOptionsSheet> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.78,
-      minChildSize: 0.55,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Column(
-          children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                width: 32,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurfaceVariant.withValues(
-                    alpha: 0.4,
+    return Semantics(
+      identifier: SemanticsIdentifiers.queueOptionsSheet,
+      container: true,
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.78,
+        minChildSize: 0.55,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) {
+          return Column(
+            children: [
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  width: 32,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.4,
+                    ),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.queueOptions,
-                      style: theme.textTheme.titleLarge,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.queueOptions,
+                        style: theme.textTheme.titleLarge,
+                      ),
                     ),
-                  ),
-                  TextButton(onPressed: _reset, child: Text(l10n.commonReset)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                children: [
-                  _SectionTitle(label: l10n.queueFilterSection),
-                  const SizedBox(height: 8),
-                  _buildInstanceField(l10n),
-                  const SizedBox(height: 12),
-                  _buildTextFilter(
-                    keyName: 'Protocol',
-                    label: l10n.commonProtocol,
-                    anyLabel: l10n.queueAnyProtocol,
-                    value: _protocol,
-                    values: _protocols,
-                    onChanged: (value) => setState(() => _protocol = value),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTextFilter(
-                    keyName: 'Client',
-                    label: l10n.commonClient,
-                    anyLabel: l10n.queueAnyClient,
-                    value: _downloadClient,
-                    values: _downloadClients,
-                    onChanged: (value) =>
-                        setState(() => _downloadClient = value),
-                  ),
-                  SwitchListTile(
-                    title: Text(l10n.queueProblemsOnly),
-                    subtitle: Text(l10n.queueProblemsOnlySubtitle),
-                    value: _issuesOnly,
-                    onChanged: (value) => setState(() => _issuesOnly = value),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  const Divider(height: 32),
-                  _SectionTitle(label: l10n.commonSortBy),
-                  RadioGroup<QueueSortField>(
-                    groupValue: _sortField,
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _sortField = value);
-                      }
-                    },
-                    child: Column(
-                      children: [
-                        RadioListTile<QueueSortField>(
-                          title: Text(l10n.labelSortTitle),
-                          value: QueueSortField.title,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        RadioListTile<QueueSortField>(
-                          title: Text(l10n.labelSortAdded),
-                          value: QueueSortField.added,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ],
+                    TextButton(
+                      onPressed: _reset,
+                      child: Text(l10n.commonReset),
                     ),
-                  ),
-                  const Divider(height: 32),
-                  _SectionTitle(label: l10n.queueDirection),
-                  RadioGroup<bool>(
-                    groupValue: _ascending,
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _ascending = value);
-                      }
-                    },
-                    child: Column(
-                      children: [
-                        RadioListTile<bool>(
-                          title: Text(l10n.queueAscending),
-                          value: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        RadioListTile<bool>(
-                          title: Text(l10n.queueDescending),
-                          value: false,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _apply,
-                  child: Text(l10n.commonApply),
+                  ],
                 ),
               ),
-            ),
-          ],
-        );
-      },
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    _SectionTitle(label: l10n.queueFilterSection),
+                    const SizedBox(height: 8),
+                    _buildInstanceField(l10n),
+                    const SizedBox(height: 12),
+                    _buildTextFilter(
+                      keyName: 'Protocol',
+                      label: l10n.commonProtocol,
+                      anyLabel: l10n.queueAnyProtocol,
+                      value: _protocol,
+                      values: _protocols,
+                      onChanged: (value) => setState(() => _protocol = value),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTextFilter(
+                      keyName: 'Client',
+                      label: l10n.commonClient,
+                      anyLabel: l10n.queueAnyClient,
+                      value: _downloadClient,
+                      values: _downloadClients,
+                      onChanged: (value) =>
+                          setState(() => _downloadClient = value),
+                    ),
+                    SwitchListTile(
+                      title: Text(l10n.queueProblemsOnly),
+                      subtitle: Text(l10n.queueProblemsOnlySubtitle),
+                      value: _issuesOnly,
+                      onChanged: (value) => setState(() => _issuesOnly = value),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    const Divider(height: 32),
+                    _SectionTitle(label: l10n.commonSortBy),
+                    RadioGroup<QueueSortField>(
+                      groupValue: _sortField,
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _sortField = value);
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          RadioListTile<QueueSortField>(
+                            title: Text(l10n.labelSortTitle),
+                            value: QueueSortField.title,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          RadioListTile<QueueSortField>(
+                            title: Text(l10n.labelSortAdded),
+                            value: QueueSortField.added,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 32),
+                    _SectionTitle(label: l10n.queueDirection),
+                    RadioGroup<bool>(
+                      groupValue: _ascending,
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _ascending = value);
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          RadioListTile<bool>(
+                            title: Text(l10n.queueAscending),
+                            value: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          RadioListTile<bool>(
+                            title: Text(l10n.queueDescending),
+                            value: false,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _apply,
+                    child: Text(l10n.commonApply),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 

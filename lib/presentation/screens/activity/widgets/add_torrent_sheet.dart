@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/semantics_identifiers.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/file_dialog.dart';
 import '../../../../domain/models/models.dart';
@@ -123,167 +124,173 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
   Widget build(BuildContext context) {
     // Basic validation: either file path or text must not be empty (handled on submit too, but validator helps)
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Column(
-          children: [
-            AppBar(
-              title: Text(context.l10n.torrentAddTorrent),
-              automaticallyImplyLeading: false,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: scrollController,
-                padding: const EdgeInsets.all(16),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.l10n.torrentAddSource,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          color: context.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+    return Semantics(
+      identifier: SemanticsIdentifiers.addTorrentSheet,
+      container: true,
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.9,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) {
+          return Column(
+            children: [
+              AppBar(
+                title: Text(context.l10n.torrentAddTorrent),
+                automaticallyImplyLeading: false,
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.l10n.torrentAddSource,
+                          style: context.textTheme.titleMedium?.copyWith(
+                            color: context.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
 
-                      // File Picker Button
-                      if (_selectedFile case final file?) ...[
-                        Card(
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            leading: const Icon(Icons.insert_drive_file),
-                            title: Text(file.name),
-                            subtitle: switch (_pathOf(file)) {
-                              final path? => Text(path),
-                              null => null,
-                            },
-                            trailing: IconButton(
-                              icon: const Icon(Icons.close),
-                              onPressed: () =>
-                                  setState(() => _selectedFile = null),
+                        // File Picker Button
+                        if (_selectedFile case final file?) ...[
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: ListTile(
+                              leading: const Icon(Icons.insert_drive_file),
+                              title: Text(file.name),
+                              subtitle: switch (_pathOf(file)) {
+                                final path? => Text(path),
+                                null => null,
+                              },
+                              trailing: IconButton(
+                                icon: const Icon(Icons.close),
+                                onPressed: () =>
+                                    setState(() => _selectedFile = null),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Center(child: Text(context.l10n.torrentAddOr)),
-                        const SizedBox(height: 16),
-                      ] else ...[
-                        OutlinedButton.icon(
-                          onPressed: _urlsController.text.isEmpty
-                              ? _pickTorrentFile
-                              : null, // Disable if text has content
-                          icon: const Icon(Icons.file_upload),
-                          label: Text(context.l10n.torrentSelectFile),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.all(16),
+                          const SizedBox(height: 16),
+                          Center(child: Text(context.l10n.torrentAddOr)),
+                          const SizedBox(height: 16),
+                        ] else ...[
+                          OutlinedButton.icon(
+                            onPressed: _urlsController.text.isEmpty
+                                ? _pickTorrentFile
+                                : null, // Disable if text has content
+                            icon: const Icon(Icons.file_upload),
+                            label: Text(context.l10n.torrentSelectFile),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.all(16),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // URLs Input
+                        if (_selectedFile == null)
+                          TextFormField(
+                            controller: _urlsController,
+                            maxLines: 3,
+                            decoration: InputDecoration(
+                              labelText: context.l10n.torrentUrlsLabel,
+                              hintText: context.l10n.torrentUrlsHint,
+                              border: const OutlineInputBorder(),
+                              alignLabelWithHint: true,
+                            ),
+                            onChanged: (_) => setState(
+                              () {},
+                            ), // rebuild to toggle file button
+                          ),
+
+                        const SizedBox(height: 24),
+                        Text(
+                          context.l10n.torrentAddOptions,
+                          style: context.textTheme.titleMedium?.copyWith(
+                            color: context.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                      ],
+                        const SizedBox(height: 12),
 
-                      // URLs Input
-                      if (_selectedFile == null)
                         TextFormField(
-                          controller: _urlsController,
-                          maxLines: 3,
+                          controller: _savePathController,
                           decoration: InputDecoration(
-                            labelText: context.l10n.torrentUrlsLabel,
-                            hintText: context.l10n.torrentUrlsHint,
+                            labelText: context.l10n.torrentSavePathOptional,
+                            prefixIcon: const Icon(Icons.folder_open),
                             border: const OutlineInputBorder(),
-                            alignLabelWithHint: true,
                           ),
-                          onChanged: (_) =>
-                              setState(() {}), // rebuild to toggle file button
+                        ),
+                        const SizedBox(height: 12),
+
+                        CategoryAutocompleteField(
+                          controller: _categoryController,
+                          onFetchCategories: () async {
+                            final notifier = ref.read(
+                              qbittorrentTorrentsProvider.notifier,
+                            );
+                            return await notifier.fetchCategories();
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        TagsAutocompleteField(
+                          selectedTags: _selectedTags,
+                          onTagsChanged: (tags) {
+                            setState(() => _selectedTags = tags);
+                          },
+                          onFetchTags: () async {
+                            final notifier = ref.read(
+                              qbittorrentTorrentsProvider.notifier,
+                            );
+                            return await notifier.fetchTags();
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        SwitchListTile(
+                          title: Text(context.l10n.torrentStartPaused),
+                          value: _startPaused,
+                          onChanged: (val) =>
+                              setState(() => _startPaused = val),
+                          contentPadding: EdgeInsets.zero,
                         ),
 
-                      const SizedBox(height: 24),
-                      Text(
-                        context.l10n.torrentAddOptions,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          color: context.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                        const SizedBox(height: 24),
+
+                        FilledButton(
+                          onPressed: _isSubmitting ? null : _submit,
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(context.l10n.torrentAddTorrent),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      TextFormField(
-                        controller: _savePathController,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.torrentSavePathOptional,
-                          prefixIcon: const Icon(Icons.folder_open),
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      CategoryAutocompleteField(
-                        controller: _categoryController,
-                        onFetchCategories: () async {
-                          final notifier = ref.read(
-                            qbittorrentTorrentsProvider.notifier,
-                          );
-                          return await notifier.fetchCategories();
-                        },
-                      ),
-                      const SizedBox(height: 12),
-
-                      TagsAutocompleteField(
-                        selectedTags: _selectedTags,
-                        onTagsChanged: (tags) {
-                          setState(() => _selectedTags = tags);
-                        },
-                        onFetchTags: () async {
-                          final notifier = ref.read(
-                            qbittorrentTorrentsProvider.notifier,
-                          );
-                          return await notifier.fetchTags();
-                        },
-                      ),
-                      const SizedBox(height: 12),
-
-                      SwitchListTile(
-                        title: Text(context.l10n.torrentStartPaused),
-                        value: _startPaused,
-                        onChanged: (val) => setState(() => _startPaused = val),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      FilledButton(
-                        onPressed: _isSubmitting ? null : _submit,
-                        child: _isSubmitting
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.torrentAddTorrent),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }

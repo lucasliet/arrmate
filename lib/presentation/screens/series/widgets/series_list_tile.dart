@@ -38,38 +38,41 @@ class SeriesListTile extends StatelessWidget {
       color: isSelected
           ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
           : null,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Row(
-          children: [
-            SizedBox(width: 80, height: 120, child: _buildPoster(context)),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildIcons(context),
-                    const SizedBox(height: 4),
-                    Text(
-                      series.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+      child: Semantics(
+        selected: isSelected,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Row(
+            children: [
+              SizedBox(width: 80, height: 120, child: _buildPoster(context)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildIcons(context),
+                      const SizedBox(height: 4),
+                      Text(
+                        series.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    _buildSubtitle(context),
-                    const SizedBox(height: 4),
-                    _buildInfo(context),
-                  ],
+                      const SizedBox(height: 4),
+                      _buildSubtitle(context),
+                      const SizedBox(height: 4),
+                      _buildInfo(context),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

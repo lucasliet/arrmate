@@ -689,6 +689,8 @@ class Lab:
         self.sim: dict[str, dict] = {}
         self.files: dict[str, list[dict]] = {}
         self.last_tick = time.monotonic()
+        self.qbit_reject_auth = False
+        self.qbit_login_attempts = 0
 
         self._movies()
         self._series()
@@ -2914,6 +2916,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"message": f"Unhandled {method} {path}"}, 404)
 
     def _qbit_authorized(self) -> bool:
+        if LAB.qbit_reject_auth:
+            return False
         header = self.headers.get("Authorization", "")
         if header == f"Bearer {QBIT_BEARER}":
             return True
@@ -2922,10 +2926,31 @@ class Handler(BaseHTTPRequestHandler):
 
     def _qbit(self, method: str, path: str, query: dict, body: bytes) -> None:
         fields, uploads = self._form(body) if method == "POST" else ({}, [])
+        if path == "/__lab/qbit-auth":
+            if method == "POST":
+                payload = self._json_body(body)
+                with LOCK:
+                    if "rejectAuth" in payload:
+                        LAB.qbit_reject_auth = bool(payload["rejectAuth"])
+                    if payload.get("resetAttempts"):
+                        LAB.qbit_login_attempts = 0
+            self._json(
+                {
+                    "rejectAuth": LAB.qbit_reject_auth,
+                    "loginAttempts": LAB.qbit_login_attempts,
+                }
+            )
+            return
         if path == "/api/v2/auth/login" and method == "POST":
+            with LOCK:
+                LAB.qbit_login_attempts += 1
             username = (fields.get("username") or [""])[0]
             password = (fields.get("password") or [""])[0]
-            if username == QBIT_USER and password == QBIT_PASSWORD:
+            if (
+                not LAB.qbit_reject_auth
+                and username == QBIT_USER
+                and password == QBIT_PASSWORD
+            ):
                 self._text(
                     "Ok.",
                     extra={"Set-Cookie": f"SID={QBIT_SID}; Path=/; HttpOnly"},

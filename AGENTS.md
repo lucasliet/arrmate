@@ -167,6 +167,9 @@ and **qBittorrent** (for downloads).
 
 ## Project Structure & Module Organization
 
+- `lib/agent`: Local development-only agent HTTP API — loopback server,
+  state reader, semantics snapshot, action catalog/executor/validation,
+  confirmation tokens, auth lock and redaction (`docs/agent-api.md`).
 - `lib/core`: Shared logic, constants, extensions, and utilities, including
   background services (`/services`) and the app language model (`/l10n`).
 - `lib/l10n`: ARB translation files and the generated `AppLocalizations`.

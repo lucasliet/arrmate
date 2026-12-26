@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/semantics_identifiers.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/purge_service.dart';
 import '../../../core/utils/formatters.dart';
@@ -203,48 +204,52 @@ Future<SeedingAction?> showSeedingWarningDialog({
   return showDialog<SeedingAction>(
     context: context,
     builder: (context) {
-      return AlertDialog(
-        title: Text(context.l10n.purgeTorrentsStillSeeding),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.purgeTorrentsBelowMinimum(
-                  belowThreshold.length,
-                  minimumSeedingDays,
+      return Semantics(
+        identifier: SemanticsIdentifiers.seedingWarningDialog,
+        container: true,
+        child: AlertDialog(
+          title: Text(context.l10n.purgeTorrentsStillSeeding),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.purgeTorrentsBelowMinimum(
+                    belowThreshold.length,
+                    minimumSeedingDays,
+                  ),
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              ...belowThreshold.map((t) => TorrentSeedingTile(torrent: t)),
-              const SizedBox(height: 12),
-              Text(
-                footnote ?? context.l10n.purgeTitleRemovedEitherWay,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, SeedingAction.cancel),
-            child: Text(context.l10n.commonCancel),
-          ),
-          FilledButton.tonal(
-            onPressed: () =>
-                Navigator.pop(context, SeedingAction.keepBelowThreshold),
-            child: Text(context.l10n.purgeKeepSeeding),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+                const SizedBox(height: 12),
+                ...belowThreshold.map((t) => TorrentSeedingTile(torrent: t)),
+                const SizedBox(height: 12),
+                Text(
+                  footnote ?? context.l10n.purgeTitleRemovedEitherWay,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
-            onPressed: () => Navigator.pop(context, SeedingAction.deleteAll),
-            child: Text(context.l10n.purgeDeleteAll),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, SeedingAction.cancel),
+              child: Text(context.l10n.commonCancel),
+            ),
+            FilledButton.tonal(
+              onPressed: () =>
+                  Navigator.pop(context, SeedingAction.keepBelowThreshold),
+              child: Text(context.l10n.purgeKeepSeeding),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, SeedingAction.deleteAll),
+              child: Text(context.l10n.purgeDeleteAll),
+            ),
+          ],
+        ),
       );
     },
   );
@@ -264,35 +269,39 @@ Future<bool?> showSingleTorrentSeedingWarning({
   return showDialog<bool>(
     context: context,
     builder: (context) {
-      return AlertDialog(
-        title: Text(context.l10n.purgeTorrentStillSeeding),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.purgeTorrentBelowMinimum(minimumSeedingDays),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              TorrentSeedingTile(torrent: torrent),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.purgeKeepTorrent),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+      return Semantics(
+        identifier: SemanticsIdentifiers.singleTorrentSeedingWarningDialog,
+        container: true,
+        child: AlertDialog(
+          title: Text(context.l10n.purgeTorrentStillSeeding),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.purgeTorrentBelowMinimum(minimumSeedingDays),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                TorrentSeedingTile(torrent: torrent),
+              ],
             ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.purgeDeleteAnyway),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.purgeKeepTorrent),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.purgeDeleteAnyway),
+            ),
+          ],
+        ),
       );
     },
   );

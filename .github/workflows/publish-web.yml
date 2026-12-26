@@ -52,6 +52,9 @@ jobs:
             exit 1
           fi
 
+      - name: Reject agent API sentinel in the web bundle
+        run: python3 tool/verify_no_agent_sentinel.py --mode reject build/web/main.dart.js "build/web/*.js"
+
       - name: Add GitHub Pages SPA fallback
         run: cp build/web/index.html build/web/404.html
 

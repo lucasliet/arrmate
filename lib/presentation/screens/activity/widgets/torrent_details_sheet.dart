@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/semantics_identifiers.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/torrent_deletion_rules.dart';
 import '../../../../domain/models/models.dart';
 import '../../../providers/data_providers.dart';
 import '../../../providers/instances_provider.dart';
@@ -56,11 +58,15 @@ class TorrentDetailsSheet extends ConsumerWidget {
             )
             .firstOrNull ??
         torrent;
-    return _TorrentDetailsBody(
-      torrent: current,
-      link: link,
-      showOpenInLibrary: showOpenInLibrary,
-      onPausedChanged: onPausedChanged,
+    return Semantics(
+      identifier: SemanticsIdentifiers.torrentDetailsSheet,
+      container: true,
+      child: _TorrentDetailsBody(
+        torrent: current,
+        link: link,
+        showOpenInLibrary: showOpenInLibrary,
+        onPausedChanged: onPausedChanged,
+      ),
     );
   }
 }
@@ -539,9 +545,10 @@ class _TorrentDetailsBody extends ConsumerWidget {
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final minimumSeedingDays = ref.read(settingsProvider).minimumSeedingDays;
-    final minimumSeconds = minimumSeedingDays * 86400;
-    final needsWarning =
-        torrent.status.isSeeding && torrent.seedingTime < minimumSeconds;
+    final needsWarning = singleTorrentNeedsSeedingWarning(
+      torrent,
+      minimumSeedingDays: minimumSeedingDays,
+    );
 
     if (needsWarning) {
       final confirmed = await showSingleTorrentSeedingWarning(
@@ -564,69 +571,73 @@ class _TorrentDetailsBody extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          return AlertDialog(
-            title: Text(context.l10n.torrentRemoveTitle),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.l10n.torrentRemoveConfirm(torrent.name)),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  title: Text(context.l10n.torrentAlsoDeleteFiles),
-                  contentPadding: EdgeInsets.zero,
-                  value: deleteFiles,
-                  onChanged: (val) =>
-                      setState(() => deleteFiles = val ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
+          return Semantics(
+            identifier: SemanticsIdentifiers.torrentRemoveDialog,
+            container: true,
+            child: AlertDialog(
+              title: Text(context.l10n.torrentRemoveTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.l10n.torrentRemoveConfirm(torrent.name)),
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    title: Text(context.l10n.torrentAlsoDeleteFiles),
+                    contentPadding: EdgeInsets.zero,
+                    value: deleteFiles,
+                    onChanged: (val) =>
+                        setState(() => deleteFiles = val ?? false),
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(context.l10n.commonCancel),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    final dialogNavigator = Navigator.of(context);
+                    final sheetNavigator = Navigator.of(outerContext);
+
+                    try {
+                      await ref
+                          .read(qbittorrentTorrentsProvider.notifier)
+                          .deleteTorrents([
+                            torrent.hash,
+                          ], deleteFiles: deleteFiles);
+
+                      if (dialogNavigator.canPop()) {
+                        dialogNavigator.pop();
+                      }
+                      if (sheetNavigator.canPop()) {
+                        sheetNavigator.pop();
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              context.l10n.torrentRemoveFailed(
+                                describeError(e, context.l10n),
+                              ),
+                            ),
+                            backgroundColor: context.colorScheme.error,
+                          ),
+                        );
+                        Navigator.pop(context);
+                      }
+                    }
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.colorScheme.error,
+                  ),
+                  child: Text(context.l10n.torrentRemove),
                 ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  final dialogNavigator = Navigator.of(context);
-                  final sheetNavigator = Navigator.of(outerContext);
-
-                  try {
-                    await ref
-                        .read(qbittorrentTorrentsProvider.notifier)
-                        .deleteTorrents([
-                          torrent.hash,
-                        ], deleteFiles: deleteFiles);
-
-                    if (dialogNavigator.canPop()) {
-                      dialogNavigator.pop();
-                    }
-                    if (sheetNavigator.canPop()) {
-                      sheetNavigator.pop();
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            context.l10n.torrentRemoveFailed(
-                              describeError(e, context.l10n),
-                            ),
-                          ),
-                          backgroundColor: context.colorScheme.error,
-                        ),
-                      );
-                      Navigator.pop(context);
-                    }
-                  }
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.colorScheme.error,
-                ),
-                child: Text(context.l10n.torrentRemove),
-              ),
-            ],
           );
         },
       ),

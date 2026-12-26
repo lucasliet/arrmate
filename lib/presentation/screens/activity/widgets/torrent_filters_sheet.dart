@@ -1,3 +1,4 @@
+import 'package:arrmate/core/constants/semantics_identifiers.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/shared/widgets/filter_sections.dart';
 import 'package:flutter/material.dart';
@@ -70,102 +71,107 @@ class _TorrentFiltersSheetState extends State<TorrentFiltersSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: FractionallySizedBox(
-        heightFactor: 0.9,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text(context.l10n.torrentFiltersTitle),
-              subtitle: Text(context.l10n.torrentFiltersSubtitle),
-              trailing: IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
+    return Semantics(
+      identifier: SemanticsIdentifiers.torrentFiltersSheet,
+      container: true,
+      child: SafeArea(
+        child: FractionallySizedBox(
+          heightFactor: 0.9,
+          child: Column(
+            children: [
+              ListTile(
+                title: Text(context.l10n.torrentFiltersTitle),
+                subtitle: Text(context.l10n.torrentFiltersSubtitle),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ChoiceSection<TorrentStatusFilter>(
-                      title: context.l10n.commonStatus,
-                      values: TorrentStatusFilter.values,
-                      selected: _query.status,
-                      labelBuilder: (value) =>
-                          value.localizedLabel(context.l10n),
-                      onSelected: (value) => setState(
-                        () => _query = _query.copyWith(status: value),
-                      ),
-                    ),
-                    if (widget.showLinkFilters)
-                      ChoiceSection<TorrentLinkFilter>(
-                        title: context.l10n.torrentFilterLibraryLink,
-                        values: TorrentLinkFilter.values,
-                        selected: _query.linkFilter,
+              const Divider(height: 1),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ChoiceSection<TorrentStatusFilter>(
+                        title: context.l10n.commonStatus,
+                        values: TorrentStatusFilter.values,
+                        selected: _query.status,
                         labelBuilder: (value) =>
                             value.localizedLabel(context.l10n),
                         onSelected: (value) => setState(
-                          () => _query = _query.copyWith(linkFilter: value),
+                          () => _query = _query.copyWith(status: value),
                         ),
                       ),
-                    FilterSection(
-                      title: context.l10n.torrentInfoCategory,
-                      values: widget.availableCategories,
-                      selected: _query.categories,
-                      onChanged: (value) => setState(
-                        () => _query = _query.copyWith(categories: value),
+                      if (widget.showLinkFilters)
+                        ChoiceSection<TorrentLinkFilter>(
+                          title: context.l10n.torrentFilterLibraryLink,
+                          values: TorrentLinkFilter.values,
+                          selected: _query.linkFilter,
+                          labelBuilder: (value) =>
+                              value.localizedLabel(context.l10n),
+                          onSelected: (value) => setState(
+                            () => _query = _query.copyWith(linkFilter: value),
+                          ),
+                        ),
+                      FilterSection(
+                        title: context.l10n.torrentInfoCategory,
+                        values: widget.availableCategories,
+                        selected: _query.categories,
+                        onChanged: (value) => setState(
+                          () => _query = _query.copyWith(categories: value),
+                        ),
                       ),
-                    ),
-                    FilterSection(
-                      title: context.l10n.commonTags,
-                      values: widget.availableTags,
-                      selected: _query.tags,
-                      onChanged: (value) =>
-                          setState(() => _query = _query.copyWith(tags: value)),
-                    ),
-                    const Divider(),
-                    SwitchListTile(
-                      key: const Key('rememberTorrentFiltersSwitch'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(context.l10n.torrentRememberFilters),
-                      subtitle: Text(
-                        context.l10n.torrentRememberFiltersSubtitle,
+                      FilterSection(
+                        title: context.l10n.commonTags,
+                        values: widget.availableTags,
+                        selected: _query.tags,
+                        onChanged: (value) => setState(
+                          () => _query = _query.copyWith(tags: value),
+                        ),
                       ),
-                      value: _rememberFilters,
-                      onChanged: (value) =>
-                          setState(() => _rememberFilters = value),
+                      const Divider(),
+                      SwitchListTile(
+                        key: const Key('rememberTorrentFiltersSwitch'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.l10n.torrentRememberFilters),
+                        subtitle: Text(
+                          context.l10n.torrentRememberFiltersSubtitle,
+                        ),
+                        value: _rememberFilters,
+                        onChanged: (value) =>
+                            setState(() => _rememberFilters = value),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _query = _query.clearFilters()),
+                      child: Text(context.l10n.commonClearFilters),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      key: const Key('applyTorrentFiltersButton'),
+                      onPressed: () => Navigator.of(context).pop(
+                        TorrentFilterResult(
+                          query: _query,
+                          rememberFilters: _rememberFilters,
+                        ),
+                      ),
+                      child: Text(context.l10n.commonApply),
                     ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  TextButton(
-                    onPressed: () =>
-                        setState(() => _query = _query.clearFilters()),
-                    child: Text(context.l10n.commonClearFilters),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    key: const Key('applyTorrentFiltersButton'),
-                    onPressed: () => Navigator.of(context).pop(
-                      TorrentFilterResult(
-                        query: _query,
-                        rememberFilters: _rememberFilters,
-                      ),
-                    ),
-                    child: Text(context.l10n.commonApply),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
