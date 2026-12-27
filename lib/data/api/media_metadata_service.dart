@@ -52,11 +52,16 @@ class MediaMetadataService {
   /// Fetches the names of the whole cast of the series identified by [tvdbId].
   ///
   /// Unlike [getSeriesDetails] the list is not capped. A series the server
-  /// does not know has no cast.
-  Future<List<String>> getSeriesCastNames(int tvdbId) async {
+  /// does not know has no cast. [receiveTimeout] replaces the default one: the
+  /// answer carries every episode, so a long series can be slow to arrive.
+  Future<List<String>> getSeriesCastNames(
+    int tvdbId, {
+    Duration? receiveTimeout,
+  }) async {
     try {
       final response = await _dio.get<dynamic>(
         '$sonarrMetadataUrl/tvdb/shows/en/$tvdbId',
+        options: Options(receiveTimeout: receiveTimeout),
       );
       return _maps(
         _asMap(response.data)['actors'],

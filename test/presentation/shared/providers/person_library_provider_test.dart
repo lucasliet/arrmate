@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/platform/platform_capabilities.dart';
 import 'package:arrmate/data/api/media_metadata_service.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -6,6 +8,7 @@ import 'package:arrmate/domain/repositories/series_repository.dart';
 import 'package:arrmate/presentation/providers/data_providers.dart';
 import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
 import 'package:arrmate/presentation/shared/providers/person_library_provider.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,11 +24,27 @@ class _FakeMetadataService extends MediaMetadataService {
 
   /// Cast by TVDB id; a missing entry fails.
   final Map<int, List<String>> casts;
+
+  /// Series that only answer when given more than the default time.
+  final slow = <int>{};
+
+  /// Answers held back until completed, by TVDB id.
+  final held = <int, Completer<void>>{};
   final requested = <int>[];
 
   @override
-  Future<List<String>> getSeriesCastNames(int tvdbId) async {
+  Future<List<String>> getSeriesCastNames(
+    int tvdbId, {
+    Duration? receiveTimeout,
+  }) async {
     requested.add(tvdbId);
+    await held[tvdbId]?.future;
+    if (slow.contains(tvdbId) && receiveTimeout == null) {
+      throw DioException.receiveTimeout(
+        timeout: const Duration(seconds: 15),
+        requestOptions: RequestOptions(),
+      );
+    }
     return casts[tvdbId] ?? (throw Exception('offline'));
   }
 }
@@ -235,6 +254,83 @@ void main() {
       // Then
       expect(index.failed, 20);
       expect(service.requested.length, lessThan(20));
+    });
+
+    test('should ask a slow series again with more time', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [_series(1), _series(2)]);
+      final service = _FakeMetadataService({
+        100: ['A'],
+        200: ['B'],
+      })..slow.add(100);
+
+      // When
+      final index = await completeIndex(container(service));
+
+      // Then
+      expect(index.failed, 0);
+      expect(index.castByTvdbId.keys, {100, 200});
+      expect(service.requested, [100, 200, 100]);
+    });
+
+    test('should not take a run of slow series for a dead server', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [for (var i = 11; i <= 24; i++) _series(i)]);
+      final service = _FakeMetadataService({
+        for (var i = 11; i <= 24; i++) i * 100: ['A'],
+      })..slow.addAll([for (var i = 11; i <= 22; i++) i * 100]);
+
+      // When
+      final index = await completeIndex(container(service));
+
+      // Then
+      expect(index.failed, 0);
+      expect(index.castByTvdbId, hasLength(14));
+    });
+
+    test('should report a series that fails both times', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [_series(1), _series(2)]);
+      final service = _FakeMetadataService({
+        200: ['B'],
+      });
+
+      // When
+      final index = await completeIndex(container(service));
+
+      // Then
+      expect(index.failed, 1);
+      expect(service.requested, [100, 200, 100]);
+    });
+
+    test('should not hold the other series back for a slow one', () async {
+      // Given
+      when(
+        () => series.getSeries(),
+      ).thenAnswer((_) async => [for (var i = 1; i <= 20; i++) _series(i)]);
+      final service = _FakeMetadataService({
+        for (var i = 1; i <= 20; i++) i * 100: ['A'],
+      })..held[100] = Completer<void>();
+      final providers = container(service);
+
+      // When
+      providers.listen(seriesCastIndexProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Then
+      final waiting = providers.read(seriesCastIndexProvider).requireValue;
+      expect(waiting.isComplete, isFalse);
+      expect(waiting.castByTvdbId, hasLength(19));
+
+      service.held[100]!.complete();
+      final index = await completeIndex(providers);
+      expect(index.castByTvdbId, hasLength(20));
     });
 
     test('should not ask the metadata server in the web build', () async {

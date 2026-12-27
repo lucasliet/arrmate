@@ -11,6 +11,7 @@ class _JsonAdapter implements HttpClientAdapter {
 
   final Object payload;
   final requested = <Uri>[];
+  final receiveTimeouts = <Duration?>[];
 
   @override
   Future<ResponseBody> fetch(
@@ -19,6 +20,7 @@ class _JsonAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requested.add(options.uri);
+    receiveTimeouts.add(options.receiveTimeout);
     return ResponseBody.fromString(
       jsonEncode(payload),
       200,
@@ -228,6 +230,28 @@ void main() {
           'https://skyhook.sonarr.tv/v1/tvdb/shows/en/81189',
         );
         expect(details.cast.single.name, 'Bryan Cranston');
+      });
+
+      test('should give a series the requested time to answer', () async {
+        // Given
+        final adapter = _JsonAdapter({'actors': <dynamic>[]});
+        final service = MediaMetadataService(
+          dio: Dio(BaseOptions(receiveTimeout: const Duration(seconds: 15)))
+            ..httpClientAdapter = adapter,
+        );
+
+        // When
+        await service.getSeriesCastNames(81189);
+        await service.getSeriesCastNames(
+          81189,
+          receiveTimeout: const Duration(seconds: 60),
+        );
+
+        // Then
+        expect(adapter.receiveTimeouts, const [
+          Duration(seconds: 15),
+          Duration(seconds: 60),
+        ]);
       });
     });
   });
