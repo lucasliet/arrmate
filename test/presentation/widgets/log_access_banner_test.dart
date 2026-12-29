@@ -1,6 +1,12 @@
 import 'package:arrmate/presentation/providers/log_access_provider.dart';
 import 'package:arrmate/presentation/providers/network_status_provider.dart';
+import 'package:arrmate/core/platform/platform_capabilities.dart';
+import 'package:arrmate/presentation/router/app_router.dart';
+import 'package:arrmate/presentation/screens/notifications/notifications_screen.dart';
+import 'package:arrmate/presentation/screens/player/media_player_screen.dart';
+import 'package:arrmate/presentation/screens/player/playback_request.dart';
 import 'package:arrmate/presentation/widgets/app_shell.dart';
+import 'package:arrmate/presentation/widgets/log_access_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +63,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            PlatformCapabilities.forPlatform(
+              isWeb: true,
+              targetPlatform: TargetPlatform.android,
+            ),
+          ),
           logAccessServerFactoryProvider.overrideWithValue((_) => server),
           logAccessWakelockProvider.overrideWithValue(
             ({required bool enable}) async {},
@@ -74,7 +86,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     return ProviderScope.containerOf(
-      tester.element(find.byType(AppShell)),
+      tester.element(find.byType(LogAccessBanner)),
     ).read(logAccessProvider.notifier);
   }
 
@@ -96,6 +108,31 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.textContaining('MCP access open until'), findsNothing);
+    expect(server.endpoint, isNull);
+  });
+
+  testWidgets('should cover the screens outside the shell', (tester) async {
+    initializeRouter('/notifications');
+    router = appRouter;
+    final access = await pumpShell(tester);
+    await access.open();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(find.textContaining('MCP access open until'), findsOneWidget);
+
+    router.go(
+      '/player',
+      extra: PlaybackRequest(
+        title: 'Example',
+        streamUrl: Uri.parse('http://localhost/stream'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaPlayerScreen), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     expect(server.endpoint, isNull);
   });
 

@@ -60,8 +60,8 @@ Abre por **30 minutos** um servidor MCP no próprio aparelho, para um agente (Cl
 
 **Passo a passo:**
 1. Toque em **"MCP access"** e depois em **"Open access"**.
-2. Passe para o agente do computador o endereço que aparece, como `http://192.168.0.12:7007/k7m2qx`, dizendo que é um servidor MCP HTTP. Os 6 caracteres do fim são o código de acesso e mudam a cada abertura; não há mais nada para configurar. **"Copy address"** copia o endereço.
-3. Use o app normalmente: o acesso continua aberto fora da tela de Logs, e uma faixa no topo das telas mostra até que horas, com o botão **"Close"** para encerrar.
+2. Passe para o agente do computador o endereço que aparece, como `http://192.168.0.12:7007/k7m2qx4d`, dizendo que é um servidor MCP HTTP. Os 8 caracteres do fim são o código de acesso e mudam a cada abertura; não há mais nada para configurar. **"Copy address"** copia o endereço.
+3. Use o app normalmente: o acesso continua aberto fora da tela de Logs, e uma faixa no topo de todas as telas mostra até que horas, com o botão **"Close"** para encerrar.
 4. Para encerrar antes, abra o botão de novo e toque em **"Close access"**.
 
 **Observações:**

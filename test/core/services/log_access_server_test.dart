@@ -132,8 +132,8 @@ void main() {
     test('should require the code of the address', () async {
       final endpoint = await open();
 
-      expect(endpoint.path, matches(RegExp(r'^/[a-z2-9]{6}$')));
-      for (final path in ['', '/', '/mcp', '/aaaaaa', '${endpoint.path}/']) {
+      expect(endpoint.path, matches(RegExp(r'^/[a-z2-9]{8}$')));
+      for (final path in ['', '/', '/mcp', '/aaaaaaaa', '${endpoint.path}/']) {
         expect(
           await _post(endpoint.replace(path: path)),
           HttpStatus.notFound,

@@ -29,6 +29,7 @@ import '../screens/settings/quality_profiles_screen.dart';
 import '../screens/settings/notification_settings_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../widgets/app_shell.dart';
+import '../widgets/log_access_banner.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -50,7 +51,8 @@ void initializeRouter(String initialLocation) {
     routes: [
       GoRoute(
         path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
+        builder: (context, state) =>
+            const LogAccessBanner(child: NotificationsScreen()),
       ),
       GoRoute(
         path: '/player',
@@ -58,7 +60,7 @@ void initializeRouter(String initialLocation) {
         builder: (context, state) {
           final request = state.extra;
           if (request is PlaybackRequest) {
-            return MediaPlayerScreen(request: request);
+            return LogAccessBanner(child: MediaPlayerScreen(request: request));
           }
           return Scaffold(
             appBar: AppBar(title: Text(context.l10n.playerTitle)),

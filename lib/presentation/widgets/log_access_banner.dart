@@ -6,8 +6,10 @@ import '../../core/extensions/context_extensions.dart';
 import '../providers/log_access_provider.dart';
 import '../screens/settings/widgets/log_access_sheet.dart';
 
-/// Shows above [child], in every screen of the shell, that the logs are open to
-/// the local network, with a button that closes the access.
+/// Shows above [child] that the logs are open to the local network, with a
+/// button that closes the access.
+///
+/// The app shell has one, and so does every route outside it.
 class LogAccessBanner extends ConsumerWidget {
   /// Creates the banner.
   const LogAccessBanner({super.key, required this.child});
