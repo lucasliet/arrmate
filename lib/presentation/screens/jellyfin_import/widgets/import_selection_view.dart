@@ -12,6 +12,7 @@ import '../providers/jellyfin_import_provider.dart';
 import '../providers/jellyfin_import_state.dart';
 import 'import_item_title.dart';
 import 'import_options_card.dart';
+import 'root_mapping_dialog.dart';
 
 /// Lets the user choose the items and the settings of an import.
 class ImportSelectionView extends ConsumerStatefulWidget {
@@ -220,6 +221,36 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
           onRootFolderChanged: (path) => setState(() => _rootFolderPath = path),
           onMonitoredChanged: (value) => setState(() => _monitored = value),
         ),
+        if (rootFolderPath != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.folder_open),
+              label: Text(l10n.jellyfinImportMapping),
+              onPressed: () {
+                final source = ref.read(currentJellyfinInstanceProvider);
+                final target = ref.read(currentInstanceProvider(_type.target));
+                if (source != null && target != null) {
+                  editJellyfinRootMapping(
+                    context,
+                    source,
+                    target,
+                    rootFolderPath,
+                    sourceExample: ref
+                        .read(jellyfinImportProvider(_type))
+                        .candidates
+                        .map(
+                          (c) =>
+                              c.item.path ??
+                              c.item.mediaSources.firstOrNull?.path,
+                        )
+                        .nonNulls
+                        .firstOrNull,
+                  );
+                }
+              },
+            ),
+          ),
         if (missingProfiles || missingFolders)
           Padding(
             padding: const EdgeInsets.only(top: 8),

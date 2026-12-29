@@ -1330,5 +1330,11 @@
   "jellyfinImportMultipleVersions": "Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.",
   "jellyfinImportInaccessible": "O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.",
   "jellyfinImportConflict": "Conflito de título ou caminho. Os títulos existentes não foram modificados.",
-  "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação."
+  "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.",
+  "jellyfinImportMapping": "Mapeamento de pastas raiz",
+  "jellyfinImportMappingHint": "Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.",
+  "jellyfinImportMappingSource": "Raiz de origem do Jellyfin",
+  "jellyfinImportMappingTarget": "Raiz de destino mapeada",
+  "jellyfinImportMappingError": "Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.",
+  "jellyfinImportMappingExample": "Caminho informado pelo Jellyfin"
 }

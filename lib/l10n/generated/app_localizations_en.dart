@@ -5155,4 +5155,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.';
+
+  @override
+  String get jellyfinImportMapping => 'Root mapping';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Only configure a mapping if the automatic path is not found or is ambiguous. Use folder roots, not individual title paths. The destination must be inside the selected root.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Jellyfin source root';
+
+  @override
+  String get jellyfinImportMappingTarget => 'Target mapped root';
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Could not read or save the root mapping. Try again before importing.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Path reported by Jellyfin';
 }

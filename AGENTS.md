@@ -74,7 +74,7 @@ and **qBittorrent** (for downloads).
     items" is on, which never inherits the choice saved by the add forms and
     never covers a movie's collection. No search is ever requested. The import
     derives candidate folders from Jellyfin media paths, checks for one exact
-    file inventory match under the selected Radarr/Sonarr root, and confirms file records after a rescan. Existing titles
+    file inventory match under the selected Radarr/Sonarr root, and confirms file records after a rescan. A saved explicit mapping is scoped to source ID, target ID and root, and takes precedence when applicable, with no automatic fallback if stale. Existing titles
     are excluded regardless of file status. Only confirmed additions in the
     current import run may be rescanned on retry; existing paths are never changed.
     Multiple distinct files for the same movie or episode and non-normalizable

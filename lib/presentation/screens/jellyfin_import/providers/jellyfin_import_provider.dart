@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/services/jellyfin_import_target.dart';
+import '../../../../core/services/jellyfin_root_mapping_store.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../../core/services/media_add_defaults_store.dart';
 import '../../../../core/utils/jellyfin_import_classifier.dart';
@@ -298,8 +299,33 @@ class JellyfinImportNotifier
     Instance instance,
   ) async {
     final generation = _generation;
-    final options = state.run!.options;
+    final run = state.run!;
     final target = ref.read(jellyfinImportTargetProvider(instance));
+    JellyfinRootMapping? mapping;
+    try {
+      mapping = await const JellyfinRootMappingStore().load(
+        run.source.id,
+        run.target.id,
+        run.options.rootFolderPath,
+      );
+    } catch (error, stackTrace) {
+      logger.warning('Could not load Jellyfin root mapping', error, stackTrace);
+      if (generation != _generation) return;
+      for (final item in items) {
+        _updateRun(
+          (run) => run.withResult(
+            item.id,
+            const JellyfinImportResult.failure(
+              JellyfinLinkFailure.mappingUnavailable,
+            ),
+          ),
+        );
+      }
+      _updateRun((run) => run.finished());
+      return;
+    }
+    if (generation != _generation) return;
+    final options = run.options.withRootMapping(mapping);
     for (final item in items) {
       final result = await _sendItem(target, item, options);
       if (generation != _generation) return;

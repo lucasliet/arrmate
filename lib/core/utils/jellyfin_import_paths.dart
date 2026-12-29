@@ -59,8 +59,9 @@ class JellyfinImportPaths {
   static List<JellyfinImportPaths> candidates(
     JellyfinImportCandidate candidate,
     JellyfinImportOptions options,
-    JellyfinImportType type,
-  ) {
+    JellyfinImportType type, {
+    bool explicit = false,
+  }) {
     Never invalid() => throw JellyfinLinkFailure.invalidPath;
     final root = normalizedImportPath(options.rootFolderPath) ?? invalid();
     if (root == '/' || root.endsWith(':')) invalid();
@@ -87,11 +88,30 @@ class JellyfinImportPaths {
     final parts = sourceFolder.split('/').where((p) => p.isNotEmpty).toList();
     if (parts.first.endsWith(':')) parts.removeAt(0);
     if (parts.isEmpty || parts.length > 32) invalid();
-    final folders = <String>{
-      if (sourceFolder.startsWith('$root/')) sourceFolder,
-      for (var i = parts.length - 1; i >= 0; i--)
-        '$root/${parts.skip(i).join('/')}',
-    };
+    final mapping = options.rootMapping;
+    final String? mappedFolder;
+    if (explicit) {
+      final source = normalizedImportPath(mapping?.sourceRoot);
+      final target = normalizedImportPath(mapping?.targetRoot);
+      if (source == null ||
+          source == '/' ||
+          source.endsWith(':') ||
+          target == null ||
+          (target != root && !target.startsWith('$root/')) ||
+          !sourceFolder.startsWith('$source/')) {
+        return [];
+      }
+      mappedFolder = '$target/${sourceFolder.substring(source.length + 1)}';
+    } else {
+      mappedFolder = null;
+    }
+    final folders = explicit
+        ? {mappedFolder!}
+        : <String>{
+            if (sourceFolder.startsWith('$root/')) sourceFolder,
+            for (var i = parts.length - 1; i >= 0; i--)
+              '$root/${parts.skip(i).join('/')}',
+          };
     return [
       for (final folder in folders)
         JellyfinImportPaths._(

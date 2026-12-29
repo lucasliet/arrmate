@@ -1330,5 +1330,11 @@
   "jellyfinImportMultipleVersions": "Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.",
   "jellyfinImportInaccessible": "El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.",
   "jellyfinImportConflict": "Conflicto de título o ruta. Los títulos existentes no se modificaron.",
-  "jellyfinImportUnverified": "El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación."
+  "jellyfinImportUnverified": "El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.",
+  "jellyfinImportMapping": "Asignar carpetas raíz",
+  "jellyfinImportMappingHint": "Configura una asignación solo si no se encuentra la ruta automática o es ambigua. Usa raíces, no rutas de títulos. El destino debe estar dentro de la raíz seleccionada.",
+  "jellyfinImportMappingSource": "Raíz de Jellyfin",
+  "jellyfinImportMappingTarget": "Raíz de destino asignada",
+  "jellyfinImportMappingError": "No se pudo leer o guardar la asignación de raíces. Inténtalo de nuevo antes de importar.",
+  "jellyfinImportMappingExample": "Ruta informada por Jellyfin"
 }

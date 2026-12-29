@@ -3239,5 +3239,11 @@
   "jellyfinImportMultipleVersions": "Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.",
   "jellyfinImportInaccessible": "Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.",
   "jellyfinImportConflict": "Conflicting title or path. Existing titles were not modified.",
-  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import."
+  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.",
+  "jellyfinImportMapping": "Root mapping",
+  "jellyfinImportMappingHint": "Only configure a mapping if the automatic path is not found or is ambiguous. Use folder roots, not individual title paths. The destination must be inside the selected root.",
+  "jellyfinImportMappingSource": "Jellyfin source root",
+  "jellyfinImportMappingTarget": "Target mapped root",
+  "jellyfinImportMappingError": "Could not read or save the root mapping. Try again before importing.",
+  "jellyfinImportMappingExample": "Path reported by Jellyfin"
 }

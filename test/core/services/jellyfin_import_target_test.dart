@@ -113,6 +113,100 @@ void main() {
         expect(fake.addedBodies, isEmpty);
         expect(fake.commandNames, isEmpty);
       });
+      test(
+        'matches the Matilda mount layout automatically and with a saved mapping',
+        () async {
+          final c = JellyfinImportCandidate(
+            item: JellyfinItem(
+              id: 'matilda',
+              path: type == JellyfinImportType.movie
+                  ? '/data/movies/radarr/Matilda/video.mkv'
+                  : '/data/movies/radarr/Matilda',
+            ),
+            ids: service.candidate.ids,
+            episodePaths: type == JellyfinImportType.series
+                ? ['/data/movies/radarr/Matilda/video.mkv']
+                : [],
+          );
+          for (final mapping in [
+            null,
+            (sourceRoot: '/data/movies/radarr', targetRoot: '/data/movies'),
+          ]) {
+            final fake = server()
+              ..visiblePaths = ['/data/movies/Matilda/video.mkv']
+              ..linkedPaths = ['/data/movies/Matilda/video.mkv'];
+            expect(
+              await target(fake).add(
+                c,
+                JellyfinImportOptions(
+                  qualityProfileId: 4,
+                  rootFolderPath: '/data/movies',
+                  rootMapping: mapping,
+                ),
+              ),
+              JellyfinImportOutcome.added,
+            );
+            expect(fake.addedBodies.single['path'], '/data/movies/Matilda');
+          }
+        },
+      );
+      test(
+        'saved mapping selects its verified folder despite another candidate',
+        () async {
+          final fake = server()
+            ..visiblePaths = [
+              '/library/Title/video.mkv',
+              '/library/jellyfin/Title/video.mkv',
+            ]
+            ..linkedPaths = ['/library/jellyfin/Title/video.mkv'];
+          expect(
+            await target(fake).add(
+              candidate('/jellyfin'),
+              options.withRootMapping((
+                sourceRoot: '/jellyfin',
+                targetRoot: '/library/jellyfin',
+              )),
+            ),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies.single['path'], '/library/jellyfin/Title');
+        },
+      );
+      test(
+        'stale mapping cannot silently select an automatic candidate',
+        () async {
+          final fake = server();
+          await expectLater(
+            target(fake).add(
+              candidate('/jellyfin'),
+              options.withRootMapping((
+                sourceRoot: '/jellyfin',
+                targetRoot: '/library/wrong',
+              )),
+            ),
+            throwsA(JellyfinLinkFailure.inaccessible),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        },
+      );
+      test(
+        'mapping for another source prefix leaves automatic detection intact',
+        () async {
+          final fake = server();
+          expect(
+            await target(fake).add(
+              candidate('/jellyfin'),
+              options.withRootMapping((
+                sourceRoot: '/other',
+                targetRoot: '/library/wrong',
+              )),
+            ),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies.single['path'], '/library/Title');
+        },
+      );
       test('rejects relative source paths', () async {
         final fake = server();
         await expectLater(

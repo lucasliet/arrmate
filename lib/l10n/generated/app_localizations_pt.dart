@@ -5326,6 +5326,26 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
+
+  @override
+  String get jellyfinImportMapping => 'Mapeamento de pastas raiz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raiz de origem do Jellyfin';
+
+  @override
+  String get jellyfinImportMappingTarget => 'Raiz de destino mapeada';
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10650,4 +10670,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportUnverified =>
       'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
+
+  @override
+  String get jellyfinImportMapping => 'Mapeamento de pastas raiz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raiz de origem do Jellyfin';
+
+  @override
+  String get jellyfinImportMappingTarget => 'Raiz de destino mapeada';
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
 }

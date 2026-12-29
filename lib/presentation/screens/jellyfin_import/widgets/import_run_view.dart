@@ -9,6 +9,7 @@ import '../../../providers/instances_provider.dart';
 import '../providers/jellyfin_import_provider.dart';
 import '../providers/jellyfin_import_state.dart';
 import 'import_item_title.dart';
+import 'root_mapping_dialog.dart';
 
 /// Shows the progress of an import and, at the end, its summary.
 class ImportRunView extends ConsumerWidget {
@@ -155,6 +156,39 @@ class ImportRunView extends ConsumerWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
+              if (isTargetConfigured &&
+                  run.failedItems.any(
+                    (item) =>
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.inaccessible ||
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.invalidPath,
+                  ))
+                OutlinedButton.icon(
+                  onPressed: () => editJellyfinRootMapping(
+                    context,
+                    run.source,
+                    run.target,
+                    run.options.rootFolderPath,
+                    sourceExample: run.failedItems
+                        .where(
+                          (item) =>
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.inaccessible ||
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.invalidPath,
+                        )
+                        .map(
+                          (c) =>
+                              c.item.path ??
+                              c.item.mediaSources.firstOrNull?.path,
+                        )
+                        .nonNulls
+                        .firstOrNull,
+                  ),
+                  icon: const Icon(Icons.folder_open),
+                  label: Text(context.l10n.jellyfinImportMapping),
+                ),
               if (run.failedItems.isNotEmpty && isTargetConfigured)
                 OutlinedButton.icon(
                   onPressed: notifier.retryFailed,

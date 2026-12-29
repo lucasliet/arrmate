@@ -5246,4 +5246,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.';
+
+  @override
+  String get jellyfinImportMapping => 'Asignar carpetas raíz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Configura una asignación solo si no se encuentra la ruta automática o es ambigua. Usa raíces, no rutas de títulos. El destino debe estar dentro de la raíz seleccionada.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raíz de Jellyfin';
+
+  @override
+  String get jellyfinImportMappingTarget => 'Raíz de destino asignada';
+
+  @override
+  String get jellyfinImportMappingError =>
+      'No se pudo leer o guardar la asignación de raíces. Inténtalo de nuevo antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Ruta informada por Jellyfin';
 }

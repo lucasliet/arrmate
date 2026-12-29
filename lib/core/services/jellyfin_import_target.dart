@@ -228,6 +228,12 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   required Future<void> Function(int) rescan,
 }) async {
   final candidates = JellyfinImportPaths.candidates(candidate, options, type);
+  final mapped = JellyfinImportPaths.candidates(
+    candidate,
+    options,
+    type,
+    explicit: true,
+  ).firstOrNull;
   bool matches(List<MediaFile> records, JellyfinImportPaths manifest) {
     final paths = records
         .where((r) => r.id > 0 && r.size > 0)
@@ -255,28 +261,44 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   final ownership = session._added[candidate.id];
   if (existing != null && ownership?.id != id(existing)) {
     final folder = normalizedImportPath(path(existing));
-    final matching = candidates.where((c) => c.normalizedFolder == folder);
+    final matching = [
+      ...candidates,
+      if (mapped != null &&
+          !candidates.any((c) => c.normalizedFolder == mapped.normalizedFolder))
+        mapped,
+    ].where((c) => c.normalizedFolder == folder);
     if (matching.length == 1 &&
         matches(await files(id(existing)), matching.single)) {
       return JellyfinImportOutcome.alreadyInCatalog;
     }
     throw JellyfinLinkFailure.conflictingPath;
   }
-  var plausible = 0;
-  final confirmed = <JellyfinImportPaths>[];
-  for (final candidate in candidates) {
+  final JellyfinImportPaths manifest;
+  if (mapped != null) {
     final available = (await visible(
-      candidate.folder,
+      mapped.folder,
     )).map(normalizedImportPath).toSet();
-    if (available.containsAll(candidate.files)) {
-      plausible++;
-      if (available.every(candidate.files.contains)) confirmed.add(candidate);
+    if (!available.containsAll(mapped.files) ||
+        !available.every(mapped.files.contains)) {
+      throw JellyfinLinkFailure.inaccessible;
     }
+    manifest = mapped;
+  } else {
+    var plausible = 0;
+    final confirmed = <JellyfinImportPaths>[];
+    for (final candidate in candidates) {
+      final available = (await visible(
+        candidate.folder,
+      )).map(normalizedImportPath).toSet();
+      if (available.containsAll(candidate.files)) {
+        plausible++;
+        if (available.every(candidate.files.contains)) confirmed.add(candidate);
+      }
+    }
+    if (plausible > 1) throw JellyfinLinkFailure.invalidPath;
+    if (confirmed.isEmpty) throw JellyfinLinkFailure.inaccessible;
+    manifest = confirmed.single;
   }
-  if (plausible > 1) throw JellyfinLinkFailure.invalidPath;
-  if (confirmed.isEmpty) throw JellyfinLinkFailure.inaccessible;
-  if (confirmed.length != 1) throw JellyfinLinkFailure.invalidPath;
-  final manifest = confirmed.single;
   for (final other in all) {
     if (existing != null && id(other) == id(existing)) continue;
     final otherPath = normalizedImportPath(path(other));

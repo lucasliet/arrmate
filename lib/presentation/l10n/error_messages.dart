@@ -38,6 +38,7 @@ String describeError(Object error, AppLocalizations l10n) {
       JellyfinLinkFailure.multipleVersions =>
         l10n.jellyfinImportMultipleVersions,
       JellyfinLinkFailure.inaccessible => l10n.jellyfinImportInaccessible,
+      JellyfinLinkFailure.mappingUnavailable => l10n.jellyfinImportMappingError,
       JellyfinLinkFailure.conflictingPath => l10n.jellyfinImportConflict,
       JellyfinLinkFailure.unverified => l10n.jellyfinImportUnverified,
     };

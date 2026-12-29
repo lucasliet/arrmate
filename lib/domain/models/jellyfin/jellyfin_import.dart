@@ -144,6 +144,9 @@ class JellyfinExcludedItem extends Equatable {
   List<Object?> get props => [item, reason];
 }
 
+/// Optional root-prefix mapping for one source and destination pair.
+typedef JellyfinRootMapping = ({String sourceRoot, String targetRoot});
+
 /// Settings applied to every item of an import.
 class JellyfinImportOptions extends Equatable {
   /// Quality profile of the added items.
@@ -155,15 +158,33 @@ class JellyfinImportOptions extends Equatable {
   /// Whether the added items are monitored.
   final bool monitored;
 
+  /// Explicit fallback for mounts with different paths.
+  final JellyfinRootMapping? rootMapping;
+
   /// Creates import options.
   const JellyfinImportOptions({
     required this.qualityProfileId,
     required this.rootFolderPath,
     this.monitored = false,
+    this.rootMapping,
   });
 
+  /// Applies the saved mapping while retaining the choices of this run.
+  JellyfinImportOptions withRootMapping(JellyfinRootMapping? mapping) =>
+      JellyfinImportOptions(
+        qualityProfileId: qualityProfileId,
+        rootFolderPath: rootFolderPath,
+        monitored: monitored,
+        rootMapping: mapping,
+      );
+
   @override
-  List<Object?> get props => [qualityProfileId, rootFolderPath, monitored];
+  List<Object?> get props => [
+    qualityProfileId,
+    rootFolderPath,
+    monitored,
+    rootMapping,
+  ];
 }
 
 /// How sending one item ended without an error.
@@ -189,6 +210,7 @@ enum JellyfinLinkFailure implements Exception {
   invalidPath,
   multipleVersions,
   inaccessible,
+  mappingUnavailable,
   conflictingPath,
   unverified,
 }

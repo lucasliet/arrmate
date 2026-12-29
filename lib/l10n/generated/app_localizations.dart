@@ -8086,6 +8086,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.'**
   String get jellyfinImportUnverified;
+
+  /// No description provided for @jellyfinImportMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Root mapping'**
+  String get jellyfinImportMapping;
+
+  /// No description provided for @jellyfinImportMappingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only configure a mapping if the automatic path is not found or is ambiguous. Use folder roots, not individual title paths. The destination must be inside the selected root.'**
+  String get jellyfinImportMappingHint;
+
+  /// No description provided for @jellyfinImportMappingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin source root'**
+  String get jellyfinImportMappingSource;
+
+  /// No description provided for @jellyfinImportMappingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target mapped root'**
+  String get jellyfinImportMappingTarget;
+
+  /// No description provided for @jellyfinImportMappingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or save the root mapping. Try again before importing.'**
+  String get jellyfinImportMappingError;
+
+  /// No description provided for @jellyfinImportMappingExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Path reported by Jellyfin'**
+  String get jellyfinImportMappingExample;
 }
 
 class _AppLocalizationsDelegate

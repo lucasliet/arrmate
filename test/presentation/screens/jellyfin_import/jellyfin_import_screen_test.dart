@@ -56,6 +56,75 @@ void main() {
         expect(find.text('1 item added'), findsOneWidget);
       });
 
+      testWidgets(
+        'offers a saved mapping after path failure and retries with it',
+        (tester) async {
+          final catalog = FakeCatalog()
+            ..failures[1] = JellyfinLinkFailure.inaccessible;
+          await _pump(
+            tester,
+            type,
+            FakeJellyfin([
+              const JellyfinItem(
+                id: 'item-1',
+                name: 'Matilda',
+                productionYear: 1996,
+                providerIds: {'tmdb': '1'},
+                path: '/data/movies/radarr/Matilda',
+              ),
+            ]),
+            catalog,
+          );
+          await _import(tester);
+          await tester.tap(find.text('Root mapping'));
+          await tester.pumpAndSettle();
+          expect(find.text('/data/movies/radarr/Matilda'), findsOneWidget);
+          await tester.enterText(
+            find.byKey(const ValueKey('jellyfin-source-root')),
+            '/data/media',
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Save'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          catalog.failures.clear();
+          await tester.tap(find.text('Retry failed items'));
+          await tester.pumpAndSettle();
+          expect(catalog.sentOptions.last.rootMapping, (
+            sourceRoot: '/data/media',
+            targetRoot: '/library',
+          ));
+          expect(find.text('1 item added'), findsOneWidget);
+        },
+      );
+      testWidgets('can change and delete a saved root mapping', (tester) async {
+        final catalog = FakeCatalog();
+        await _pump(tester, type, _library(1), catalog);
+        final sourceField = find.byKey(const ValueKey('jellyfin-source-root'));
+        Future<void> edit() async {
+          await tester.tap(find.text('Root mapping'));
+          await tester.pumpAndSettle();
+        }
+
+        await edit();
+        await tester.enterText(sourceField, '/source');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await edit();
+        expect(find.text('/source'), findsOneWidget);
+        await tester.enterText(sourceField, '/new-source');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await edit();
+        expect(find.text('/new-source'), findsOneWidget);
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        await _import(tester);
+        expect(catalog.sentOptions.single.rootMapping, isNull);
+      });
       testWidgets('excludes existing titles from the selection', (
         tester,
       ) async {
