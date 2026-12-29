@@ -5348,6 +5348,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$count itens reparados',
       one: '1 item reparado',
+      zero: '0 itens reparados',
     );
     return '$_temp0';
   }
@@ -10701,6 +10702,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       locale: localeName,
       other: '$count itens reparados',
       one: '1 item reparado',
+      zero: '0 itens reparados',
     );
     return '$_temp0';
   }

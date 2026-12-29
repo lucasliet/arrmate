@@ -1335,7 +1335,7 @@
   "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.",
   "jellyfinImportRepairLabel": "Verificar ou reparar título existente",
   "jellyfinImportMapPath": "Mapear",
-  "jellyfinImportRepairedCount": "{count, plural, =1{1 item reparado} other{{count} itens reparados}}",
+  "jellyfinImportRepairedCount": "{count, plural, =0{0 itens reparados} =1{1 item reparado} other{{count} itens reparados}}",
   "@jellyfinImportRepairedCount": {
     "placeholders": {
       "count": {
