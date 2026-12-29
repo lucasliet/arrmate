@@ -1393,7 +1393,6 @@
   "operationAddedRefreshFailed": "Título añadido, pero no se pudo actualizar la biblioteca. Actualízala antes de reintentar.",
   "operationTorrentAccepted": "Solicitud de torrent aceptada. Consulta la lista para ver el estado de descarga.",
   "operationTorrentRefreshFailed": "Solicitud de torrent aceptada, pero no se pudo actualizar la lista. Actualízala antes de reintentar.",
-  "operationRetryFailedItems": "Reintentar elementos fallidos",
   "operationVerifyBeforeRetry": "Verifica el estado actual del servidor antes de repetir elementos fallidos. El resultado puede ser incierto.",
   "operationRetryBlocked": "El destino o los elementos originales cambiaron, o no se pudo verificar su estado. No se reintentó nada.",
   "operationRetryAlreadyCompleted": "Ya completado o ya no está pendiente; no se reintentó nada.",

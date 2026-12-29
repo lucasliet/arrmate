@@ -5478,9 +5478,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Solicitud de torrent aceptada, pero no se pudo actualizar la lista. Actualízala antes de reintentar.';
 
   @override
-  String get operationRetryFailedItems => 'Reintentar elementos fallidos';
-
-  @override
   String get operationVerifyBeforeRetry =>
       'Verifica el estado actual del servidor antes de repetir elementos fallidos. El resultado puede ser incierto.';
 

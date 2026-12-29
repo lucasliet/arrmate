@@ -8459,12 +8459,6 @@ abstract class AppLocalizations {
   /// **'Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.'**
   String get operationTorrentRefreshFailed;
 
-  /// No description provided for @operationRetryFailedItems.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry failed items'**
-  String get operationRetryFailedItems;
-
   /// No description provided for @operationVerifyBeforeRetry.
   ///
   /// In en, this message translates to:

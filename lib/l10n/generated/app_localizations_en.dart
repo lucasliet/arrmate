@@ -5381,9 +5381,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.';
 
   @override
-  String get operationRetryFailedItems => 'Retry failed items';
-
-  @override
   String get operationVerifyBeforeRetry =>
       'Verify the current server state before repeating failed items. The outcome could be uncertain.';
 

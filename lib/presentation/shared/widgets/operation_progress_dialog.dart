@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 
 /// Status of an item attempted by an operation.
@@ -144,17 +145,25 @@ class OperationProgressDialog {
         child: AlertDialog(
           title: Text(title),
           scrollable: true,
+          actionsOverflowAlignment: OverflowBarAlignment.center,
+          actionsOverflowDirection: VerticalDirection.up,
+          actionsOverflowButtonSpacing: paddingSm,
           actions: [
-            if (_result != null && _retryAvailable && failed > 0)
+            if (_result != null && _retryAvailable && failed > 0) ...[
+              TextButton(onPressed: close, child: Text(l10n.commonClose)),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: paddingMd,
+                    vertical: paddingSm,
+                  ),
+                ),
                 onPressed: () {
                   if (_route.isCurrent) _navigator.pop(true);
                 },
-                child: Text(l10n.operationRetryFailedItems),
+                child: Text(l10n.commonRetry, textAlign: TextAlign.center),
               ),
-            if (_result != null && _retryAvailable && failed > 0)
-              TextButton(onPressed: close, child: Text(l10n.commonClose))
-            else if (_result != null)
+            ] else if (_result != null)
               FilledButton(onPressed: close, child: Text(l10n.commonClose)),
           ],
           content: SizedBox(

@@ -445,7 +445,7 @@ void main() {
           expect(alternateWrites, selectedOrder.skip(1).toList());
           expect(find.text('3 of 3 processed'), findsOneWidget);
           expect(find.text('3 succeeded · 0 failed'), findsOneWidget);
-          expect(find.text('Retry failed items'), findsNothing);
+          expect(find.text('Retry'), findsNothing);
           await captureRetryEvidence(
             tester,
             '${movies ? 'movies' : 'series'}-$scenario-complete',
@@ -461,7 +461,7 @@ void main() {
             find.textContaining('The original server changed.'),
             findsOneWidget,
           );
-          expect(find.text('Retry failed items'), findsNothing);
+          expect(find.text('Retry'), findsNothing);
           await captureRetryEvidence(
             tester,
             '${movies ? 'movies' : 'series'}-$scenario-blocked',
@@ -476,7 +476,7 @@ void main() {
         final prefix = '${movies ? 'movies' : 'series'}-$scenario';
         await captureRetryEvidence(tester, '$prefix-partial');
         if (scenario == 'exclusion') {
-          expect(find.text('Retry failed items'), findsNothing);
+          expect(find.text('Retry'), findsNothing);
           expect(
             find.textContaining('Verify the current server state'),
             findsOneWidget,
@@ -486,7 +486,7 @@ void main() {
           expect(writes, [firstId, failedId]);
           return;
         }
-        expect(find.text('Retry failed items'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
         if ([
           'instance-changed',
           'credentials-changed',
@@ -503,7 +503,7 @@ void main() {
             _ => instance.copyWith(url: 'http://different.invalid'),
           });
         }
-        await tester.tap(find.text('Retry failed items'));
+        await tester.tap(find.text('Retry'));
         if (scenario == 'delete-files') {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
@@ -538,7 +538,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.text('Retry failed items'), findsNothing);
+          expect(find.text('Retry'), findsNothing);
           if (absent) {
             final remainingCards = find.byType(movies ? MovieCard : SeriesCard);
             final remainingIds = remainingCards

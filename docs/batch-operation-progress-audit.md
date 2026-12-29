@@ -21,7 +21,7 @@ operations retain a result summary until the user closes it.
 
 ## Explicit retry eligibility
 
-No action is retried automatically. A result offers **Retry failed items** only
+No action is retried automatically. A result offers **Retry** only
 when the failed item can be revalidated:
 
 - Movie/series monitoring: re-read the failed entity from the original

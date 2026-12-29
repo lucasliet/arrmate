@@ -5553,9 +5553,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
 
   @override
-  String get operationRetryFailedItems => 'Tentar novamente itens com falha';
-
-  @override
   String get operationVerifyBeforeRetry =>
       'Verifique o estado atual do servidor antes de repetir itens com falha. O resultado pode ser incerto.';
 
@@ -11131,9 +11128,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get operationTorrentRefreshFailed =>
       'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
-
-  @override
-  String get operationRetryFailedItems => 'Tentar novamente itens com falha';
 
   @override
   String get operationVerifyBeforeRetry =>

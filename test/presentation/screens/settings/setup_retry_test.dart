@@ -210,7 +210,7 @@ void main() {
             settings.replace();
           }
         }
-        await tester.tap(find.text('Retry failed items'));
+        await tester.tap(find.text('Retry'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         if (!['retry', 'network-retry'].contains(scenario)) {
