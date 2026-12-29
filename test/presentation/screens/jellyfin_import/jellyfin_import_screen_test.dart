@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:arrmate/core/services/jellyfin_import_target.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/jellyfin_import/jellyfin_import_screen.dart';
@@ -58,6 +59,23 @@ void main() {
         await _import(tester);
         expect(catalog.sentOptions.single.sourceRootPath, '/jellyfin');
       });
+
+      testWidgets(
+        'reports a repaired existing title separately from added titles',
+        (tester) async {
+          final catalog = _RepairCatalog();
+          await _pump(tester, type, _library(1), catalog);
+          expect(
+            find.textContaining('Check or repair existing title'),
+            findsOneWidget,
+          );
+          await _import(tester);
+          expect(find.text('1 item repaired'), findsOneWidget);
+          expect(find.text('Files linked to existing title'), findsOneWidget);
+          expect(find.text('0 items added'), findsOneWidget);
+          expect(catalog.sentIds, [1]);
+        },
+      );
 
       testWidgets('should warn about downloads when monitoring is on', (
         tester,
@@ -594,4 +612,25 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// Simulates a successful verification of an existing catalog title.
+class _RepairCatalog extends FakeCatalog {
+  _RepairCatalog() : super({1});
+
+  @override
+  late final target = JellyfinImportTarget<int>(
+    loadCatalog: () async => tmdbIds.toList(),
+    lookup: (term) async => [int.parse(term.split(':').last)],
+    idsOf: (id) => {ExternalId.tryParse(ExternalIdProvider.tmdb, id)!},
+    isInCatalog: tmdbIds.contains,
+    isLinked: (_) => false,
+    submit: (_, _) async {},
+    link: (candidate, options, _) async {
+      expect(candidate.repair, isTrue);
+      sentIds.add(int.parse(candidate.ids.first.value));
+      sentOptions.add(options);
+      return JellyfinImportOutcome.repaired;
+    },
+  );
 }

@@ -318,7 +318,11 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   }
   await rescan(id(media));
   for (var attempt = 0; attempt < 12; attempt++) {
-    if (matches(await files(id(media)))) return JellyfinImportOutcome.added;
+    if (matches(await files(id(media)))) {
+      return existing == null
+          ? JellyfinImportOutcome.added
+          : JellyfinImportOutcome.repaired;
+    }
     if (attempt != 11) await Future<void>.delayed(const Duration(seconds: 2));
   }
   throw JellyfinLinkFailure.unverified;

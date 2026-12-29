@@ -100,7 +100,7 @@ void main() {
             await target(
               fake,
             ).add(candidate('/jellyfin', repair: true), options),
-            JellyfinImportOutcome.added,
+            JellyfinImportOutcome.repaired,
           );
           expect(fake.addedBodies, isEmpty);
           expect(fake.updatedBodies.single['path'], '/library/Title');
@@ -210,7 +210,7 @@ void main() {
             );
             expect(
               await target(fake).add(c, options),
-              JellyfinImportOutcome.added,
+              JellyfinImportOutcome.repaired,
             );
             expect(fake.updatedBodies, isEmpty);
             expect(fake.addedBodies, isEmpty);

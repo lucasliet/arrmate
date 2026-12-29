@@ -1334,5 +1334,14 @@
   "jellyfinImportConflict": "Conflito de título ou caminho. A mídia já vinculada não foi modificada.",
   "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.",
   "jellyfinImportRepairLabel": "Verificar ou reparar título existente",
-  "jellyfinImportMapPath": "Mapear"
+  "jellyfinImportMapPath": "Mapear",
+  "jellyfinImportRepairedCount": "{count, plural, =1{1 item reparado} other{{count} itens reparados}}",
+  "@jellyfinImportRepairedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportRepaired": "Arquivos vinculados ao título existente"
 }

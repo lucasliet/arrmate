@@ -1334,5 +1334,14 @@
   "jellyfinImportConflict": "Conflicto de título o ruta. Los archivos vinculados no se modificaron.",
   "jellyfinImportUnverified": "El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta.",
   "jellyfinImportRepairLabel": "Comprobar o reparar título existente",
-  "jellyfinImportMapPath": "Asignar"
+  "jellyfinImportMapPath": "Asignar",
+  "jellyfinImportRepairedCount": "{count, plural, =1{1 elemento reparado} other{{count} elementos reparados}}",
+  "@jellyfinImportRepairedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportRepaired": "Archivos vinculados al título existente"
 }

@@ -5168,4 +5168,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jellyfinImportMapPath => 'Map path';
+
+  @override
+  String jellyfinImportRepairedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items repaired',
+      one: '1 item repaired',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportRepaired => 'Files linked to existing title';
 }

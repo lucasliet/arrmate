@@ -92,6 +92,8 @@ class ImportRunView extends ConsumerWidget {
           ),
           _buildRoute(context),
           Text(l10n.jellyfinImportAddedCount(run.addedCount)),
+          if (run.repairedCount > 0)
+            Text(l10n.jellyfinImportRepairedCount(run.repairedCount)),
           if (run.existingCount > 0)
             Text(
               l10n.jellyfinImportExistingCount(
@@ -119,7 +121,9 @@ class ImportRunView extends ConsumerWidget {
       leading: _buildStatusIcon(context, result),
       title: Text(importItemTitle(candidate.item)),
       subtitle: error == null
-          ? null
+          ? result?.outcome == JellyfinImportOutcome.repaired
+                ? Text(context.l10n.jellyfinImportRepaired)
+                : null
           : Text(
               describeError(error, context.l10n),
               style: TextStyle(color: Theme.of(context).colorScheme.error),

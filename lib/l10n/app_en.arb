@@ -3243,5 +3243,14 @@
   "jellyfinImportConflict": "Conflicting title or path. Existing linked media was not modified.",
   "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Retry after checking the target.",
   "jellyfinImportRepairLabel": "Check or repair existing title",
-  "jellyfinImportMapPath": "Map path"
+  "jellyfinImportMapPath": "Map path",
+  "jellyfinImportRepairedCount": "{count, plural, =1{1 item repaired} other{{count} items repaired}}",
+  "@jellyfinImportRepairedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportRepaired": "Files linked to existing title"
 }

@@ -59,6 +59,9 @@ class JellyfinImportRun {
   /// Number of items added to the catalog.
   int get addedCount => _count(JellyfinImportOutcome.added);
 
+  /// Number of existing titles successfully repaired.
+  int get repairedCount => _count(JellyfinImportOutcome.repaired);
+
   /// Number of items the catalog turned out to have already.
   int get existingCount => _count(JellyfinImportOutcome.alreadyInCatalog);
 

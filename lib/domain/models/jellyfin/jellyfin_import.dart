@@ -184,6 +184,9 @@ enum JellyfinImportOutcome {
   /// The item was added to the catalog.
   added,
 
+  /// An existing title was repaired and every source file is linked.
+  repaired,
+
   /// The catalog already had the item, so nothing was sent.
   alreadyInCatalog,
 }

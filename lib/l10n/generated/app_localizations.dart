@@ -8110,6 +8110,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Map path'**
   String get jellyfinImportMapPath;
+
+  /// No description provided for @jellyfinImportRepairedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item repaired} other{{count} items repaired}}'**
+  String jellyfinImportRepairedCount(int count);
+
+  /// No description provided for @jellyfinImportRepaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Files linked to existing title'**
+  String get jellyfinImportRepaired;
 }
 
 class _AppLocalizationsDelegate

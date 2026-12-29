@@ -5340,6 +5340,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get jellyfinImportMapPath => 'Mapear';
+
+  @override
+  String jellyfinImportRepairedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens reparados',
+      one: '1 item reparado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportRepaired =>
+      'Arquivos vinculados ao título existente';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10678,4 +10693,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get jellyfinImportMapPath => 'Mapear';
+
+  @override
+  String jellyfinImportRepairedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens reparados',
+      one: '1 item reparado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportRepaired =>
+      'Arquivos vinculados ao título existente';
 }
