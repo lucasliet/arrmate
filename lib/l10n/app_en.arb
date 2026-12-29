@@ -3234,5 +3234,13 @@
   "operationRunning": "Processing",
   "operationSucceeded": "Completed",
   "operationFailed": "Failed",
-  "operationNotAttempted": "Not attempted"
+  "operationNotAttempted": "Not attempted",
+  "operationRetryFailedItems": "Retry failed items",
+  "operationVerifyBeforeRetry": "Verify the current server state before repeating failed items. The outcome could be uncertain.",
+  "operationRetryBlocked": "The original target or items changed, or their state could not be verified. Nothing was retried.",
+  "operationRetryAlreadyCompleted": "Already completed or no longer pending; nothing was retried.",
+  "operationVerifying": "Checking current server state…",
+  "operationConfirmedFileDeletes": "Confirmed file deletions: {count}. Earlier failed requests may have removed additional files; check the server.",
+  "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
+  "operationTargetChanged": "The original server changed. Remaining items were not sent."
 }

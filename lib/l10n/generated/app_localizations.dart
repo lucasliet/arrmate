@@ -8056,6 +8056,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not attempted'**
   String get operationNotAttempted;
+
+  /// No description provided for @operationRetryFailedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed items'**
+  String get operationRetryFailedItems;
+
+  /// No description provided for @operationVerifyBeforeRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify the current server state before repeating failed items. The outcome could be uncertain.'**
+  String get operationVerifyBeforeRetry;
+
+  /// No description provided for @operationRetryBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The original target or items changed, or their state could not be verified. Nothing was retried.'**
+  String get operationRetryBlocked;
+
+  /// No description provided for @operationRetryAlreadyCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already completed or no longer pending; nothing was retried.'**
+  String get operationRetryAlreadyCompleted;
+
+  /// No description provided for @operationVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking current server state…'**
+  String get operationVerifying;
+
+  /// No description provided for @operationConfirmedFileDeletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed file deletions: {count}. Earlier failed requests may have removed additional files; check the server.'**
+  String operationConfirmedFileDeletes(int count);
+
+  /// No description provided for @operationTargetChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The original server changed. Remaining items were not sent.'**
+  String get operationTargetChanged;
 }
 
 class _AppLocalizationsDelegate

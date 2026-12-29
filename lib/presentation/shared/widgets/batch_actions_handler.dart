@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../l10n/error_messages.dart';
 import '../../l10n/shared_labels.dart';
 import '../../providers/data_providers.dart';
+import '../../providers/instances_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../screens/activity/providers/qbittorrent_provider.dart';
@@ -40,7 +41,7 @@ class BatchActionResult {
 /// list.
 ///
 /// Each method shows the appropriate confirmation dialog (and the seeding
-/// warning dialog for Purge), runs the operation with a loading overlay, and
+/// warning dialog for Purge), runs the operation with a progress dialog, and
 /// returns a [BatchActionResult] for the caller to show in a snackbar. Returns
 /// `null` when the user cancels.
 class BatchActionsHandler {
@@ -64,8 +65,14 @@ class BatchActionsHandler {
     if (repository == null) {
       return BatchActionResult(message: l10n.sharedNoRadarrInstance);
     }
-
+    final origin = _ref.read(currentRadarrInstanceProvider);
     final navigator = Navigator.of(context);
+    // Catalog identity from the original selection. No identity, no retry.
+    final original = {
+      if (origin != null && !deleteFiles)
+        for (final item in _ref.read(moviesProvider).asData?.value ?? <Movie>[])
+          item.id: item.tmdbId,
+    };
     final options = await _confirmDeletion(
       context,
       title: l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
@@ -73,64 +80,136 @@ class BatchActionsHandler {
           ? l10n.sharedBatchDeleteMoviesWithFiles
           : l10n.sharedBatchDeleteMoviesKeepFiles,
     );
-    if (options == null) return null;
-    if (!context.mounted) return null;
-
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
-      labels: _movieLabels(movieIds),
-    );
-
-    var deleted = 0;
-    try {
-      for (var index = 0; index < movieIds.length; index++) {
-        final id = movieIds[index];
-        progress.start(index);
+    if (options == null || !context.mounted) return null;
+    var targets = List<int>.of(movieIds);
+    var count = 0;
+    while (context.mounted) {
+      final progress = OperationProgressDialog.show(
+        navigator,
+        title: l10n.sharedBatchDeleteMoviesTitle(targets.length),
+        labels: _movieLabels(targets),
+      );
+      int? failed;
+      Object? error;
+      for (var i = 0; i < targets.length; i++) {
+        progress.start(i);
         if (!context.mounted) {
           progress.close();
           return null;
         }
-        await repository.deleteMovie(
-          id,
-          deleteFiles: deleteFiles,
-          addExclusion: options.addExclusion,
+        try {
+          if (origin != null &&
+              (origin != _ref.read(currentRadarrInstanceProvider) ||
+                  repository != _ref.read(movieRepositoryProvider))) {
+            throw StateError(l10n.operationTargetChanged);
+          }
+          await repository.deleteMovie(
+            targets[i],
+            deleteFiles: deleteFiles,
+            addExclusion: options.addExclusion,
+          );
+          count++;
+          progress.finish(i);
+        } catch (e) {
+          failed = targets[i];
+          error = e;
+          progress.finish(i, succeeded: false);
+          break;
+        }
+      }
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(moviesProvider);
+      final message = error == null
+          ? deleteFiles
+                ? l10n.sharedBatchDeletedMoviesAndFiles(count)
+                : l10n.sharedBatchDeletedMovies(count)
+          : l10n.sharedBatchDeleteMoviesPartial(
+              count,
+              movieIds.length,
+              describeError(error, l10n),
+            );
+      // Only the single catalog deletion (without media or exclusion side
+      // effects) can be safely checked by reading the surviving catalog item.
+      final eligible =
+          failed != null &&
+          origin != null &&
+          original.containsKey(failed) &&
+          !deleteFiles &&
+          !options.addExclusion;
+      final retry = await progress.showResult(
+        message,
+        retryFailed: eligible,
+        manualVerification: failed != null && !eligible,
+      );
+      if (!retry || failed == null || !context.mounted) {
+        return BatchActionResult(message: message, refreshCatalog: count > 0);
+      }
+      try {
+        bool sameTarget() =>
+            origin == _ref.read(currentRadarrInstanceProvider) &&
+            repository == _ref.read(movieRepositoryProvider);
+        if (!sameTarget()) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final current = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getMovie(failed!),
         );
-        deleted++;
-        progress.finish(index);
-      }
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: deleteFiles
-              ? l10n.sharedBatchDeletedMoviesAndFiles(deleted)
-              : l10n.sharedBatchDeletedMovies(deleted),
+        if (!context.mounted) return null;
+        if (!sameTarget() ||
+            current.id != failed ||
+            current.tmdbId != original[failed]) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final confirmed = await _confirm(
+          context,
+          title: l10n.sharedBatchDeleteMoviesTitle(1),
+          content: l10n.sharedBatchDeleteMoviesKeepFiles,
+        );
+        if (!context.mounted) return null;
+        if (confirmed != true) {
+          return BatchActionResult(message: message, refreshCatalog: count > 0);
+        }
+        // Confirmations await user input: check target and item again.
+        if (!sameTarget()) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final rechecked = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getMovie(failed!),
+        );
+        if (!context.mounted) return null;
+        if (!sameTarget() ||
+            rechecked.id != failed ||
+            rechecked.tmdbId != original[failed]) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        targets = [failed];
+      } catch (_) {
+        return BatchActionResult(
+          message: l10n.operationRetryBlocked,
           refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
+        );
       }
-      _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeleteMoviesPartial(
-            deleted,
-            movieIds.length,
-            describeError(e, l10n),
-          ),
-          refreshCatalog: deleted > 0,
-        ),
-      );
     }
+    return null;
   }
 
   /// Batch-deletes only the media files of the selected movies, keeping them in
@@ -139,64 +218,28 @@ class BatchActionsHandler {
     BuildContext context,
     List<int> movieIds,
   ) async {
-    final l10n = context.l10n;
     final repository = _ref.read(movieRepositoryProvider);
+    final origin = _ref.read(currentRadarrInstanceProvider);
     if (repository == null) {
-      return BatchActionResult(message: l10n.sharedNoRadarrInstance);
+      return BatchActionResult(message: context.l10n.sharedNoRadarrInstance);
     }
-
-    final navigator = Navigator.of(context);
-    final confirmed = await _confirm(
+    return _deleteFilesWithRetry(
       context,
-      title: l10n.sharedBatchDeleteMovieFilesTitle(movieIds.length),
-      content: l10n.sharedBatchDeleteMovieFilesContent,
+      ids: movieIds,
+      requireTarget: origin != null,
+      targetAvailable: () =>
+          origin != null &&
+          origin == _ref.read(currentRadarrInstanceProvider) &&
+          repository == _ref.read(movieRepositoryProvider),
+      identity: (id) async => (await repository.getMovie(id)).tmdbId,
+      readFiles: repository.getMovieFiles,
+      deleteAll: (id) => repository.deleteMovieFiles(id),
+      deleteOne: repository.deleteMovieFile,
+      labels: _movieLabels,
+      title: context.l10n.sharedBatchDeleteMovieFilesTitle,
+      content: context.l10n.sharedBatchDeleteMovieFilesContent,
+      invalidate: () => _ref.invalidate(moviesProvider),
     );
-    if (confirmed != true) return null;
-    if (!context.mounted) return null;
-
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: l10n.sharedBatchDeleteMovieFilesTitle(movieIds.length),
-      labels: _movieLabels(movieIds),
-    );
-
-    var filesDeleted = 0;
-    try {
-      for (var index = 0; index < movieIds.length; index++) {
-        final id = movieIds[index];
-        progress.start(index);
-        if (!context.mounted) {
-          progress.close();
-          return null;
-        }
-        filesDeleted += await repository.deleteMovieFiles(id);
-        progress.finish(index);
-      }
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeletedFiles(filesDeleted),
-          refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
-        ),
-      );
-    }
   }
 
   /// Batch-purges movies: catalog + files + source torrents, with seeding-time
@@ -366,56 +409,99 @@ class BatchActionsHandler {
     if (repository == null) {
       return BatchActionResult(message: l10n.sharedNoRadarrInstance);
     }
-
+    final instance = _ref.read(currentRadarrInstanceProvider);
     final navigator = Navigator.of(context);
-    if (!context.mounted) return null;
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
-      labels: movies.map((movie) => movie.title).toList(),
-    );
-
+    var targets = List<Movie>.of(movies);
     var updated = 0;
-    try {
-      for (var index = 0; index < movies.length; index++) {
-        final movie = movies[index];
+    while (context.mounted) {
+      final progress = OperationProgressDialog.show(
+        navigator,
+        title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
+        labels: targets.map((item) => item.title).toList(),
+      );
+      Movie? failed;
+      Object? error;
+      for (var index = 0; index < targets.length; index++) {
+        final item = targets[index];
         progress.start(index);
-        await repository.updateMovie(movie.copyWith(monitored: monitored));
-        updated++;
-        progress.finish(index);
+        try {
+          if (instance != null &&
+              (instance != _ref.read(currentRadarrInstanceProvider) ||
+                  repository != _ref.read(movieRepositoryProvider))) {
+            throw StateError(l10n.operationTargetChanged);
+          }
+          await repository.updateMovie(item.copyWith(monitored: monitored));
+          updated++;
+          progress.finish(index);
+        } catch (e) {
+          failed = item;
+          error = e;
+          progress.finish(index, succeeded: false);
+          break;
+        }
       }
       if (!context.mounted) {
         progress.close();
         return null;
       }
       _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: monitored
-              ? l10n.sharedBatchMonitoredMovies(updated)
-              : l10n.sharedBatchUnmonitoredMovies(updated),
+      final message = error == null
+          ? monitored
+                ? l10n.sharedBatchMonitoredMovies(updated)
+                : l10n.sharedBatchUnmonitoredMovies(updated)
+          : l10n.sharedBatchUpdateMoviesPartial(
+              updated,
+              movies.length,
+              describeError(error, l10n),
+            );
+      final retry = await progress.showResult(
+        message,
+        retryFailed: failed != null && instance != null,
+        manualVerification: failed != null && instance == null,
+      );
+      if (!retry || failed == null || !context.mounted) {
+        return BatchActionResult(message: message, refreshCatalog: updated > 0);
+      }
+      // Re-read the attempted item on the original instance. Preserve all
+      // current fields rather than replaying the old entity after a lost ACK.
+      try {
+        if (instance != _ref.read(currentRadarrInstanceProvider) ||
+            repository != _ref.read(movieRepositoryProvider)) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final current = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getMovie(failed!.id),
+        );
+        if (!context.mounted) return null;
+        if (instance != _ref.read(currentRadarrInstanceProvider) ||
+            repository != _ref.read(movieRepositoryProvider) ||
+            current.id != failed.id ||
+            current.tmdbId != failed.tmdbId) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        if (current.monitored == monitored) {
+          return BatchActionResult(
+            message: l10n.operationRetryAlreadyCompleted,
+            refreshCatalog: true,
+          );
+        }
+        targets = [current];
+      } catch (_) {
+        return BatchActionResult(
+          message: l10n.operationRetryBlocked,
           refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
+        );
       }
-      _ref.invalidate(moviesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchUpdateMoviesPartial(
-            updated,
-            movies.length,
-            describeError(e, l10n),
-          ),
-          refreshCatalog: updated > 0,
-        ),
-      );
     }
+    return null;
   }
 
   // ---- Series equivalents ------------------------------------------------
@@ -430,8 +516,15 @@ class BatchActionsHandler {
     if (repository == null) {
       return BatchActionResult(message: l10n.seriesNoSonarrInstance);
     }
-
+    final origin = _ref.read(currentSonarrInstanceProvider);
     final navigator = Navigator.of(context);
+    // Catalog identity from the original selection. No identity, no retry.
+    final original = {
+      if (origin != null && !deleteFiles)
+        for (final item
+            in _ref.read(seriesProvider).asData?.value ?? <Series>[])
+          item.id: item.tvdbId,
+    };
     final options = await _confirmDeletion(
       context,
       title: l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
@@ -439,128 +532,164 @@ class BatchActionsHandler {
           ? l10n.sharedBatchDeleteSeriesWithFiles
           : l10n.sharedBatchDeleteSeriesKeepFiles,
     );
-    if (options == null) return null;
-    if (!context.mounted) return null;
-
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
-      labels: _seriesLabels(seriesIds),
-    );
-
-    var deleted = 0;
-    try {
-      for (var index = 0; index < seriesIds.length; index++) {
-        final id = seriesIds[index];
-        progress.start(index);
+    if (options == null || !context.mounted) return null;
+    var targets = List<int>.of(seriesIds);
+    var count = 0;
+    while (context.mounted) {
+      final progress = OperationProgressDialog.show(
+        navigator,
+        title: l10n.sharedBatchDeleteSeriesTitle(targets.length),
+        labels: _seriesLabels(targets),
+      );
+      int? failed;
+      Object? error;
+      for (var i = 0; i < targets.length; i++) {
+        progress.start(i);
         if (!context.mounted) {
           progress.close();
           return null;
         }
-        await repository.deleteSeries(
-          id,
-          deleteFiles: deleteFiles,
-          addExclusion: options.addExclusion,
+        try {
+          if (origin != null &&
+              (origin != _ref.read(currentSonarrInstanceProvider) ||
+                  repository != _ref.read(seriesRepositoryProvider))) {
+            throw StateError(l10n.operationTargetChanged);
+          }
+          await repository.deleteSeries(
+            targets[i],
+            deleteFiles: deleteFiles,
+            addExclusion: options.addExclusion,
+          );
+          count++;
+          progress.finish(i);
+        } catch (e) {
+          failed = targets[i];
+          error = e;
+          progress.finish(i, succeeded: false);
+          break;
+        }
+      }
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(seriesProvider);
+      final message = error == null
+          ? deleteFiles
+                ? l10n.sharedBatchDeletedSeriesAndFiles(count)
+                : l10n.sharedBatchDeletedSeries(count)
+          : l10n.sharedBatchDeleteSeriesPartial(
+              count,
+              seriesIds.length,
+              describeError(error, l10n),
+            );
+      // Only the single catalog deletion (without media or exclusion side
+      // effects) can be safely checked by reading the surviving catalog item.
+      final eligible =
+          failed != null &&
+          origin != null &&
+          original.containsKey(failed) &&
+          !deleteFiles &&
+          !options.addExclusion;
+      final retry = await progress.showResult(
+        message,
+        retryFailed: eligible,
+        manualVerification: failed != null && !eligible,
+      );
+      if (!retry || failed == null || !context.mounted) {
+        return BatchActionResult(message: message, refreshCatalog: count > 0);
+      }
+      try {
+        bool sameTarget() =>
+            origin == _ref.read(currentSonarrInstanceProvider) &&
+            repository == _ref.read(seriesRepositoryProvider);
+        if (!sameTarget()) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final current = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getSeriesById(failed!),
         );
-        deleted++;
-        progress.finish(index);
-      }
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: deleteFiles
-              ? l10n.sharedBatchDeletedSeriesAndFiles(deleted)
-              : l10n.sharedBatchDeletedSeries(deleted),
+        if (!context.mounted) return null;
+        if (!sameTarget() ||
+            current.id != failed ||
+            current.tvdbId != original[failed]) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final confirmed = await _confirm(
+          context,
+          title: l10n.sharedBatchDeleteSeriesTitle(1),
+          content: l10n.sharedBatchDeleteSeriesKeepFiles,
+        );
+        if (!context.mounted) return null;
+        if (confirmed != true) {
+          return BatchActionResult(message: message, refreshCatalog: count > 0);
+        }
+        // Confirmations await user input: check target and item again.
+        if (!sameTarget()) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final rechecked = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getSeriesById(failed!),
+        );
+        if (!context.mounted) return null;
+        if (!sameTarget() ||
+            rechecked.id != failed ||
+            rechecked.tvdbId != original[failed]) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        targets = [failed];
+      } catch (_) {
+        return BatchActionResult(
+          message: l10n.operationRetryBlocked,
           refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
+        );
       }
-      _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeleteSeriesPartial(
-            deleted,
-            seriesIds.length,
-            describeError(e, l10n),
-          ),
-          refreshCatalog: deleted > 0,
-        ),
-      );
     }
+    return null;
   }
 
   Future<BatchActionResult?> deleteSeriesFiles(
     BuildContext context,
     List<int> seriesIds,
   ) async {
-    final l10n = context.l10n;
     final repository = _ref.read(seriesRepositoryProvider);
+    final origin = _ref.read(currentSonarrInstanceProvider);
     if (repository == null) {
-      return BatchActionResult(message: l10n.seriesNoSonarrInstance);
+      return BatchActionResult(message: context.l10n.seriesNoSonarrInstance);
     }
-
-    final navigator = Navigator.of(context);
-    final confirmed = await _confirm(
+    return _deleteFilesWithRetry(
       context,
-      title: l10n.sharedBatchDeleteSeriesFilesTitle(seriesIds.length),
-      content: l10n.sharedBatchDeleteSeriesFilesContent,
+      ids: seriesIds,
+      requireTarget: origin != null,
+      targetAvailable: () =>
+          origin != null &&
+          origin == _ref.read(currentSonarrInstanceProvider) &&
+          repository == _ref.read(seriesRepositoryProvider),
+      identity: (id) async => (await repository.getSeriesById(id)).tvdbId,
+      readFiles: repository.getSeriesFiles,
+      deleteAll: (id) => repository.deleteSeriesFiles(id),
+      deleteOne: repository.deleteSeriesFile,
+      labels: _seriesLabels,
+      title: context.l10n.sharedBatchDeleteSeriesFilesTitle,
+      content: context.l10n.sharedBatchDeleteSeriesFilesContent,
+      invalidate: () => _ref.invalidate(seriesProvider),
     );
-    if (confirmed != true) return null;
-    if (!context.mounted) return null;
-
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: l10n.sharedBatchDeleteSeriesFilesTitle(seriesIds.length),
-      labels: _seriesLabels(seriesIds),
-    );
-
-    var filesDeleted = 0;
-    try {
-      for (var index = 0; index < seriesIds.length; index++) {
-        final id = seriesIds[index];
-        progress.start(index);
-        if (!context.mounted) {
-          progress.close();
-          return null;
-        }
-        filesDeleted += await repository.deleteSeriesFiles(id);
-        progress.finish(index);
-      }
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeletedFiles(filesDeleted),
-          refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
-      }
-      _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
-        ),
-      );
-    }
   }
 
   Future<BatchActionResult?> purgeSeriesList(
@@ -709,56 +838,99 @@ class BatchActionsHandler {
     if (repository == null) {
       return BatchActionResult(message: l10n.seriesNoSonarrInstance);
     }
-
+    final instance = _ref.read(currentSonarrInstanceProvider);
     final navigator = Navigator.of(context);
-    if (!context.mounted) return null;
-    final progress = OperationProgressDialog.show(
-      navigator,
-      title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
-      labels: seriesList.map((series) => series.title).toList(),
-    );
-
+    var targets = List<Series>.of(seriesList);
     var updated = 0;
-    try {
-      for (var index = 0; index < seriesList.length; index++) {
-        final series = seriesList[index];
+    while (context.mounted) {
+      final progress = OperationProgressDialog.show(
+        navigator,
+        title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
+        labels: targets.map((item) => item.title).toList(),
+      );
+      Series? failed;
+      Object? error;
+      for (var index = 0; index < targets.length; index++) {
+        final item = targets[index];
         progress.start(index);
-        await repository.updateSeries(series.copyWith(monitored: monitored));
-        updated++;
-        progress.finish(index);
+        try {
+          if (instance != null &&
+              (instance != _ref.read(currentSonarrInstanceProvider) ||
+                  repository != _ref.read(seriesRepositoryProvider))) {
+            throw StateError(l10n.operationTargetChanged);
+          }
+          await repository.updateSeries(item.copyWith(monitored: monitored));
+          updated++;
+          progress.finish(index);
+        } catch (e) {
+          failed = item;
+          error = e;
+          progress.finish(index, succeeded: false);
+          break;
+        }
       }
       if (!context.mounted) {
         progress.close();
         return null;
       }
       _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: monitored
-              ? l10n.sharedBatchMonitoredSeries(updated)
-              : l10n.sharedBatchUnmonitoredSeries(updated),
+      final message = error == null
+          ? monitored
+                ? l10n.sharedBatchMonitoredSeries(updated)
+                : l10n.sharedBatchUnmonitoredSeries(updated)
+          : l10n.sharedBatchUpdateSeriesPartial(
+              updated,
+              seriesList.length,
+              describeError(error, l10n),
+            );
+      final retry = await progress.showResult(
+        message,
+        retryFailed: failed != null && instance != null,
+        manualVerification: failed != null && instance == null,
+      );
+      if (!retry || failed == null || !context.mounted) {
+        return BatchActionResult(message: message, refreshCatalog: updated > 0);
+      }
+      // Re-read the attempted item on the original instance. Preserve all
+      // current fields rather than replaying the old entity after a lost ACK.
+      try {
+        if (instance != _ref.read(currentSonarrInstanceProvider) ||
+            repository != _ref.read(seriesRepositoryProvider)) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        final current = await _verifyTarget(
+          navigator,
+          l10n,
+          () => repository.getSeriesById(failed!.id),
+        );
+        if (!context.mounted) return null;
+        if (instance != _ref.read(currentSonarrInstanceProvider) ||
+            repository != _ref.read(seriesRepositoryProvider) ||
+            current.id != failed.id ||
+            current.tvdbId != failed.tvdbId) {
+          return BatchActionResult(
+            message: l10n.operationRetryBlocked,
+            refreshCatalog: true,
+          );
+        }
+        if (current.monitored == monitored) {
+          return BatchActionResult(
+            message: l10n.operationRetryAlreadyCompleted,
+            refreshCatalog: true,
+          );
+        }
+        targets = [current];
+      } catch (_) {
+        return BatchActionResult(
+          message: l10n.operationRetryBlocked,
           refreshCatalog: true,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) {
-        progress.close();
-        return null;
+        );
       }
-      _ref.invalidate(seriesProvider);
-      return _showResult(
-        progress,
-        BatchActionResult(
-          message: l10n.sharedBatchUpdateSeriesPartial(
-            updated,
-            seriesList.length,
-            describeError(e, l10n),
-          ),
-          refreshCatalog: updated > 0,
-        ),
-      );
     }
+    return null;
   }
 
   // ---- Torrents ----------------------------------------------------------
@@ -874,8 +1046,204 @@ class BatchActionsHandler {
     OperationProgressDialog progress,
     BatchActionResult result,
   ) async {
-    await progress.showResult(result.message);
+    await progress.showResult(result.message, manualVerification: true);
     return result;
+  }
+
+  /// Retrying a deleted-files operation is allowed only when the exact
+  /// original file identities were observed before the attempted write and a
+  /// fresh server read confirms that remaining files are a subset of them.
+  /// Never replay the broad delete-all endpoint: it could include new files.
+  Future<BatchActionResult?> _deleteFilesWithRetry(
+    BuildContext context, {
+    required List<int> ids,
+    required bool requireTarget,
+    required bool Function() targetAvailable,
+    required Future<int> Function(int) identity,
+    required Future<List<MediaFile>> Function(int) readFiles,
+    required Future<int> Function(int) deleteAll,
+    required Future<void> Function(int) deleteOne,
+    required List<String> Function(List<int>) labels,
+    required String Function(int) title,
+    required String content,
+    required VoidCallback invalidate,
+  }) async {
+    final l10n = context.l10n;
+    final navigator = Navigator.of(context);
+    if (await _confirm(context, title: title(ids.length), content: content) !=
+            true ||
+        !context.mounted) {
+      return null;
+    }
+    final originals = <int, (int, List<MediaFile>)>{};
+    final acknowledged = <int, Set<int>>{};
+    var targets = List<int>.of(ids);
+    var retrying = false;
+    var incompleteAttempt = false;
+    var deleted = 0;
+    Future<List<MediaFile>> pending(int id) async {
+      final original = originals[id];
+      if (original == null || !targetAvailable()) {
+        throw StateError('Unverified target');
+      }
+      final currentIdentity = await identity(id);
+      final current = await readFiles(id);
+      if (!targetAvailable() ||
+          currentIdentity != original.$1 ||
+          current.any((file) => !original.$2.contains(file)) ||
+          current.map((file) => file.id).toSet().length != current.length ||
+          original.$2.map((file) => file.id).toSet().length !=
+              original.$2.length) {
+        throw StateError('Unverified target');
+      }
+      return current
+          .where((file) => !(acknowledged[id]?.contains(file.id) ?? false))
+          .toList();
+    }
+
+    while (context.mounted) {
+      final progress = OperationProgressDialog.show(
+        navigator,
+        title: title(targets.length),
+        labels: labels(targets),
+      );
+      int? failed;
+      Object? error;
+      for (var i = 0; i < targets.length; i++) {
+        final id = targets[i];
+        progress.start(i);
+        try {
+          if (!retrying) {
+            if (requireTarget && !targetAvailable()) {
+              throw StateError(l10n.operationTargetChanged);
+            }
+            // A failed optional snapshot does not change the original action;
+            // it only makes this item ineligible for retry.
+            if (targetAvailable()) {
+              progress.verify(i);
+              try {
+                final mediaIdentity = await identity(id);
+                final files = await readFiles(id);
+                if (targetAvailable()) {
+                  originals[id] = (mediaIdentity, List.of(files));
+                }
+              } catch (_) {}
+            }
+            if (!context.mounted) {
+              progress.close();
+              return null;
+            }
+            if (requireTarget && !targetAvailable()) {
+              throw StateError(l10n.operationTargetChanged);
+            }
+            progress.start(i);
+            try {
+              deleted += await deleteAll(id);
+            } catch (_) {
+              incompleteAttempt = true;
+              rethrow;
+            }
+          } else {
+            progress.verify(i);
+            final remaining = await pending(id);
+            if (!context.mounted) {
+              progress.close();
+              return null;
+            }
+            for (final file in remaining) {
+              progress.verify(i);
+              final checked = await pending(id);
+              if (!context.mounted) {
+                progress.close();
+                return null;
+              }
+              // A vanished file must not be resent; a new or changed identity
+              // causes pending() to abort before any further write.
+              if (!checked.contains(file)) continue;
+              progress.start(i);
+              try {
+                await deleteOne(file.id);
+              } catch (_) {
+                incompleteAttempt = true;
+                rethrow;
+              }
+              acknowledged.putIfAbsent(id, () => <int>{}).add(file.id);
+              deleted++;
+            }
+          }
+          progress.finish(i);
+        } catch (e) {
+          failed = id;
+          error = e;
+          progress.finish(i, succeeded: false);
+          break;
+        }
+      }
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      invalidate();
+      final message = error == null
+          ? incompleteAttempt
+                ? l10n.operationConfirmedFileDeletes(deleted)
+                : l10n.sharedBatchDeletedFiles(deleted)
+          : l10n.sharedBatchDeleteFilesFailed(describeError(error, l10n));
+      final eligible =
+          failed != null && originals.containsKey(failed) && targetAvailable();
+      final retry = await progress.showResult(
+        message,
+        retryFailed: eligible,
+        manualVerification: failed != null && !eligible,
+      );
+      if (!retry || failed == null || !context.mounted) {
+        return BatchActionResult(message: message, refreshCatalog: true);
+      }
+      try {
+        final remaining = await _verifyTarget(
+          navigator,
+          l10n,
+          () => pending(failed!),
+        );
+        if (!context.mounted) return null;
+        if (remaining.isEmpty) {
+          return BatchActionResult(
+            message: l10n.operationRetryAlreadyCompleted,
+            refreshCatalog: true,
+          );
+        }
+        if (await _confirm(context, title: title(1), content: content) !=
+                true ||
+            !context.mounted) {
+          return BatchActionResult(message: message, refreshCatalog: true);
+        }
+        // Revalidation immediately before the writes happens inside pending().
+        targets = [failed];
+        retrying = true;
+      } catch (_) {
+        return BatchActionResult(
+          message: l10n.operationRetryBlocked,
+          refreshCatalog: true,
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<T> _verifyTarget<T>(
+    NavigatorState navigator,
+    AppLocalizations l10n,
+    Future<T> Function() read,
+  ) async {
+    final verification = OperationProgressDialog.show(
+      navigator,
+      title: l10n.operationVerifying,
+    );
+    try {
+      return await read();
+    } finally {
+      verification.close();
+    }
   }
 
   // ---- helpers -----------------------------------------------------------

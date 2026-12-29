@@ -73,6 +73,7 @@ description: Configurar ntfy.sh, tópico, auto-configurar webhooks, tipos de eve
 4. **Dialog de resultados** exibe:
    - ✓ (check verde) para cada instância configurada com sucesso.
    - ✗ (X vermelho) para instâncias que falharam, com mensagem de erro.
+   - **Retry failed items** tenta somente instâncias com falha, se o tópico, as opções e o destino continuam iguais. Instâncias configuradas ou não tentadas não são repetidas.
 5. Tocar "Close" para fechar dialog.
 
 **Se falhar para uma instância:**

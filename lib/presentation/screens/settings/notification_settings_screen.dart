@@ -410,13 +410,6 @@ class _NotificationSettingsScreenState
       return;
     }
 
-    final progress = silent
-        ? null
-        : OperationProgressDialog.show(
-            Navigator.of(context, rootNavigator: true),
-            title: l10n.notificationSettingsAutoConfiguring,
-            labels: [for (final instance in instances) instance.label],
-          );
     if (silent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -427,69 +420,75 @@ class _NotificationSettingsScreenState
     }
 
     final service = ref.read(remoteNotificationServiceProvider);
+    final originalSettings =
+        settings ?? ref.read(settingsProvider).notifications;
     final results = <NotificationSetupResult>[];
-
-    try {
-      for (var index = 0; index < instances.length; index++) {
-        final instance = instances[index];
-        progress?.start(index);
-        final result = await service.configureInstance(
-          instance,
-          settings: settings,
+    var targets = instances;
+    while (mounted) {
+      final progress = silent
+          ? null
+          : OperationProgressDialog.show(
+              Navigator.of(context, rootNavigator: true),
+              title: l10n.notificationSettingsAutoConfiguring,
+              labels: [for (final instance in targets) instance.label],
+            );
+      final failed = <Instance>[];
+      final attemptResults = <NotificationSetupResult>[];
+      var uncertain = false;
+      try {
+        for (var index = 0; index < targets.length; index++) {
+          final instance = targets[index];
+          progress?.start(index);
+          final result = await service.configureInstance(
+            instance,
+            settings: originalSettings,
+          );
+          attemptResults.add(result);
+          progress?.finish(index, succeeded: result.isSuccess);
+          if (!result.isSuccess) failed.add(instance);
+        }
+      } catch (e, st) {
+        // An unexpected exception leaves the current item uncertain and the
+        // remaining items unattempted. Never treat those as retry candidates.
+        uncertain = true;
+        logger.error(
+          '[NotificationSettingsScreen] Error during auto-configure',
+          e,
+          st,
         );
-        results.add(result);
-        progress?.finish(index, succeeded: result.isSuccess);
-      }
-    } catch (e, st) {
-      logger.error(
-        '[NotificationSettingsScreen] Error during auto-configure',
-        e,
-        st,
-      );
-      results.add(
-        NotificationSetupResult.failure(
-          l10n.notificationSettingsUnexpectedError('$e'),
-        ),
-      );
-    } finally {
-      progress?.close();
-    }
-
-    if (!mounted) return;
-
-    if (!silent) {
-      showDialog(
-        context: context,
-        useRootNavigator: true,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.notificationSettingsSetupResults),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: results
-                .map(
-                  (r) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      r.isSuccess ? Icons.check_circle : Icons.error,
-                      color: r.isSuccess ? Colors.green : Colors.red,
-                    ),
-                    title: Text(
-                      r.message,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                )
-                .toList(),
+        attemptResults.add(
+          NotificationSetupResult.failure(
+            l10n.notificationSettingsUnexpectedError('$e'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-              child: Text(l10n.commonClose),
-            ),
-          ],
-        ),
-      );
-    } else {
+        );
+      }
+      results.addAll(attemptResults);
+      if (!mounted) {
+        progress?.close();
+        return;
+      }
+      final retry =
+          await progress?.showResult(
+            attemptResults.map((result) => result.message).join('\n'),
+            retryFailed: failed.isNotEmpty && !uncertain,
+            manualVerification: uncertain,
+          ) ??
+          false;
+      if (!retry || !mounted) break;
+      // configureInstance re-reads the server's notification list and updates
+      // the owned connector when it already exists instead of creating again.
+      final current = ref.read(instancesProvider).instances;
+      if (originalSettings != ref.read(settingsProvider).notifications ||
+          failed.any((instance) => !current.contains(instance))) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.operationRetryBlocked)));
+        return;
+      }
+      targets = failed;
+    }
+    if (!mounted) return;
+    if (silent) {
       final successCount = results.where((r) => r.isSuccess).length;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

@@ -19,8 +19,31 @@ operations retain a result summary until the user closes it.
 | Self-update/download | Existing determinate download progress already present. |
 | Backups/settings: single save/delete/export/restore, connection tests; torrent add/location/tags/categories/queue options; regular metadata lookup/loading, history, logs, health, posters, playback, calendar and search | Existing local/single-request controls or read-only loading; not converted to artificial batch progress. These flows expose no per-item progress contract. |
 
-No retry is automatic: destructive operations may partially succeed on a
-remote server even if the response is lost. Re-read the catalog and select
-only outstanding items before explicitly retrying. No additional deletion,
-download, import, server mutation or command was introduced by this progress
-presentation.
+## Explicit retry eligibility
+
+No action is retried automatically. A result offers **Retry failed items** only
+when the failed item can be revalidated:
+
+- Movie/series monitoring: re-read the failed entity from the original
+  instance, verify its identity, skip if the desired flag is already set, and
+  update the fresh entity with the same requested flag.
+- Catalog-only deletion without import exclusion: same original instance and
+  catalog identity, with renewed confirmation and another read immediately
+  before deletion. A missing or changed entity requires verification.
+- Movie/series file deletion: snapshot identities before the first attempt;
+  re-read the failed title and remaining file records, reconfirm, and delete
+  only original file IDs still present. An acknowledged deletion is never
+  resent; new or changed file records block retry.
+- Notification/Jellyfin setup: only failed targets with matching original
+  configuration, using existing read-before-create/update connector logic.
+  Successful or unattempted targets are excluded.
+- Purge (multi-service operations), catalog deletion with files or import
+  exclusions, season files (also changes monitoring), and season search
+  (command acceptance cannot be verified) have effects the client cannot
+  reliably reconcile after an ambiguous error. Show manual verification
+  guidance instead of replaying. One opaque server command has no per-item
+  result and cannot offer per-item retry.
+
+Retry never means rollback or cancellation. Counts represent acknowledged
+work in the current attempt; do not infer physical filesystem state beyond
+the server's reported metadata.

@@ -1325,5 +1325,13 @@
   "operationRunning": "Processando",
   "operationSucceeded": "Concluído",
   "operationFailed": "Falhou",
-  "operationNotAttempted": "Não processado"
+  "operationNotAttempted": "Não processado",
+  "operationRetryFailedItems": "Tentar novamente itens com falha",
+  "operationVerifyBeforeRetry": "Verifique o estado atual do servidor antes de repetir itens com falha. O resultado pode ser incerto.",
+  "operationRetryBlocked": "O destino ou os itens originais mudaram, ou não foi possível verificar seu estado. Nada foi repetido.",
+  "operationRetryAlreadyCompleted": "Já concluído ou não está mais pendente; nada foi repetido.",
+  "operationVerifying": "Verificando o estado atual do servidor…",
+  "operationConfirmedFileDeletes": "Exclusões de arquivos confirmadas: {count}. Solicitações anteriores com falha podem ter removido outros arquivos; verifique o servidor.",
+  "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
+  "operationTargetChanged": "O servidor original mudou. Os itens restantes não foram enviados."
 }

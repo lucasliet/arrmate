@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/extensions/context_extensions.dart';
 
 /// Status of an item attempted by an operation.
-enum OperationItemState { pending, running, succeeded, failed }
+enum OperationItemState { pending, verifying, running, succeeded, failed }
 
 /// A modal progress presentation for work whose completion can be observed.
 ///
@@ -15,9 +15,11 @@ class OperationProgressDialog {
   final String title;
   final List<String> labels;
   final ValueNotifier<List<OperationItemState>> _states;
-  late final DialogRoute<void> _route;
+  late final DialogRoute<bool> _route;
   bool _closed = false;
   String? _result;
+  bool _retryAvailable = false;
+  bool _manualVerification = false;
 
   OperationProgressDialog._(this._navigator, this.title, this.labels)
     : _states = ValueNotifier(
@@ -36,7 +38,7 @@ class OperationProgressDialog {
       title,
       List.unmodifiable(labels),
     );
-    progress._route = DialogRoute<void>(
+    progress._route = DialogRoute<bool>(
       context: navigator.context,
       barrierDismissible: false,
       builder: (_) => progress._build(),
@@ -45,6 +47,9 @@ class OperationProgressDialog {
     progress._route.completed.whenComplete(progress._states.dispose);
     return progress;
   }
+
+  /// Reports a live server-state check before an attempted write.
+  void verify(int index) => _update(index, OperationItemState.verifying);
 
   /// Marks a specific item as active.
   void start(int index) => _update(index, OperationItemState.running);
@@ -64,21 +69,28 @@ class OperationProgressDialog {
 
   /// Keeps the final per-item outcome visible until the user closes it.
   /// Items never attempted remain distinct from those that failed.
-  Future<void> showResult(String message) async {
-    if (_closed || !_route.isActive) return;
+  Future<bool> showResult(
+    String message, {
+    bool retryFailed = false,
+    bool manualVerification = false,
+  }) async {
+    if (_closed || !_route.isActive) return false;
     if (labels.isEmpty) {
       close();
-      return;
+      return false;
     }
     _result = message;
+    _retryAvailable = retryFailed;
+    _manualVerification = manualVerification;
     _states.value = [
       for (final state in _states.value)
-        if (state == OperationItemState.running)
+        if (state == OperationItemState.running ||
+            state == OperationItemState.verifying)
           OperationItemState.failed
         else
           state,
     ];
-    await _route.popped;
+    return await _route.popped ?? false;
   }
 
   /// Dismisses only the operation dialog, even after external navigation.
@@ -106,7 +118,16 @@ class OperationProgressDialog {
           title: Text(title),
           scrollable: true,
           actions: [
-            if (_result != null)
+            if (_result != null && _retryAvailable && failed > 0)
+              FilledButton(
+                onPressed: () {
+                  if (_route.isCurrent) _navigator.pop(true);
+                },
+                child: Text(l10n.operationRetryFailedItems),
+              ),
+            if (_result != null && _retryAvailable && failed > 0)
+              TextButton(onPressed: close, child: Text(l10n.commonClose))
+            else if (_result != null)
               FilledButton(onPressed: close, child: Text(l10n.commonClose)),
           ],
           content: SizedBox(
@@ -130,6 +151,11 @@ class OperationProgressDialog {
                   if (_result case final result?) ...[
                     const SizedBox(height: 8),
                     Text(result),
+                    if (_manualVerification &&
+                        (completed != labels.length || failed > 0)) ...[
+                      const SizedBox(height: 8),
+                      Text(l10n.operationVerifyBeforeRetry),
+                    ],
                   ],
                   const SizedBox(height: 8),
                   SizedBox(
@@ -148,6 +174,11 @@ class OperationProgressDialog {
                                 ? l10n.operationPending
                                 : l10n.operationNotAttempted,
                             colors.onSurfaceVariant,
+                          ),
+                          OperationItemState.verifying => (
+                            Icons.fact_check_outlined,
+                            l10n.operationVerifying,
+                            colors.primary,
                           ),
                           OperationItemState.running => (
                             Icons.sync,

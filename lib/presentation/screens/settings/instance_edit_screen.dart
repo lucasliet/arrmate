@@ -10,7 +10,6 @@ import '../../../core/network/api_error.dart';
 import '../../../core/services/jellyfin_connect_setup_service.dart';
 import '../../../core/services/logger_service.dart';
 import '../../../core/utils/sensitive_data_redactor.dart';
-import '../../../core/services/remote_notification_setup_service.dart';
 import '../../../data/api/api.dart';
 import '../../../domain/models/models.dart';
 import '../../l10n/labels.dart';
@@ -429,35 +428,104 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
               instance.type == InstanceType.sonarr,
         )
         .toList();
-    final progress = OperationProgressDialog.show(
-      Navigator.of(context),
-      title: context.l10n.instanceLibraryAutoUpdateSetupTitle,
-      labels: [for (final instance in arrInstances) instance.label],
-    );
-
+    var targets = arrInstances;
+    var source = saved;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     try {
-      final results = await ref
-          .read(jellyfinConnectSetupServiceProvider)
-          .configureForAllArrInstances(
-            jellyfinInstance: saved,
-            instances: instances,
-            onProgress: (index, succeeded) {
-              if (succeeded == null) {
-                progress.start(index);
-              } else {
-                progress.finish(index, succeeded: succeeded);
-              }
-            },
+      while (mounted && operationGeneration == _operationGeneration) {
+        if (targets.isEmpty) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.settingsNoRadarrSonarrInstances)),
           );
-      progress.close();
-      if (!mounted || operationGeneration != _operationGeneration) return;
-      if (results.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.settingsNoRadarrSonarrInstances)),
+          return;
+        }
+        final progress = OperationProgressDialog.show(
+          navigator,
+          title: l10n.instanceLibraryAutoUpdateSetupTitle,
+          labels: [for (final instance in targets) instance.label],
         );
-        return;
+        try {
+          final outcomes = <int, bool>{};
+          final results = await ref
+              .read(jellyfinConnectSetupServiceProvider)
+              .configureForAllArrInstances(
+                jellyfinInstance: source,
+                instances: targets,
+                onProgress: (index, succeeded) {
+                  if (succeeded == null) {
+                    progress.start(index);
+                  } else {
+                    outcomes[index] = succeeded;
+                    progress.finish(index, succeeded: succeeded);
+                  }
+                },
+              );
+          if (!mounted || operationGeneration != _operationGeneration) return;
+          // The service may mint the device-owned key during initial setup.
+          // Accept that service-owned metadata change only, not another target,
+          // auth, URL or configuration change.
+          final after = ref
+              .read(instancesProvider.notifier)
+              .getInstanceById(instanceId);
+          final sameSource =
+              after != null &&
+              source.copyWith(
+                    ownedApiKey: after.ownedApiKey,
+                    ownedApiKeyDevice: after.ownedApiKeyDevice,
+                  ) ==
+                  after;
+          final complete =
+              results.length == targets.length &&
+              outcomes.length == targets.length &&
+              List.generate(
+                targets.length,
+                (i) => i,
+              ).every((i) => outcomes[i] == results[i].isSuccess);
+          final failed = <Instance>[
+            if (complete)
+              for (var i = 0; i < targets.length; i++)
+                if (!results[i].isSuccess) targets[i],
+          ];
+          final retry = await progress.showResult(
+            results.map((result) => result.message).join('\n'),
+            retryFailed: sameSource && failed.isNotEmpty,
+            manualVerification: !sameSource || !complete,
+          );
+          if (!retry ||
+              !mounted ||
+              operationGeneration != _operationGeneration) {
+            return;
+          }
+          final current = ref.read(instancesProvider).instances;
+          if (!sameSource ||
+              !current.contains(after) ||
+              failed.any((instance) => !current.contains(instance))) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(l10n.operationRetryBlocked)),
+            );
+            return;
+          }
+          source = after;
+          targets = failed;
+        } catch (e, stackTrace) {
+          logger.error(
+            '[InstanceEditScreen] Jellyfin connector setup failed',
+            e,
+            stackTrace,
+          );
+          if (mounted && operationGeneration == _operationGeneration) {
+            await progress.showResult(
+              l10n.instanceSetupFailed(_describeError(e)),
+              manualVerification: true,
+            );
+          }
+          return;
+        } finally {
+          progress.close();
+        }
       }
-      _showJellyfinConnectResults(results);
     } catch (e, stackTrace) {
       logger.error(
         '[InstanceEditScreen] Jellyfin connector setup failed',
@@ -465,52 +533,14 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         stackTrace,
       );
       if (!mounted || operationGeneration != _operationGeneration) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.instanceSetupFailed(_describeError(e))),
-        ),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.instanceSetupFailed(_describeError(e)))),
       );
     } finally {
-      progress.close();
       if (mounted && operationGeneration == _operationGeneration) {
         setState(() => _isConfiguringConnect = false);
       }
     }
-  }
-
-  /// Shows one dialog line per Radarr/Sonarr instance result, mirroring the
-  /// report dialog of the notification auto-config screen.
-  void _showJellyfinConnectResults(List<NotificationSetupResult> results) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.instanceLibraryAutoUpdateSetupTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: results
-              .map(
-                (result) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    result.isSuccess ? Icons.check_circle : Icons.error,
-                    color: result.isSuccess ? Colors.green : Colors.red,
-                  ),
-                  title: Text(
-                    result.message,
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-              )
-              .toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => context.pop(),
-            child: Text(context.l10n.commonOk),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
