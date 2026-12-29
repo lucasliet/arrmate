@@ -75,7 +75,8 @@ and **qBittorrent** (for downloads).
     never covers a movie's collection. No search is ever requested. The import
     maps explicit source roots onto target roots, checks exact files visible
     to Radarr/Sonarr, and confirms file records after a rescan. Existing titles
-    with no files may be repaired without moving files or changing monitoring.
+    are excluded regardless of file status. Only confirmed additions in the
+    current import run may be rescanned on retry; existing paths are never changed.
     Unverified file links never count as success. The library
     is read in pages, items are sent one at a time in the Jellyfin name order,
     and a retry sends only the failures with the options of the import. Missing

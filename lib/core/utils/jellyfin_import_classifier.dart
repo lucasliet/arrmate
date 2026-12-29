@@ -29,15 +29,12 @@ class JellyfinImportClassifier {
 
   final Set<ExternalId> _catalogIds;
   final Set<ExternalId> _candidateIds = {};
-  final Set<ExternalId> _repairableIds;
 
   /// Creates a classifier that compares items with [catalogIds].
   JellyfinImportClassifier({
     required this.type,
     required Set<ExternalId> catalogIds,
-    Set<ExternalId> repairableIds = const {},
-  }) : _catalogIds = catalogIds,
-       _repairableIds = repairableIds;
+  }) : _catalogIds = catalogIds;
 
   /// Classifies [items], keeping their order.
   JellyfinImportBatch classify(List<JellyfinItem> items) {
@@ -56,13 +53,7 @@ class JellyfinImportClassifier {
         continue;
       }
       _candidateIds.addAll(ids);
-      candidates.add(
-        JellyfinImportCandidate(
-          item: item,
-          ids: ids,
-          repair: ids.any(_repairableIds.contains),
-        ),
-      );
+      candidates.add(JellyfinImportCandidate(item: item, ids: ids));
     }
     return JellyfinImportBatch(
       candidates: candidates,

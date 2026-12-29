@@ -3237,20 +3237,9 @@
   "operationNotAttempted": "Not attempted",
   "jellyfinImportSourceRoot": "Jellyfin root (optional)",
   "jellyfinImportSourceRootHint": "Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.",
-  "jellyfinImportRepairHint": "Selected existing titles without files may be repaired in place. Files are never moved.",
   "jellyfinImportInvalidPath": "Source path is missing, ambiguous or outside the mapped root. Check the root mapping.",
   "jellyfinImportInaccessible": "Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.",
-  "jellyfinImportConflict": "Conflicting title or path. Existing linked media was not modified.",
-  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Retry after checking the target.",
-  "jellyfinImportRepairLabel": "Check or repair existing title",
-  "jellyfinImportMapPath": "Map path",
-  "jellyfinImportRepairedCount": "{count, plural, =1{1 item repaired} other{{count} items repaired}}",
-  "@jellyfinImportRepairedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "jellyfinImportRepaired": "Files linked to existing title"
+  "jellyfinImportConflict": "Conflicting title or path. Existing titles were not modified.",
+  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.",
+  "jellyfinImportMapPath": "Map path"
 }

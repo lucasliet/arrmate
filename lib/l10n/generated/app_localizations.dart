@@ -8069,12 +8069,6 @@ abstract class AppLocalizations {
   /// **'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.'**
   String get jellyfinImportSourceRootHint;
 
-  /// No description provided for @jellyfinImportRepairHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected existing titles without files may be repaired in place. Files are never moved.'**
-  String get jellyfinImportRepairHint;
-
   /// No description provided for @jellyfinImportInvalidPath.
   ///
   /// In en, this message translates to:
@@ -8090,38 +8084,20 @@ abstract class AppLocalizations {
   /// No description provided for @jellyfinImportConflict.
   ///
   /// In en, this message translates to:
-  /// **'Conflicting title or path. Existing linked media was not modified.'**
+  /// **'Conflicting title or path. Existing titles were not modified.'**
   String get jellyfinImportConflict;
 
   /// No description provided for @jellyfinImportUnverified.
   ///
   /// In en, this message translates to:
-  /// **'The title may be registered but the scan has not confirmed all files. Retry after checking the target.'**
+  /// **'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.'**
   String get jellyfinImportUnverified;
-
-  /// No description provided for @jellyfinImportRepairLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Check or repair existing title'**
-  String get jellyfinImportRepairLabel;
 
   /// No description provided for @jellyfinImportMapPath.
   ///
   /// In en, this message translates to:
   /// **'Map path'**
   String get jellyfinImportMapPath;
-
-  /// No description provided for @jellyfinImportRepairedCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item repaired} other{{count} items repaired}}'**
-  String jellyfinImportRepairedCount(int count);
-
-  /// No description provided for @jellyfinImportRepaired.
-  ///
-  /// In en, this message translates to:
-  /// **'Files linked to existing title'**
-  String get jellyfinImportRepaired;
 }
 
 class _AppLocalizationsDelegate

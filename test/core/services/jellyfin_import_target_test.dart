@@ -14,7 +14,7 @@ void main() {
   for (final type in JellyfinImportType.values) {
     group('verified file linking ${type.name}', () {
       final service = _services.firstWhere((s) => s.type == type);
-      JellyfinImportCandidate candidate(String source, {bool repair = false}) =>
+      JellyfinImportCandidate candidate(String source) =>
           JellyfinImportCandidate(
             item: JellyfinItem(
               id: 'item',
@@ -23,7 +23,6 @@ void main() {
                   : '$source/Title',
             ),
             ids: service.candidate.ids,
-            repair: repair,
             episodePaths: type == JellyfinImportType.series
                 ? ['$source/Title/video.mkv']
                 : const [],
@@ -81,33 +80,29 @@ void main() {
         );
         expect(fake.addedBodies, isEmpty);
       });
-      test(
-        'repairs previously added empty title without moving files',
-        () async {
-          final fake = server()
-            ..catalog = [
-              {
-                ..._new,
-                'id': 9,
-                'path': '/library/OldTitle',
-                'hasFile': false,
-                'statistics': {'episodeFileCount': 0},
-                'monitored': true,
-              },
-            ];
-          expect(await target(fake).loadCatalogIds(), isEmpty);
-          expect(
-            await target(
-              fake,
-            ).add(candidate('/jellyfin', repair: true), options),
-            JellyfinImportOutcome.repaired,
-          );
-          expect(fake.addedBodies, isEmpty);
-          expect(fake.updatedBodies.single['path'], '/library/Title');
-          expect(fake.updatedBodies.single['monitored'], true);
-          expect(fake.moves, [false]);
-        },
-      );
+      test('excludes existing empty titles without any writes', () async {
+        final fake = server()
+          ..catalog = [
+            {
+              ..._new,
+              'id': 9,
+              'path': '/library/Title',
+              'hasFile': false,
+              'statistics': {'episodeFileCount': 0},
+            },
+          ];
+        expect(
+          await target(fake).loadCatalogIds(),
+          containsAll(service.candidate.ids),
+        );
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.conflictingPath),
+        );
+        expect(fake.addedBodies, isEmpty);
+        expect(fake.updatedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
+      });
       test(
         'does not repoint an existing title discovered after selection',
         () async {
@@ -145,31 +140,29 @@ void main() {
                 '/jellyfin/Title/video2.mkv',
               ],
             );
+            final session = JellyfinImportSession();
             await expectLater(
-              target(fake).add(c, options),
+              target(fake).add(c, options, session: session),
               throwsA(JellyfinLinkFailure.unverified),
             );
             expect(fake.addedBodies, hasLength(1));
-            // The next session sees the already-created partial series.
-            fake.catalog = [
-              {
-                ...fake.addedBodies.single,
-                'id': 1,
-                'statistics': {'episodeFileCount': 1, 'totalEpisodeCount': 2},
-              },
-            ];
-            final classification = await target(fake).classifyCatalog();
             expect(
-              classification.repairable,
+              await target(fake).loadCatalogIds(),
               containsAll(service.candidate.ids),
             );
+            // A different run must not touch this incomplete title.
+            await expectLater(
+              target(fake).add(c, options),
+              throwsA(JellyfinLinkFailure.conflictingPath),
+            );
+            expect(fake.commandNames, hasLength(1));
             fake.linkedPaths = [
               '/library/Title/video.mkv',
               '/library/Title/video2.mkv',
             ];
             expect(
-              await target(fake).add(c, options),
-              JellyfinImportOutcome.alreadyInCatalog,
+              await target(fake).add(c, options, session: session),
+              JellyfinImportOutcome.added,
             );
             expect(fake.addedBodies, hasLength(1));
             expect(fake.updatedBodies, isEmpty);
@@ -177,7 +170,7 @@ void main() {
           timeout: const Timeout(Duration(seconds: 45)),
         );
         test(
-          'partial series is repairable across scans, but never repointed',
+          'existing partial series is excluded and never rescanned',
           () async {
             final fake = server()
               ..catalog = [
@@ -188,36 +181,56 @@ void main() {
                   'statistics': {'episodeFileCount': 1, 'totalEpisodeCount': 2},
                 },
               ]
-              ..priorPaths = ['/library/Title/video.mkv']
-              ..visiblePaths = [
-                '/library/Title/video.mkv',
-                '/library/Title/video2.mkv',
-              ]
-              ..linkedPaths = [
-                '/library/Title/video.mkv',
-                '/library/Title/video2.mkv',
-              ];
-            final classified = await target(fake).classifyCatalog();
-            expect(classified.repairable, containsAll(service.candidate.ids));
+              ..priorPaths = ['/library/Title/video.mkv'];
+            expect(
+              await target(fake).loadCatalogIds(),
+              containsAll(service.candidate.ids),
+            );
             final c = JellyfinImportCandidate(
               item: candidate('/jellyfin').item,
               ids: service.candidate.ids,
-              repair: true,
               episodePaths: [
                 '/jellyfin/Title/video.mkv',
                 '/jellyfin/Title/video2.mkv',
               ],
             );
-            expect(
-              await target(fake).add(c, options),
-              JellyfinImportOutcome.repaired,
+            await expectLater(
+              target(fake).add(c, options),
+              throwsA(JellyfinLinkFailure.conflictingPath),
             );
             expect(fake.updatedBodies, isEmpty);
             expect(fake.addedBodies, isEmpty);
-            expect(fake.commandNames, ['RescanSeries']);
+            expect(fake.commandNames, isEmpty);
           },
         );
       }
+      test(
+        'retries a confirmed new addition only within the current run',
+        () async {
+          final fake = server()..failCommand = true;
+          final session = JellyfinImportSession();
+          final item = candidate('/jellyfin');
+          await expectLater(
+            target(fake).add(item, options, session: session),
+            throwsA(isA<ServerError>()),
+          );
+          expect(fake.addedBodies, hasLength(1));
+          expect(fake.commandNames, isEmpty);
+          fake.failCommand = false;
+          await expectLater(
+            target(fake).add(item, options),
+            throwsA(JellyfinLinkFailure.conflictingPath),
+          );
+          expect(fake.commandNames, isEmpty);
+          expect(
+            await target(fake).add(item, options, session: session),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies, hasLength(1));
+          expect(fake.commandNames, hasLength(1));
+          expect(fake.updatedBodies, isEmpty);
+        },
+      );
       test('rejects a directory owned by another title', () async {
         final fake = server()
           ..catalog = [
@@ -237,7 +250,7 @@ void main() {
         expect(fake.addedBodies, isEmpty);
       });
       test(
-        'a retry never creates a duplicate when the first scan already linked the files',
+        'a concurrently existing verified title is skipped without writes',
         () async {
           final fake = server()
             ..catalog = [
@@ -326,6 +339,7 @@ void main() {
         expect(server.addedBodies, hasLength(1));
 
         server.lookupResults.clear();
+        server.catalog = [];
         await expectLater(
           target.add(service.candidate, _options()),
           throwsA(isA<ServerError>()),
@@ -509,11 +523,11 @@ class _FakeArr implements HttpClientAdapter {
   List<Map<String, dynamic>> catalog = const [];
   bool linkMode = true;
   bool scanned = false;
+  bool failCommand = false;
   List<String> visiblePaths = ['/library/Title/video.mkv'];
   List<String> priorPaths = [];
   List<String> linkedPaths = ['/library/Title/video.mkv'];
   final List<Map<String, dynamic>> updatedBodies = [];
-  final List<bool> moves = [];
   final List<String> commandNames = [];
 
   _FakeArr(this.service);
@@ -525,6 +539,15 @@ class _FakeArr implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     paths.add(options.uri.path);
+    if (failCommand && options.uri.path.endsWith('/command')) {
+      return ResponseBody.fromString(
+        '{"message":"mock failure"}',
+        503,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     return ResponseBody.fromString(
       jsonEncode(_answer(options)),
       refusedTerms.contains(options.uri.queryParameters['term']) ? 503 : 200,
@@ -558,11 +581,7 @@ class _FakeArr implements HttpClientAdapter {
     if (linkMode && options.method == 'PUT') {
       final body = jsonDecode(jsonEncode(options.data)) as Map<String, dynamic>;
       updatedBodies.add(body);
-      expect(options.uri.queryParameters['moveFiles'], 'false');
-      moves.add(false);
-      // Update endpoints return only an acknowledgement. Verify via GET.
-      catalog = [body];
-      return {'id': body['id']};
+      fail('Unexpected update of a pre-existing title');
     }
     if (linkMode &&
         options.method == 'GET' &&
@@ -573,7 +592,9 @@ class _FakeArr implements HttpClientAdapter {
     if (options.method == 'POST') {
       final body = jsonDecode(jsonEncode(options.data)) as Map<String, dynamic>;
       addedBodies.add(body);
-      return {...body, 'id': 1};
+      final created = {...body, 'id': 1};
+      catalog = [...catalog, created];
+      return created;
     }
     return catalog;
   }

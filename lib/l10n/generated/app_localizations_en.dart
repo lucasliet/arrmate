@@ -5144,10 +5144,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.';
 
   @override
-  String get jellyfinImportRepairHint =>
-      'Selected existing titles without files may be repaired in place. Files are never moved.';
-
-  @override
   String get jellyfinImportInvalidPath =>
       'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.';
 
@@ -5157,29 +5153,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jellyfinImportConflict =>
-      'Conflicting title or path. Existing linked media was not modified.';
+      'Conflicting title or path. Existing titles were not modified.';
 
   @override
   String get jellyfinImportUnverified =>
-      'The title may be registered but the scan has not confirmed all files. Retry after checking the target.';
-
-  @override
-  String get jellyfinImportRepairLabel => 'Check or repair existing title';
+      'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.';
 
   @override
   String get jellyfinImportMapPath => 'Map path';
-
-  @override
-  String jellyfinImportRepairedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items repaired',
-      one: '1 item repaired',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get jellyfinImportRepaired => 'Files linked to existing title';
 }

@@ -5235,10 +5235,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Déjala vacía si los servidores usan las mismas rutas. Si no, indica la raíz de Jellyfin correspondiente al destino.';
 
   @override
-  String get jellyfinImportRepairHint =>
-      'Los títulos existentes sin archivos seleccionados pueden repararse en su lugar. No se moverán archivos.';
-
-  @override
   String get jellyfinImportInvalidPath =>
       'Ruta de origen ausente, ambigua o fuera de la raíz asignada. Comprueba la asignación.';
 
@@ -5248,31 +5244,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get jellyfinImportConflict =>
-      'Conflicto de título o ruta. Los archivos vinculados no se modificaron.';
+      'Conflicto de título o ruta. Los títulos existentes no se modificaron.';
 
   @override
   String get jellyfinImportUnverified =>
-      'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta.';
-
-  @override
-  String get jellyfinImportRepairLabel =>
-      'Comprobar o reparar título existente';
+      'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.';
 
   @override
   String get jellyfinImportMapPath => 'Asignar';
-
-  @override
-  String jellyfinImportRepairedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count elementos reparados',
-      one: '1 elemento reparado',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get jellyfinImportRepaired =>
-      'Archivos vinculados al título existente';
 }

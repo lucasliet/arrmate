@@ -92,6 +92,7 @@ class JellyfinImportNotifier
     extends AutoDisposeFamilyNotifier<JellyfinImportState, JellyfinImportType> {
   int _generation = 0;
   JellyfinImportClassifier? _classifier;
+  JellyfinImportSession? _importSession;
   KeepAliveLink? _runKeepAlive;
   bool _restartsAfterRun = false;
 
@@ -108,6 +109,7 @@ class JellyfinImportNotifier
       }
     });
     _classifier = null;
+    _importSession = null;
     _runKeepAlive = null;
     _restartsAfterRun = false;
     final jellyfinId = _followInstance(InstanceType.jellyfin);
@@ -180,12 +182,8 @@ class JellyfinImportNotifier
   Future<JellyfinImportClassifier> _createClassifier(
     JellyfinImportTarget<Object> target,
   ) async {
-    final catalog = await target.classifyCatalog();
-    return JellyfinImportClassifier(
-      type: arg,
-      catalogIds: catalog.linked,
-      repairableIds: catalog.repairable,
-    );
+    final catalog = await target.loadCatalogIds();
+    return JellyfinImportClassifier(type: arg, catalogIds: catalog);
   }
 
   Future<JellyfinItemPage> _loadPage(JellyfinService service) async {
@@ -242,6 +240,7 @@ class JellyfinImportNotifier
     final target = ref.read(currentInstanceProvider(arg.target));
     if (source == null || target == null) return;
     _runKeepAlive = ref.keepAlive();
+    _importSession = JellyfinImportSession();
     state = state.copyWith(
       run: () => JellyfinImportRun(
         source: source,
@@ -287,6 +286,7 @@ class JellyfinImportNotifier
       selectedIds: failedIds,
       run: () => null,
     );
+    _importSession = null;
     _runKeepAlive?.close();
     _runKeepAlive = null;
     if (_restartsAfterRun) ref.invalidateSelf();
@@ -336,10 +336,11 @@ class JellyfinImportNotifier
           item: item.item,
           ids: item.ids,
           episodePaths: paths,
-          repair: item.repair,
         );
       }
-      return JellyfinImportResult.success(await target.add(item, options));
+      return JellyfinImportResult.success(
+        await target.add(item, options, session: _importSession),
+      );
     } catch (error, stackTrace) {
       logger.warning(
         '[JellyfinImportNotifier] Could not import ${arg.name} '

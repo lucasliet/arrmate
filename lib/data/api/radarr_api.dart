@@ -77,24 +77,6 @@ class RadarrApi {
     return (response as List).map((e) => (e as Map)['path'] as String).toList();
   }
 
-  /// Changes the existing title's path without relocating media files.
-  Future<Movie> updateImportPath(Movie item, String path) async {
-    final current = await getMovie(item.id);
-    if (current.id != item.id ||
-        current.path != item.path ||
-        current.tmdbId != item.tmdbId ||
-        current.imdbId != item.imdbId ||
-        (await getMovieFiles(item.id)).isNotEmpty) {
-      throw JellyfinLinkFailure.conflictingPath;
-    }
-    await _client.put(
-      '/movie/${item.id}',
-      queryParameters: {'moveFiles': false},
-      data: current.copyWith(path: path).toJson(),
-    );
-    return getMovie(item.id);
-  }
-
   /// Updates an existing movie.
   ///
   /// [moveFiles] - If true, moves files to the new path if the path has changed.

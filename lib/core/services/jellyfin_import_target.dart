@@ -5,6 +5,11 @@ import '../../data/api/radarr_api.dart';
 import '../../data/api/sonarr_api.dart';
 import '../utils/jellyfin_import_paths.dart';
 
+/// Tracks only confirmed additions in a single import run, including retries.
+class JellyfinImportSession {
+  final _added = <String, ({int id, String folder})>{};
+}
+
 /// Adds Jellyfin items to a Radarr or Sonarr catalog by external id.
 ///
 /// The flow is the same for movies and series. [T] is the catalog model, and
@@ -20,9 +25,9 @@ class JellyfinImportTarget<T> {
     JellyfinImportCandidate,
     JellyfinImportOptions,
     Future<T> Function(List<ExternalId>),
+    JellyfinImportSession,
   )?
   _link;
-  final bool Function(T)? _isLinked;
 
   /// Creates a target from the operations of one service.
   const JellyfinImportTarget({
@@ -36,38 +41,20 @@ class JellyfinImportTarget<T> {
       JellyfinImportCandidate,
       JellyfinImportOptions,
       Future<T> Function(List<ExternalId>),
+      JellyfinImportSession,
     )?
     link,
-    bool Function(T)? isLinked,
   }) : _loadCatalog = loadCatalog,
        _lookup = lookup,
        _idsOf = idsOf,
        _isInCatalog = isInCatalog,
        _submit = submit,
-       _link = link,
-       _isLinked = isLinked;
+       _link = link;
 
   /// Loads the external ids of every title in the catalog.
   Future<Set<ExternalId>> loadCatalogIds() async {
     final catalog = await _loadCatalog();
-    return catalog
-        .where((item) => _isLinked?.call(item) ?? true)
-        .expand(_idsOf)
-        .toSet();
-  }
-
-  /// Separates titles already linked from titles eligible for explicit repair.
-  Future<({Set<ExternalId> linked, Set<ExternalId> repairable})>
-  classifyCatalog() async {
-    final catalog = await _loadCatalog();
-    final linked = <ExternalId>{};
-    final repairable = <ExternalId>{};
-    for (final item in catalog) {
-      (_isLinked?.call(item) ?? true ? linked : repairable).addAll(
-        _idsOf(item),
-      );
-    }
-    return (linked: linked, repairable: repairable);
+    return catalog.expand(_idsOf).toSet();
   }
 
   /// Adds [candidate] with [options].
@@ -78,9 +65,17 @@ class JellyfinImportTarget<T> {
   /// refusing the lookup of one id does not stop the others from being tried.
   Future<JellyfinImportOutcome> add(
     JellyfinImportCandidate candidate,
-    JellyfinImportOptions options,
-  ) async {
-    if (_link != null) return _link(candidate, options, _find);
+    JellyfinImportOptions options, {
+    JellyfinImportSession? session,
+  }) async {
+    if (_link != null) {
+      return _link(
+        candidate,
+        options,
+        _find,
+        session ?? JellyfinImportSession(),
+      );
+    }
     final media = await _find(candidate.ids);
     if (_isInCatalog(media)) return JellyfinImportOutcome.alreadyInCatalog;
     await _submit(media, options);
@@ -112,9 +107,9 @@ JellyfinImportTarget<Movie> radarrImportTarget(
   required RadarrApi api,
 }) {
   return JellyfinImportTarget<Movie>(
-    isLinked: (movie) => movie.hasFile == true,
-    link: (candidate, options, find) => _linkMedia<Movie>(
+    link: (candidate, options, find, session) => _linkMedia<Movie>(
       candidate: candidate,
+      session: session,
       options: options,
       find: find,
       catalog: repository.getMovies,
@@ -125,7 +120,6 @@ JellyfinImportTarget<Movie> radarrImportTarget(
       visible: api.getVisibleMediaPaths,
       add: (m, p) =>
           repository.addMovie(_movieToAdd(m, options).copyWith(path: p)),
-      update: api.updateImportPath,
       rescan: repository.rescanMovie,
       type: JellyfinImportType.movie,
     ),
@@ -144,12 +138,9 @@ JellyfinImportTarget<Series> sonarrImportTarget(
   required SonarrApi api,
 }) {
   return JellyfinImportTarget<Series>(
-    isLinked: (series) =>
-        series.statistics != null &&
-        (series.episodeFileCount > 0 &&
-            series.episodeFileCount >= series.statistics!.totalEpisodeCount),
-    link: (candidate, options, find) => _linkMedia<Series>(
+    link: (candidate, options, find, session) => _linkMedia<Series>(
       candidate: candidate,
+      session: session,
       options: options,
       find: find,
       catalog: repository.getSeries,
@@ -160,7 +151,6 @@ JellyfinImportTarget<Series> sonarrImportTarget(
       visible: api.getVisibleMediaPaths,
       add: (s, p) =>
           repository.addSeries(_seriesToAdd(s, options).copyWith(path: p)),
-      update: api.updateImportPath,
       rescan: repository.rescanSeries,
       type: JellyfinImportType.series,
     ),
@@ -224,6 +214,7 @@ Series _seriesToAdd(Series series, JellyfinImportOptions options) {
 
 Future<JellyfinImportOutcome> _linkMedia<T>({
   required JellyfinImportCandidate candidate,
+  required JellyfinImportSession session,
   required JellyfinImportOptions options,
   required JellyfinImportType type,
   required Future<T> Function(List<ExternalId>) find,
@@ -234,7 +225,6 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   required Future<List<MediaFile>> Function(int) files,
   required Future<List<String>> Function(String) visible,
   required Future<T> Function(T, String) add,
-  required Future<T> Function(T, String) update,
   required Future<void> Function(int) rescan,
 }) async {
   final manifest = JellyfinImportPaths.resolve(candidate, options, type);
@@ -270,22 +260,33 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
       throw JellyfinLinkFailure.conflictingPath;
     }
   }
+  final ownership = session._added[candidate.id];
   if (existing != null) {
+    final sameFolder =
+        normalizedImportPath(path(existing)) == manifest.normalizedFolder;
+    if (!sameFolder) throw JellyfinLinkFailure.conflictingPath;
     final prior = await files(id(existing));
-    if (prior.isNotEmpty) {
-      if (matches(prior)) return JellyfinImportOutcome.alreadyInCatalog;
-      // An interrupted scan can be retried at the same folder, but never
-      // repoint a title that already has files.
-      final priorPaths = prior.map(
-        (r) => normalizedImportPath(
-          r.path ?? '${manifest.normalizedFolder}/${r.relativePath ?? ''}',
-        ),
-      );
-      if (normalizedImportPath(path(existing)) != manifest.normalizedFolder ||
-          priorPaths.any((p) => !manifest.files.contains(p))) {
-        throw JellyfinLinkFailure.conflictingPath;
-      }
+    final createdHere =
+        ownership?.id == id(existing) &&
+        ownership?.folder == manifest.normalizedFolder;
+    if (matches(prior)) {
+      return createdHere
+          ? JellyfinImportOutcome.added
+          : JellyfinImportOutcome.alreadyInCatalog;
     }
+    // An unrelated or pre-existing title must never be modified.
+    if (!createdHere) throw JellyfinLinkFailure.conflictingPath;
+    final priorPaths = prior.map(
+      (r) => normalizedImportPath(
+        r.path ?? '${manifest.normalizedFolder}/${r.relativePath ?? ''}',
+      ),
+    );
+    if (priorPaths.any((p) => !manifest.files.contains(p))) {
+      throw JellyfinLinkFailure.conflictingPath;
+    }
+  } else if (ownership != null) {
+    // The title created earlier in this run is no longer in the catalog.
+    throw JellyfinLinkFailure.conflictingPath;
   }
   final available = (await visible(
     manifest.folder,
@@ -296,12 +297,7 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   }
   final T media;
   if (existing != null) {
-    if (normalizedImportPath(path(existing)) == manifest.normalizedFolder) {
-      media = existing;
-    } else {
-      if (!candidate.repair) throw JellyfinLinkFailure.conflictingPath;
-      media = await update(existing, manifest.folder);
-    }
+    media = existing;
   } else {
     final found = await find(candidate.ids);
     if (conflict(found) || id(found) > 0) {
@@ -316,12 +312,14 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
       normalizedImportPath(path(media)) != manifest.normalizedFolder) {
     throw JellyfinLinkFailure.unverified;
   }
+  session._added[candidate.id] = (
+    id: id(media),
+    folder: manifest.normalizedFolder,
+  );
   await rescan(id(media));
   for (var attempt = 0; attempt < 12; attempt++) {
     if (matches(await files(id(media)))) {
-      return existing == null
-          ? JellyfinImportOutcome.added
-          : JellyfinImportOutcome.repaired;
+      return JellyfinImportOutcome.added;
     }
     if (attempt != 11) await Future<void>.delayed(const Duration(seconds: 2));
   }

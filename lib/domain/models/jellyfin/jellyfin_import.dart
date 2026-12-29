@@ -105,20 +105,16 @@ class JellyfinImportCandidate extends Equatable {
     required this.item,
     required this.ids,
     this.episodePaths = const [],
-    this.repair = false,
   });
 
   /// All physical episode paths obtained from the source series.
   final List<String> episodePaths;
 
-  /// Indicates a title already exists without linked files.
-  final bool repair;
-
   /// Jellyfin id of the item.
   String get id => item.id;
 
   @override
-  List<Object?> get props => [item, ids, episodePaths, repair];
+  List<Object?> get props => [item, ids, episodePaths];
 }
 
 /// Why a Jellyfin item cannot be imported.
@@ -183,9 +179,6 @@ class JellyfinImportOptions extends Equatable {
 enum JellyfinImportOutcome {
   /// The item was added to the catalog.
   added,
-
-  /// An existing title was repaired and every source file is linked.
-  repaired,
 
   /// The catalog already had the item, so nothing was sent.
   alreadyInCatalog,

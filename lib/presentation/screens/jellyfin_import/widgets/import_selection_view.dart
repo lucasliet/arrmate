@@ -199,7 +199,6 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
                 initialValue: draft,
                 onChanged: (value) => draft = value,
               ),
-              Text(context.l10n.jellyfinImportRepairHint),
             ],
           ),
         ),
@@ -361,12 +360,7 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
       key: ValueKey(candidate.id),
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(importItemTitle(candidate.item)),
-      subtitle: Text(
-        [
-          if (candidate.repair) context.l10n.jellyfinImportRepairLabel,
-          ...candidate.ids.map((id) => id.label),
-        ].join(' · '),
-      ),
+      subtitle: Text([...candidate.ids.map((id) => id.label)].join(' · ')),
       value: state.selectedIds.contains(candidate.id),
       onChanged: (_) => _notifier.toggle(candidate.id),
     );

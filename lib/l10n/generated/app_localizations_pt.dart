@@ -5315,10 +5315,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
 
   @override
-  String get jellyfinImportRepairHint =>
-      'Títulos existentes sem arquivos selecionados podem ser reparados no local. Nenhum arquivo será movido.';
-
-  @override
   String get jellyfinImportInvalidPath =>
       'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
 
@@ -5328,34 +5324,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get jellyfinImportConflict =>
-      'Conflito de título ou caminho. A mídia já vinculada não foi modificada.';
+      'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
 
   @override
   String get jellyfinImportUnverified =>
-      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.';
-
-  @override
-  String get jellyfinImportRepairLabel =>
-      'Verificar ou reparar título existente';
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
 
   @override
   String get jellyfinImportMapPath => 'Mapear';
-
-  @override
-  String jellyfinImportRepairedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count itens reparados',
-      one: '1 item reparado',
-      zero: '0 itens reparados',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get jellyfinImportRepaired =>
-      'Arquivos vinculados ao título existente';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10669,10 +10645,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
 
   @override
-  String get jellyfinImportRepairHint =>
-      'Títulos existentes sem arquivos selecionados podem ser reparados no local. Nenhum arquivo será movido.';
-
-  @override
   String get jellyfinImportInvalidPath =>
       'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
 
@@ -10682,32 +10654,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get jellyfinImportConflict =>
-      'Conflito de título ou caminho. A mídia já vinculada não foi modificada.';
+      'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
 
   @override
   String get jellyfinImportUnverified =>
-      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.';
-
-  @override
-  String get jellyfinImportRepairLabel =>
-      'Verificar ou reparar título existente';
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
 
   @override
   String get jellyfinImportMapPath => 'Mapear';
-
-  @override
-  String jellyfinImportRepairedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count itens reparados',
-      one: '1 item reparado',
-      zero: '0 itens reparados',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get jellyfinImportRepaired =>
-      'Arquivos vinculados ao título existente';
 }
