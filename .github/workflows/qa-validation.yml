@@ -26,9 +26,10 @@ jobs:
       - name: Validate QA workflow syntax and shell scripts
         run: |
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/qa.yml .github/workflows/qa-validation.yml
-          shellcheck tool/qa/execute.sh tool/qa/publish.sh
+          shellcheck tool/qa/plan.sh tool/qa/execute.sh tool/qa/publish.sh
       - name: Validate QA helpers
         run: |
           python3 -m unittest discover -s tool/qa -p '*_test.py' -v
+          bash -n tool/qa/plan.sh
           bash -n tool/qa/execute.sh
           bash -n tool/qa/publish.sh

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs only on the trusted planner runner. Provider settings live in qa.yml.
+set -euo pipefail
+
+generate() {
+  local model=$1
+  claude -p --model "$model" --output-format json --json-schema "$(cat schema.json)" \
+    --tools '' --setting-sources '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+    --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json &&
+    jq -e --slurpfile gaps prompt.gaps.json 'select(.is_error != true) | .structured_output | .unverified += $gaps[0]' result.json > plan.json &&
+    python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json
+}
+
+# Scope credentials to each subprocess; neither provider receives the other's key.
+generate_with_claude() (
+  unset ZAI_API_KEY ANTHROPIC_API_KEY ANTHROPIC_BASE_URL
+  echo "QA planner: Anthropic / $CLAUDE_MODEL"
+  generate "$CLAUDE_MODEL"
+)
+
+generate_with_zai() (
+  unset CLAUDE_CODE_OAUTH_TOKEN
+  export ANTHROPIC_BASE_URL="$ZAI_BASE_URL"
+  export ANTHROPIC_API_KEY="$ZAI_API_KEY"
+  unset ZAI_API_KEY
+  echo "QA planner: z.ai / $ZAI_MODEL"
+  generate "$ZAI_MODEL"
+)
+
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] && generate_with_claude; then
+  cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
+elif [ -n "${ZAI_API_KEY:-}" ] && generate_with_zai; then
+  cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
+else
+  printf '%s\n' '{"tests":[],"unverified":["QA planner unavailable"]}' > "$RUNNER_TEMP/qa-output/plan.json"
+fi

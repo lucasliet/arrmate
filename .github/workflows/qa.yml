@@ -22,6 +22,12 @@ jobs:
     name: Plan acceptance and regression cases
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CLAUDE_MODEL: sonnet
+      ZAI_MODEL: glm-5.4
+      ZAI_BASE_URL: https://api.z.ai/api/anthropic
+      CLAUDE_CODE_VERSION: '2.1.358'
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
     permissions:
       contents: read
       pull-requests: read
@@ -53,29 +59,13 @@ jobs:
           package-manager-cache: false
       - name: Install QA planner
         working-directory: ${{ runner.temp }}
-        run: npm install -g @anthropic-ai/claude-code@2.1.358
+        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
       - name: Generate tests without filesystem or shell tools
         working-directory: ${{ runner.temp }}/qa-plan
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
-          ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
-        run: |
-          set -euo pipefail
-          generate() {
-            claude -p --model "$1" --output-format json --json-schema "$(cat schema.json)" \
-              --tools '' --setting-sources '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
-              --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json &&
-              jq -e --slurpfile gaps prompt.gaps.json 'select(.is_error != true) | .structured_output | .unverified += $gaps[0]' result.json > plan.json &&
-              python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json
-          }
-          if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && generate sonnet; then
-            cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
-          elif [ -n "$ZAI_API_KEY" ] && ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic ANTHROPIC_API_KEY="$ZAI_API_KEY" CLAUDE_CODE_OAUTH_TOKEN='' generate glm-5.4; then
-            cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
-          else
-            printf '%s\n' '{"tests":[],"unverified":["QA planner unavailable"]}' > "$RUNNER_TEMP/qa-output/plan.json"
-          fi
+        run: bash "$GITHUB_WORKSPACE/tool/qa/plan.sh"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: qa-plan
