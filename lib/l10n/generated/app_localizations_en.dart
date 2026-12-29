@@ -5141,6 +5141,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.';
 
   @override
+  String get jellyfinImportNoMediaFiles =>
+      'Jellyfin has no episode files for this series. Its folder may be empty.';
+
+  @override
   String get jellyfinImportMultipleVersions =>
       'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.';
 
@@ -5151,6 +5155,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jellyfinImportConflict =>
       'Conflicting title or path. Existing titles were not modified.';
+
+  @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'This folder already belongs to \"$title\" in the catalog, but Jellyfin identified its content as another title. Check the match in Jellyfin and whether the downloaded file is the right one. Nothing was modified.';
+  }
 
   @override
   String get jellyfinImportUnverified =>

@@ -5231,6 +5231,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Jellyfin no informó una ruta válida o se encontró más de una carpeta coincidente en la raíz seleccionada.';
 
   @override
+  String get jellyfinImportNoMediaFiles =>
+      'Jellyfin no tiene ningún archivo de episodio para esta serie. La carpeta puede estar vacía.';
+
+  @override
   String get jellyfinImportMultipleVersions =>
       'Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.';
 
@@ -5241,6 +5245,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get jellyfinImportConflict =>
       'Conflicto de título o ruta. Los títulos existentes no se modificaron.';
+
+  @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'Esta carpeta ya pertenece a \"$title\" en el catálogo, pero Jellyfin identificó su contenido como otro título. Comprueba la identificación en Jellyfin y si el archivo descargado es el correcto. No se modificó nada.';
+  }
 
   @override
   String get jellyfinImportUnverified =>

@@ -22,8 +22,9 @@ const _requestCancelledMessage = 'Request cancelled';
 /// download client has its own HTTP client) is translated by
 /// [_describeDioError], and a [FileDialogUnavailableError] gets its own
 /// explanation. A [VaultKeyUnavailable] tells the user the change was not
-/// saved, and a [JellyfinImportNotFoundException] that no title matched. Any
-/// other error falls back to `error.toString()`.
+/// saved, a [JellyfinImportNotFoundException] that no title matched, and a
+/// [JellyfinFolderInUseException] which title owns the folder. Any other error
+/// falls back to `error.toString()`.
 String describeError(Object error, AppLocalizations l10n) {
   if (error is DioException) return _describeDioError(error, l10n);
   if (error is FileDialogUnavailableError) {
@@ -35,6 +36,7 @@ String describeError(Object error, AppLocalizations l10n) {
   if (error is JellyfinLinkFailure) {
     return switch (error) {
       JellyfinLinkFailure.invalidPath => l10n.jellyfinImportInvalidPath,
+      JellyfinLinkFailure.noMediaFiles => l10n.jellyfinImportNoMediaFiles,
       JellyfinLinkFailure.multipleVersions =>
         l10n.jellyfinImportMultipleVersions,
       JellyfinLinkFailure.inaccessible => l10n.jellyfinImportInaccessible,
@@ -42,6 +44,9 @@ String describeError(Object error, AppLocalizations l10n) {
       JellyfinLinkFailure.conflictingPath => l10n.jellyfinImportConflict,
       JellyfinLinkFailure.unverified => l10n.jellyfinImportUnverified,
     };
+  }
+  if (error is JellyfinFolderInUseException) {
+    return l10n.jellyfinImportFolderInUse(error.catalogTitle);
   }
   if (error is JellyfinImportNotFoundException) {
     return l10n.jellyfinImportNotFound;

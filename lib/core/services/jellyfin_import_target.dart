@@ -115,6 +115,7 @@ JellyfinImportTarget<Movie> radarrImportTarget(
       catalog: repository.getMovies,
       ids: _movieIds,
       path: (m) => m.path,
+      label: (m) => _titleWithYear(m.title, m.year),
       id: (m) => m.id,
       files: repository.getMovieFiles,
       visible: api.getVisibleMediaPaths,
@@ -146,6 +147,7 @@ JellyfinImportTarget<Series> sonarrImportTarget(
       catalog: repository.getSeries,
       ids: _seriesIds,
       path: (s) => s.path,
+      label: (s) => _titleWithYear(s.title, s.year),
       id: (s) => s.id,
       files: repository.getSeriesFiles,
       visible: api.getVisibleMediaPaths,
@@ -162,6 +164,9 @@ JellyfinImportTarget<Series> sonarrImportTarget(
         repository.addSeries(_seriesToAdd(series, options)),
   );
 }
+
+String _titleWithYear(String title, int year) =>
+    year > 0 ? '$title ($year)' : title;
 
 Set<ExternalId> _movieIds(Movie movie) => {
   ?ExternalId.tryParse(ExternalIdProvider.tmdb, movie.tmdbId),
@@ -221,6 +226,7 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   required Future<List<T>> Function() catalog,
   required Set<ExternalId> Function(T) ids,
   required String? Function(T) path,
+  required String Function(T) label,
   required int Function(T) id,
   required Future<List<MediaFile>> Function(int) files,
   required Future<List<String>> Function(String) visible,
@@ -302,6 +308,9 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   for (final other in all) {
     if (existing != null && id(other) == id(existing)) continue;
     final otherPath = normalizedImportPath(path(other));
+    if (otherPath == manifest.normalizedFolder) {
+      throw JellyfinFolderInUseException(label(other));
+    }
     if (otherPath != null &&
         importPathsOverlap(otherPath, manifest.normalizedFolder)) {
       throw JellyfinLinkFailure.conflictingPath;

@@ -16,17 +16,24 @@ String? normalizedImportPath(String? value) {
   return path;
 }
 
+/// Lists the library paths Jellyfin reports for a movie or episode.
+///
+/// The source that shares the id of [item] is the item itself. Its path is the
+/// URL inside a `.strm` file or the target of a symbolic link, neither of which
+/// Radarr or Sonarr lists, so the path of the item takes its place.
+List<String> _libraryPaths(JellyfinItem item) => [
+  ?item.path,
+  for (final source in item.mediaSources)
+    if (item.path == null || source.id != item.id) ?source.path,
+];
+
 /// Returns the sole distinct physical path of a movie or episode.
 ///
 /// A repeated path is normal in Jellyfin's item and media-source metadata.
 /// Multiple different files cannot be verified as one Radarr movie file or
 /// one Sonarr episode file, so reject them before adding anything.
 String singleImportMediaPath(JellyfinItem item) {
-  final rawPaths = [
-    if (item.path != null) item.path!,
-    ...item.mediaSources.map((source) => source.path).nonNulls,
-  ];
-  final paths = rawPaths.map(normalizedImportPath).toSet();
+  final paths = _libraryPaths(item).map(normalizedImportPath).toSet();
   if (paths.isEmpty || paths.contains(null)) {
     throw JellyfinLinkFailure.invalidPath;
   }
@@ -56,11 +63,9 @@ String? knownJellyfinImportRoot(
   if (roots.isEmpty || roots.contains(null)) return null;
   final found = <String>{};
   for (final candidate in candidates) {
-    final item = candidate.item;
-    final paths = [
-      if (item.path != null) item.path!,
-      ...item.mediaSources.map((source) => source.path).nonNulls,
-    ].map(normalizedImportPath).toSet();
+    final paths = _libraryPaths(
+      candidate.item,
+    ).map(normalizedImportPath).toSet();
     if (paths.isEmpty || paths.contains(null)) return null;
     for (final path in paths.cast<String>()) {
       final matches = roots
@@ -118,11 +123,11 @@ class JellyfinImportPaths {
       sourceFiles = candidate.episodePaths
           .map((raw) => normalizedImportPath(raw) ?? invalid())
           .toSet();
+      if (sourceFiles.isEmpty) throw JellyfinLinkFailure.noMediaFiles;
     }
     if (sourceFolder.isEmpty ||
         sourceFolder == '/' ||
         sourceFolder.endsWith(':') ||
-        sourceFiles.isEmpty ||
         sourceFiles.any((file) => !file.startsWith('$sourceFolder/'))) {
       invalid();
     }

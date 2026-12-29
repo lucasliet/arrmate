@@ -8063,6 +8063,12 @@ abstract class AppLocalizations {
   /// **'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.'**
   String get jellyfinImportInvalidPath;
 
+  /// No description provided for @jellyfinImportNoMediaFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin has no episode files for this series. Its folder may be empty.'**
+  String get jellyfinImportNoMediaFiles;
+
   /// No description provided for @jellyfinImportMultipleVersions.
   ///
   /// In en, this message translates to:
@@ -8080,6 +8086,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conflicting title or path. Existing titles were not modified.'**
   String get jellyfinImportConflict;
+
+  /// No description provided for @jellyfinImportFolderInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder already belongs to \"{title}\" in the catalog, but Jellyfin identified its content as another title. Check the match in Jellyfin and whether the downloaded file is the right one. Nothing was modified.'**
+  String jellyfinImportFolderInUse(String title);
 
   /// No description provided for @jellyfinImportUnverified.
   ///

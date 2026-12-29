@@ -321,6 +321,40 @@ void main() {
           },
         );
       }
+      for (final (path, matcher) in [
+        (
+          '/library/Title',
+          isA<JellyfinFolderInUseException>().having(
+            (error) => error.catalogTitle,
+            'catalogTitle',
+            'Other Title (2001)',
+          ),
+        ),
+        ('/library/Title/Nested', equals(JellyfinLinkFailure.conflictingPath)),
+      ]) {
+        test('rejects a directory owned by another title at $path', () async {
+          final fake = server()
+            ..catalog = [
+              {
+                ..._new,
+                'id': 9,
+                'title': 'Other Title',
+                'year': 2001,
+                'tmdbId': 999,
+                'tvdbId': 999,
+                'imdbId': 'tt9999999',
+                'path': path,
+              },
+            ];
+          await expectLater(
+            target(fake).add(candidate('/jellyfin'), options),
+            throwsA(matcher),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.updatedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        });
+      }
       test('excludes existing empty titles without any writes', () async {
         final fake = server()
           ..catalog = [
@@ -365,6 +399,21 @@ void main() {
         },
       );
       if (type == JellyfinImportType.series) {
+        test('reports a series without episode files before writes', () async {
+          final fake = server();
+          await expectLater(
+            target(fake).add(
+              JellyfinImportCandidate(
+                item: candidate('/jellyfin').item,
+                ids: service.candidate.ids,
+              ),
+              options,
+            ),
+            throwsA(JellyfinLinkFailure.noMediaFiles),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        });
         test(
           'a partial scan is not reported as success and can be retried',
           () async {
@@ -472,24 +521,6 @@ void main() {
           expect(fake.updatedBodies, isEmpty);
         },
       );
-      test('rejects a directory owned by another title', () async {
-        final fake = server()
-          ..catalog = [
-            {
-              ..._new,
-              'id': 12,
-              'path': '/library/Title',
-              'tmdbId': 99,
-              'tvdbId': 99,
-              'imdbId': 'tt9999999',
-            },
-          ];
-        await expectLater(
-          target(fake).add(candidate('/jellyfin'), options),
-          throwsA(JellyfinLinkFailure.conflictingPath),
-        );
-        expect(fake.addedBodies, isEmpty);
-      });
       test(
         'a concurrently existing verified title is skipped without writes',
         () async {
