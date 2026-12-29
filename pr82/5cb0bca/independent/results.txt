@@ -1,0 +1,54 @@
+HEAD 5cb0bcae6bbc6cb0db9ee5d546cb5559c47bfd5c
+Flutter 3.41.2 / Dart 3.11.0
+Independent local CI gate and widget tests using HTTP against the repository's mock media lab with extra fixtures and injected pagination / POST failures.
+
+==> flutter pub get
+==> build_runner build
+==> flutter analyze lib test
+No issues found! (ran in 37.3s)
+==> flutter test
+01:47 +1860 ~3: All tests passed!
+==> flutter_launcher_icons
+Local CI check passed.
+=== desktop ===
+EVIDENCE PAGE {"type": ["Movie"], "start": 0, "count": 3, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 3, "count": 0, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 3, "count": 3, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 6, "count": 2, "total": 8}
+EVIDENCE MOVIE LOOKUP ['tmdb:335984']
+EVIDENCE MOVIE POST {"tmdbId": 335984, "title": "Blade Runner 2049", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:27205']
+EVIDENCE MOVIE POST {"tmdbId": 27205, "title": "Inception", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:6247']
+EVIDENCE MOVIE LOOKUP ['imdb:tt0234215']
+EVIDENCE MOVIE LOOKUP ['tmdb:123456789']
+EVIDENCE MOVIE LOOKUP ['tmdb:335984']
+EVIDENCE MOVIE POST {"tmdbId": 335984, "title": "Blade Runner 2049", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:6247']
+EVIDENCE MOVIE LOOKUP ['imdb:tt0234215']
+EVIDENCE MOVIE LOOKUP ['tmdb:123456789']
+EVIDENCE PAGE {"type": ["Series"], "start": 0, "count": 3, "total": 3}
+EVIDENCE SERIES LOOKUP ['imdb:tt2788316']
+EVIDENCE SERIES POST {"tvdbId": 417742, "title": "Shogun", "monitored": false, "monitorNewItems": "none", "addOptions": {"monitor": "none"}, "seasons": [{"seasonNumber": 1, "monitored": false, "statistics": {"episodeCount": 0, "episodeFileCount": 0, "totalEpisodeCount": 10, "percentOfEpisodes": 0.0, "sizeOnDisk": 0}}]}
+00:03 +1: All tests passed!
+=== mobile ===
+EVIDENCE PAGE {"type": ["Movie"], "start": 0, "count": 3, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 3, "count": 0, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 3, "count": 3, "total": 8}
+EVIDENCE PAGE {"type": ["Movie"], "start": 6, "count": 2, "total": 8}
+EVIDENCE MOVIE LOOKUP ['tmdb:335984']
+EVIDENCE MOVIE POST {"tmdbId": 335984, "title": "Blade Runner 2049", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:27205']
+EVIDENCE MOVIE POST {"tmdbId": 27205, "title": "Inception", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:6247']
+EVIDENCE MOVIE LOOKUP ['imdb:tt0234215']
+EVIDENCE MOVIE LOOKUP ['tmdb:123456789']
+EVIDENCE MOVIE LOOKUP ['tmdb:335984']
+EVIDENCE MOVIE POST {"tmdbId": 335984, "title": "Blade Runner 2049", "monitored": true, "addOptions": {"monitor": "movieOnly"}, "rootFolderPath": "/movies", "qualityProfileId": 1}
+EVIDENCE MOVIE LOOKUP ['tmdb:6247']
+EVIDENCE MOVIE LOOKUP ['imdb:tt0234215']
+EVIDENCE MOVIE LOOKUP ['tmdb:123456789']
+EVIDENCE PAGE {"type": ["Series"], "start": 0, "count": 3, "total": 3}
+EVIDENCE SERIES LOOKUP ['imdb:tt2788316']
+EVIDENCE SERIES POST {"tvdbId": 417742, "title": "Shogun", "monitored": false, "monitorNewItems": "none", "addOptions": {"monitor": "none"}, "seasons": [{"seasonNumber": 1, "monitored": false, "statistics": {"episodeCount": 0, "episodeFileCount": 0, "totalEpisodeCount": 10, "percentOfEpisodes": 0.0, "sizeOnDisk": 0}}]}
+00:03 +1: All tests passed!
