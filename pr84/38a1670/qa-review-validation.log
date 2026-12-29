@@ -1,0 +1,36 @@
+HEAD=38a1670727a69082508773a31e82381a3465c23f
+TREE=d590e60bc8c8708552508daccf9f8c1c946d78c9
+test_build_runner_failure_is_fail_not_blocked (evidence_test.EvidenceSafetyTests.test_build_runner_failure_is_fail_not_blocked) ... ok
+test_metadata_removed_pixels_preserved_and_duplicate_eliminated (evidence_test.EvidenceSafetyTests.test_metadata_removed_pixels_preserved_and_duplicate_eliminated) ... ok
+test_ocr_secret_or_invalid_png_withheld (evidence_test.EvidenceSafetyTests.test_ocr_secret_or_invalid_png_withheld) ... ok
+test_publisher_never_equates_mock_pass_with_approval (evidence_test.EvidenceSafetyTests.test_publisher_never_equates_mock_pass_with_approval) ... ok
+test_publisher_rejects_raw_metadata_and_secret_text (evidence_test.EvidenceSafetyTests.test_publisher_rejects_raw_metadata_and_secret_text) ... ok
+test_secret_patterns_are_redacted_idempotently (evidence_test.EvidenceSafetyTests.test_secret_patterns_are_redacted_idempotently) ... ok
+test_context_truncation_is_explicit (evidence_test.WorkflowGateTests.test_context_truncation_is_explicit) ... ok
+test_every_privileged_job_checks_same_repo (evidence_test.WorkflowGateTests.test_every_privileged_job_checks_same_repo) ... ok
+test_rejects_symlinks_and_executable_files (qa_test.EvidenceTests.test_rejects_symlinks_and_executable_files) ... ok
+test_report_does_not_trust_pass_on_failed_job (qa_test.EvidenceTests.test_report_does_not_trust_pass_on_failed_job) ... ok
+test_prepare_writes_only_safe_tests (qa_test.PlanTests.test_prepare_writes_only_safe_tests) ... ok
+test_rejects_duplicate_or_traversal_screenshots (qa_test.PlanTests.test_rejects_duplicate_or_traversal_screenshots) ... ok
+test_rejects_unsafe_duplicate_paths (qa_test.PlanTests.test_rejects_unsafe_duplicate_paths) ... ok
+test_requires_acceptance_and_regression (qa_test.PlanTests.test_requires_acceptance_and_regression) ... ok
+test_stale_is_noop_but_api_error_is_not (qa_test.PublisherGateTests.test_stale_is_noop_but_api_error_is_not) ... ok
+test_failed_rule_blocks (qa_test.VerdictTests.test_failed_rule_blocks) ... ok
+test_missing_or_skipped_tests_block (qa_test.VerdictTests.test_missing_or_skipped_tests_block) ... ok
+test_missing_png_blocks (qa_test.VerdictTests.test_missing_png_blocks) ... ok
+test_pass_requires_all_executed_cases (qa_test.VerdictTests.test_pass_requires_all_executed_cases) ... ok
+test_provider_failure_never_passes (qa_test.VerdictTests.test_provider_failure_never_passes) ... ok
+test_runtime_failure_or_missing_baseline_never_passes (qa_test.VerdictTests.test_runtime_failure_or_missing_baseline_never_passes) ... ok
+test_unverified_criteria_block (qa_test.VerdictTests.test_unverified_criteria_block) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.249s
+
+OK
+PASS: actionlint
+PASS: execute.sh
+PASS: publish.sh
+PASS: staged patch whitespace
+PASS: real OCR withheld synthetic credential
+PASS: real OCR accepted harmless canonical PNG
+BLOCKED: full provider / Docker / Flutter workflow not executed locally; no runtime source changed.
