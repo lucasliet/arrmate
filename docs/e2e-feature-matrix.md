@@ -110,7 +110,7 @@ do not register the scheme, so run this section on those three platforms only.
 | MOV-17 | Batch Purge | Select The Matrix → Delete → Purge | Confirm; seeding warning if seed time < minimum days (Cancel / Keep seeding / Delete all); cross-seed dialog for the 40×`b` copy (Keep / Delete); summary snackbar; Matrix gone from library and history, both torrents gone if approved; a kept cross-seed turns Orphan | Verified |
 | MOV-18 | Batch cancel | Open any batch dialog, Cancel | No change | Verified |
 | MOV-19 | Instance selector | Add a second Radarr instance (INS-12) | DNS icon appears; switching reloads the library; hidden with one instance | Not run |
-| MOV-20 | Add entry point | Compact: FAB `+`; width ≥ 1200: “Add movie” button | Opens Discover in movie mode; FAB hidden on wide | Verified |
+| MOV-20 | Add entry point | Compact: FAB `+`; width ≥ 1200: “Add movie” button | With Jellyfin, opens the Search/Import menu; without Jellyfin, opens Discover in movie mode; FAB hidden on wide | Verified in widget tests |
 | MOV-21 | Queue indicator on card | Library with Dune queued | Dune card shows queue status tooltip | Verified |
 
 ## Movie details (MVD)
@@ -203,7 +203,7 @@ Shared by movies, seasons, and episodes.
 | SER-08 | Batch Delete | Select The Bear → Delete → Delete (exclusion checkbox) | “Deleted 1 series” | Not run |
 | SER-09 | Batch Delete files | Select Severance → Delete files | “Deleted 4 files”; season 1 shows 0 of 9; History gains File Deleted events | Not run |
 | SER-10 | Batch Purge | Select Severance → Purge | Seeding warning and cross-seed prompts as needed; summary; series and its torrents removed | Not run |
-| SER-11 | Add entry point | FAB / “Add series” | Discover in series mode | Verified |
+| SER-11 | Add entry point | FAB / “Add series” | With Jellyfin, opens the Search/Import menu; without Jellyfin, opens Discover in series mode | Verified in widget tests |
 
 ## Series details (SED)
 

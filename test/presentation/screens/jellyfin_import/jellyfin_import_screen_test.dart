@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/jellyfin_import/jellyfin_import_screen.dart';
+import 'package:arrmate/presentation/screens/jellyfin_import/providers/jellyfin_import_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/localized_app.dart';
@@ -113,7 +115,7 @@ void main() {
 
         await tester.tap(find.text('Done'));
         await tester.pumpAndSettle();
-        expect(find.text('Nothing to import'), findsOneWidget);
+        expect(find.text('Library ${type.name}'), findsOneWidget);
       });
 
       testWidgets('should tell an empty library from a complete catalog', (
@@ -341,6 +343,64 @@ void main() {
     });
   }
 
+  testWidgets('Done leaves the other in-flight import intact', (tester) async {
+    final movieCatalog = FakeCatalog();
+    final seriesGate = Completer<void>();
+    final seriesCatalog = FakeCatalog()..beforeAdd = () => seriesGate.future;
+    await _pump(
+      tester,
+      JellyfinImportType.series,
+      _library(1),
+      movieCatalog,
+      otherCatalogs: {'sonarr': seriesCatalog},
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(JellyfinImportScreen)),
+    );
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Import 1 item'));
+    await tester.pump();
+    expect(seriesCatalog.sentIds, [1]);
+    expect(
+      container
+          .read(jellyfinImportProvider(JellyfinImportType.series))
+          .run
+          ?.isRunning,
+      isTrue,
+    );
+
+    await tester.tap(find.text('Movies'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Import 1 item'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Import finished'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Library movie'), findsOneWidget);
+    expect(
+      container
+          .read(jellyfinImportProvider(JellyfinImportType.series))
+          .run
+          ?.isRunning,
+      isTrue,
+    );
+    seriesGate.complete();
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(jellyfinImportProvider(JellyfinImportType.series))
+          .run
+          ?.addedCount,
+      1,
+    );
+  });
+
   testWidgets('should keep the choices of a tab when changing tabs', (
     tester,
   ) async {
@@ -452,6 +512,7 @@ Future<void> _pump(
   Size size = const Size(800, 1000),
   Locale locale = testLocale,
   List<Instance>? instances,
+  Map<String, FakeCatalog> otherCatalogs = const {},
   void Function()? onProfilesLoad,
   List<RootFolder> Function()? loadFolders,
   List<QualityProfile> Function()? loadProfiles,
@@ -466,15 +527,32 @@ Future<void> _pump(
         jellyfin: jellyfin,
         catalog: catalog,
         instances: instances,
+        otherCatalogs: otherCatalogs,
         onProfilesLoad: onProfilesLoad,
         loadFolders: loadFolders,
         loadProfiles: loadProfiles,
       ),
-      child: MaterialApp(
+      child: MaterialApp.router(
+        routerConfig: GoRouter(
+          initialLocation: '/settings/jellyfin-import',
+          routes: [
+            GoRoute(
+              path: '/settings/jellyfin-import',
+              builder: (_, _) => JellyfinImportScreen(initialType: type),
+            ),
+            GoRoute(
+              path: '/movies',
+              builder: (_, _) => const Scaffold(body: Text('Library movie')),
+            ),
+            GoRoute(
+              path: '/series',
+              builder: (_, _) => const Scaffold(body: Text('Library series')),
+            ),
+          ],
+        ),
         localizationsDelegates: testLocalizationsDelegates,
         supportedLocales: testSupportedLocales,
         locale: locale,
-        home: JellyfinImportScreen(initialType: type),
       ),
     ),
   );

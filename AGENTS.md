@@ -66,7 +66,7 @@ and **qBittorrent** (for downloads).
     fails. Those servers send no CORS headers, so the web build does not ask
     them and only shows the original title Radarr itself returns.
   - **Import from Jellyfin**: `/settings/jellyfin-import` (System Management,
-    or the import icon of Discover when a Jellyfin instance exists) lists the
+    or the library add menu when a Jellyfin instance exists) lists the
     Jellyfin movies and series missing from the selected Radarr/Sonarr and adds
     the chosen ones by external id, never by title. Movies need a TMDB or IMDb
     id; series a TVDB, IMDb or TMDB id. Anything else is listed as left out,
@@ -77,7 +77,9 @@ and **qBittorrent** (for downloads).
     and a retry sends only the failures with the options of the import. Missing
     profiles or root folders are explained and can be reloaded; no write is
     allowed until both are selected. Leaving during an import preserves it and
-    its result; leaving a completed summary closes it and reopening rescans. The
+    its result; leaving a completed summary closes it and reopening rescans.
+    Done closes the summary and returns directly to the matching movie or
+    series library; the add menu is conditional on Jellyfin configuration. The
     movie/series flow is shared (`JellyfinImportType`, `JellyfinImportTarget`).
   - **Cast & People**: The preview shown before adding and the movie/series
     details screens list the cast (plus the crew for movies). For library

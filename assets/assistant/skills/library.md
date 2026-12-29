@@ -124,6 +124,6 @@ Funciona exatamente como Filmes:
 - A busca funciona apenas na **biblioteca local já carregada na memória do app**.
 
 **Observações:**
-- **Library search and adding media:** Library search filters items already in your collection. To add new media, select **"Add movie"** / **"Add series"** in the wide toolbar, or **"+"** in compact Movies/Series layouts.
+- **Library search and adding media:** Library search filters items already in your collection. To add new media, select **"Add movie"** / **"Add series"** in the wide toolbar, or **"+"** in compact Movies/Series layouts. If Jellyfin is configured, select the search or Import from Jellyfin option; without Jellyfin, search opens directly.
 - **Sem conexão:** Se o app não consegue conectar ao Radarr/Sonarr, a busca continua funcionando nos dados já carregados.
 - **Combinação com filtros:** Você pode buscar e depois aplicar filtros/ordenação no mesmo sheet de sort/filter.

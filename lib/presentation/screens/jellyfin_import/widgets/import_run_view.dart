@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../domain/models/models.dart';
@@ -161,7 +162,12 @@ class ImportRunView extends ConsumerWidget {
                   label: Text(context.l10n.jellyfinImportRetry),
                 ),
               FilledButton(
-                onPressed: notifier.finish,
+                onPressed: () {
+                  notifier.finish();
+                  context.go(
+                    type == JellyfinImportType.movie ? '/movies' : '/series',
+                  );
+                },
                 child: Text(context.l10n.jellyfinImportDone),
               ),
             ],

@@ -73,7 +73,7 @@ description: Funcionalidades suportadas/não suportadas, FAQs, onde reportar bug
 - **Onboarding guiado** — tour de coach marks na primeira abertura, com replay em Configurações → About → Getting Started; enquanto roda sem instância configurada, exibe cards de exemplo (apenas visuais) para cada passo ter um alvo.
 
 **Busca & Conteúdo:**
-- **Discover:** Open with **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. It starts in the originating media type and supports titles, TMDB/IMDb/TVDB IDs, URLs, debounced search, sorting, and "Hide already added".
+- **Discover:** Open with **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. When Jellyfin is configured, choose search or Import from Jellyfin; without it, Discover opens directly. Discover starts in the originating media type and supports titles, TMDB/IMDb/TVDB IDs, URLs, debounced search, sorting, and "Hide already added".
 - **Import exclusions** — opção, ao deletar filme/série, de impedir re-importação automática.
 - **Deep links** — abrir o app direto num filme, série, temporada, episódio, calendário, atividade, busca ou configurações via `arrmate://`.
 

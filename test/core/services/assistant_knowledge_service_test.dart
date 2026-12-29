@@ -7,6 +7,35 @@ void main() {
   group('AssistantKnowledgeService.loadRelevantExcerpts', () {
     final service = AssistantKnowledgeService();
 
+    for (final question in [
+      'Como importar do Jellyfin?',
+      'How do I import from Jellyfin?',
+      '¿Cómo importar desde Jellyfin?',
+      'Como importar filmes do Jellyfin?',
+      'How to import series from Jellyfin?',
+      '¿Cómo importar películas desde Jellyfin?',
+    ]) {
+      test('retrieves Jellyfin import knowledge for $question', () async {
+        final full = await service.loadRelevantSkills(question);
+        final excerpts = await service.loadRelevantExcerpts(
+          question,
+          maxCharacters: 4500,
+        );
+        expect(full, contains('## Importar do Jellyfin'));
+        expect(excerpts, contains('## Importar do Jellyfin'));
+        final heading =
+            question.contains('filmes') || question.contains('películas')
+            ? '## Importar do Jellyfin — filmes que faltam no Radarr'
+            : question.contains('series')
+            ? '## Importar do Jellyfin — séries que faltam no Sonarr'
+            : null;
+        if (heading != null) {
+          expect(full, contains(heading));
+          expect(excerpts, contains(heading));
+        }
+      });
+    }
+
     test('returns nothing without a budget', () async {
       expect(
         await service.loadRelevantExcerpts(
