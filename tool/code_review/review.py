@@ -1,10 +1,13 @@
 """Collect review history, validate review summaries, and retire superseded ones."""
 import argparse
+import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 BOT = "claude[bot]"
 MARKER = re.compile(r"^<!-- arrmate-code-review:([0-9a-f]{40}) -->$", re.M)
@@ -87,24 +90,52 @@ def ancestor(start, end):
     return subprocess.run(["git", "merge-base", "--is-ancestor", start, end], check=False).returncode == 0
 
 
-def complete_anchor(comment, head):
-    """Revalidate historical contract instead of trusting a bare marker."""
-    if not own_review(comment):
-        return False
+def body_digest(body):
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def receipt_name(pr, head):
+    return f"review-receipt-pr{pr}-{head}"
+
+
+def verified_receipts(repo, pr, head):
+    """Read small validation receipts, not model assertions, from prior runs."""
+    endpoint = f"repos/{repo}/actions"
+    name = receipt_name(pr, head)
+    response = api(f"{endpoint}/artifacts?name={name}&per_page=100")
+    receipts = set()
+    for artifact in response["artifacts"]:
+        if artifact["expired"] or artifact["name"] != name or artifact["size_in_bytes"] > 16_384:
+            continue
+        workflow = api(f"{endpoint}/runs/{artifact['workflow_run']['id']}")
+        if workflow["path"].split("@")[0] != ".github/workflows/claude-code-review.yml" or workflow["event"] != "pull_request" or workflow["head_sha"] != head:
+            continue
+        try:
+            data = subprocess.check_output(["gh", "api", f"{endpoint}/artifacts/{artifact['id']}/zip"])
+            with ZipFile(io.BytesIO(data)) as archive:
+                if archive.namelist() != ["receipt.json"] or archive.getinfo("receipt.json").file_size > 4096:
+                    continue
+                record = json.loads(archive.read("receipt.json"))
+            if record["head"] == head and record["pr"] == pr and record["repo"] == repo:
+                receipts.add((record["comment_id"], record["body_sha256"]))
+        except (ValueError, KeyError, TypeError, OSError, BadZipFile, subprocess.CalledProcessError):
+            continue
+    return receipts
+
+
+def complete_anchor(comment, head, receipts):
+    """A model-authored marker alone cannot establish a validated baseline."""
     body = comment.get("body") or ""
-    starts = SCOPE.findall(body)
-    if len(starts) != 1 or not ancestor(starts[0], head):
-        return False
-    return valid_summary(body, head, names_between(starts[0], head),
-                         bool(STATUS.search(body)), starts[0])
+    return (own_review(comment) and MARKER.findall(body) == [head]
+            and (comment["id"], body_digest(body)) in receipts(head))
 
 
-def select_baseline(comments, head, base):
+def select_baseline(comments, head, base, receipts):
     # Legacy or partial reviews remain context but cannot establish coverage.
     for comment in reversed(comments):
         match = MARKER.search(comment.get("body") or "")
         if match and match[1] != head and ancestor(match[1], head):
-            if complete_anchor(comment, match[1]):
+            if complete_anchor(comment, match[1], receipts):
                 return match[1]
     return base
 
@@ -126,7 +157,12 @@ def prepare(args):
     if metadata["head"]["sha"] != head or metadata["state"] != "open":
         raise RuntimeError("PR changed before review")
     merge_base = run("git", "merge-base", base, head).strip()
-    start = select_baseline(comments, head, merge_base)
+    cache = {}
+    def receipts(sha):
+        if sha not in cache:
+            cache[sha] = verified_receipts(repo, pr, sha)
+        return cache[sha]
+    start = select_baseline(comments, head, merge_base, receipts)
     previous = any(is_review(c) for c in comments) or bool(reviews or inline)
     files = names_between(start, head)
     context = {
@@ -156,8 +192,8 @@ def prepare(args):
                 print(f"\n---\n{json.dumps(entry, ensure_ascii=False)}\n\n{body}\n", file=output)
     (folder / "context.json").write_text(json.dumps(context, ensure_ascii=False, indent=2))
     (folder / "scope.diff").write_text(run("git", "diff", "--no-ext-diff", "--no-textconv", "--no-color", start, head))
-    same_head = next((c["id"] for c in reversed(comments) if complete_anchor(c, head)), None)
-    baseline = {"existing_summary_id": same_head, "head": head, "start": start, "files": files, "previous": previous, "before_ids": [c["id"] for c in comments], "before_inline": [c["id"] for c in inline]}
+    same_head = next((c for c in reversed(comments) if complete_anchor(c, head, receipts)), None)
+    baseline = {"existing_summary_id": same_head["id"] if same_head else None, "existing_summary_digest": body_digest(same_head["body"]) if same_head else None, "head": head, "start": start, "files": files, "previous": previous, "before_ids": [c["id"] for c in comments], "before_inline": [c["id"] for c in inline]}
     (folder / "attempt_feedback.md").write_text("No earlier provider attempt.\n")
     (folder / "baseline.json").write_text(json.dumps(baseline))
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
@@ -168,7 +204,7 @@ def prepare(args):
 
 def matching_summary(comments, baseline):
     for c in reversed(comments):
-        if c["id"] == baseline.get("existing_summary_id") and complete_anchor(c, baseline["head"]):
+        if c["id"] == baseline.get("existing_summary_id") and own_review(c) and body_digest(c["body"]) == baseline["existing_summary_digest"]:
             return c
         if author(c) == BOT and c["id"] not in baseline["before_ids"] and valid_summary(
             c.get("body") or "", baseline["head"], baseline["files"], baseline["previous"], baseline["start"]
@@ -181,7 +217,7 @@ def check(args):
     baseline = json.loads((Path(args.folder) / "baseline.json").read_text())
     comments = pages(f"repos/{args.repo}/issues/{args.pr}/comments?per_page=100")
     match = matching_summary(comments, baseline)
-    if not args.finalize:
+    if args.phase == "check":
         if not match:
             inline = pages(f"repos/{args.repo}/pulls/{args.pr}/comments?per_page=100")
             with (Path(args.folder) / "attempt_feedback.md").open("w") as output:
@@ -198,6 +234,18 @@ def check(args):
     pr = api(f"repos/{args.repo}/pulls/{args.pr}")
     if pr["state"] != "open" or pr["head"]["sha"] != baseline["head"]:
         raise RuntimeError("PR changed; refusing to retire previous reviews")
+    if args.phase == "receipt":
+        folder = Path(args.folder)
+        (folder / "receipt.json").write_text(json.dumps({
+            "head": baseline["head"], "pr": args.pr, "repo": args.repo,
+            "comment_id": match["id"], "body_sha256": body_digest(match["body"]),
+        }))
+        return
+    receipt = json.loads((Path(args.folder) / "receipt.json").read_text())
+    if (receipt["head"], receipt["comment_id"], receipt["body_sha256"]) != (
+        baseline["head"], match["id"], body_digest(match["body"])
+    ):
+        raise RuntimeError("Review changed after receipt validation")
     # Only retire our bot's prior review summaries, and only after validating
     # the replacement. Do not touch QA, manual comments, or inline threads.
     for c in comments:
@@ -216,14 +264,13 @@ def check(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices=["prepare", "check", "finalize"])
+    parser.add_argument("phase", choices=["prepare", "check", "receipt", "finalize"])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--pr", required=True, type=int)
     parser.add_argument("--head")
     parser.add_argument("--base")
     parser.add_argument("--folder", required=True)
     args = parser.parse_args()
-    args.finalize = args.phase == "finalize"
     if args.phase == "prepare":
         prepare(args)
     else:

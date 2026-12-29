@@ -9,7 +9,7 @@ which could follow its own template or skip a previously reviewed PR.
   issue descriptions and exact Git diff. Ordinary discussion and QA evidence
   remain context, not prior code review summaries. Use Opus for a first review
   and Sonnet for follow-ups. A prior complete CI review at an ancestor SHA
-  establishes the incremental scope. Legacy/partial reviews are retained as
+  establishes the incremental scope only if its exact comment ID and body digest match a validation receipt stored as a GitHub Actions artifact (30-day retention). Expired, missing, or edited receipts fall back to full scope. Legacy/partial reviews are retained as
   findings context, but the first corrected run reviews the full PR. A
   non-ancestor or missing baseline also requires full scope.
 - Review: require the existing Markdown headings and exact HEAD with a scope

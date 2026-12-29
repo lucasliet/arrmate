@@ -27,6 +27,7 @@ jobs:
       pull-requests: write
       issues: read
       id-token: write
+      actions: read
     env:
       ZAI_MODEL: glm-5.4
       REVIEW_ALLOWED_BOTS: 'cursor,cursor[bot],openbotgit,openbotgit[bot]'
@@ -172,6 +173,25 @@ jobs:
           claude_args: >-
             --model ${{ env.ZAI_MODEL }}
             --allowed-tools "${{ env.REVIEW_TOOLS }}"
+
+      - name: Validate summary and write immutable review receipt
+        if: steps.workflow-diff.outputs.changed != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 "$RUNNER_TEMP/review-contract.py" receipt --repo "$GITHUB_REPOSITORY" \
+            --pr "$PR_NUMBER" --folder "$RUNNER_TEMP/review-context"
+
+      - name: Persist verified review receipt
+        if: steps.workflow-diff.outputs.changed != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: review-receipt-pr${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/review-context/receipt.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
 
       - name: Verify replacement and mark previous reviews Outdated
         if: steps.workflow-diff.outputs.changed != 'true'

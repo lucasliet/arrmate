@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import tempfile
@@ -5,6 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import review
 
@@ -67,10 +69,11 @@ class ReviewContractTest(unittest.TestCase):
     def test_legacy_partial_and_force_pushed_review_not_baseline(self, names, ancestry):
         legacy = comment("## Veredict [aaaaaaa]\nNão revisei o restante.")
         complete = comment(summary(head=OLD))
-        self.assertEqual(review.select_baseline([legacy], HEAD, BASE), BASE)
-        self.assertEqual(review.select_baseline([complete, legacy], HEAD, BASE), OLD)
+        self.assertEqual(review.select_baseline([legacy], HEAD, BASE, lambda _: set()), BASE)
+        self.assertEqual(review.select_baseline([complete, legacy], HEAD, BASE, lambda _: {(complete["id"], review.body_digest(complete["body"]))}), OLD)
+        self.assertEqual(review.select_baseline([complete], HEAD, BASE, lambda _: set()), BASE)
         ancestry.return_value = False
-        self.assertEqual(review.select_baseline([complete], HEAD, BASE), BASE)
+        self.assertEqual(review.select_baseline([complete], HEAD, BASE, lambda _: {(complete["id"], review.body_digest(complete["body"]))}), BASE)
 
     def test_only_new_correct_bot_comment_counts(self):
         baseline = {"head": HEAD, "start": BASE, "files": FILES,
@@ -85,7 +88,7 @@ class ReviewContractTest(unittest.TestCase):
     def test_same_head_rerun_reuses_existing_complete_review(self, names, ancestry):
         existing = comment(summary(), 10)
         baseline = {"head": HEAD, "start": BASE, "files": FILES, "previous": True,
-                    "before_ids": [10], "existing_summary_id": 10}
+                    "before_ids": [10], "existing_summary_id": 10, "existing_summary_digest": review.body_digest(existing["body"])}
         self.assertEqual(review.matching_summary([existing], baseline), existing)
 
     def test_prepare_includes_minimized_reviews_issues_and_inline_history(self):
@@ -122,7 +125,7 @@ class ReviewContractTest(unittest.TestCase):
                 "head": HEAD, "start": BASE, "files": FILES, "previous": True,
                 "before_ids": [1], "before_inline": [2]
             }))
-            args = SimpleNamespace(folder=folder, repo="example/project", pr=1, finalize=False)
+            args = SimpleNamespace(folder=folder, repo="example/project", pr=1, phase="check")
             old = comment("## Veredict [ccccccc]", 1)
             invalid = comment("## Code review\nPartial coverage.", 3)
             inline = dict(comment("Confirmed bug", 4), path=FILES[0], line=11)
@@ -137,17 +140,61 @@ class ReviewContractTest(unittest.TestCase):
                 review.check(args)
             self.assertTrue(Path(folder, "output").read_text().endswith("published=true\n"))
 
+    def test_receipt_created_only_for_valid_current_summary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "baseline.json").write_text(json.dumps({
+                "head": HEAD, "start": BASE, "files": FILES, "previous": True, "before_ids": [1]
+            }))
+            args = SimpleNamespace(folder=folder, repo="example/project", pr=1, phase="receipt")
+            invalid = comment(summary(previous=False), 2)
+            good = comment(summary(), 3)
+            with patch("review.pages", return_value=[invalid]), patch("review.run") as run:
+                with self.assertRaises(RuntimeError):
+                    review.check(args)
+                self.assertFalse(Path(folder, "receipt.json").exists())
+                run.assert_not_called()
+            with patch("review.pages", return_value=[invalid, good]), patch("review.api", return_value={"state": "open", "head": {"sha": HEAD}}), patch("review.run") as run:
+                review.check(args)
+                run.assert_not_called()
+            record = json.loads(Path(folder, "receipt.json").read_text())
+            self.assertEqual(record["comment_id"], 3)
+            receipts = lambda _: {(3, record["body_sha256"])}
+            self.assertTrue(review.complete_anchor(good, HEAD, receipts))
+            self.assertFalse(review.complete_anchor(invalid, HEAD, receipts))
+            good["body"] += "Edited"
+            self.assertFalse(review.complete_anchor(good, HEAD, receipts))
+
+    def test_receipt_lookup_checks_workflow_and_body_digest(self):
+        name = review.receipt_name(1, HEAD)
+        result = io.BytesIO()
+        with ZipFile(result, "w") as archive:
+            archive.writestr("receipt.json", json.dumps({
+                "head": HEAD, "pr": 1, "repo": "example/project", "comment_id": 9,
+                "body_sha256": "digest",
+            }))
+        artifact = {"id": 4, "name": name, "expired": False, "size_in_bytes": 400, "workflow_run": {"id": 5}}
+        listing = {"artifacts": [artifact]}
+        workflow = {"path": ".github/workflows/claude-code-review.yml", "event": "pull_request", "head_sha": HEAD}
+        with patch("review.api", side_effect=[listing, workflow]), patch("review.subprocess.check_output", return_value=result.getvalue()):
+            self.assertEqual(review.verified_receipts("example/project", 1, HEAD), {(9, "digest")})
+        with patch("review.api", side_effect=[listing, {**workflow, "path": ".github/workflows/other.yml"}]), patch("review.subprocess.check_output") as run:
+            self.assertEqual(review.verified_receipts("example/project", 1, HEAD), set())
+            run.assert_not_called()
+
     def test_outdated_only_after_valid_replacement_for_current_head(self):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, "baseline.json").write_text(json.dumps({
                 "head": HEAD, "start": BASE, "files": FILES, "previous": True, "before_ids": [1, 2, 3]
             }))
-            args = SimpleNamespace(folder=folder, repo="example/project", pr=1, finalize=True)
+            args = SimpleNamespace(folder=folder, repo="example/project", pr=1, phase="finalize")
             previous = comment("## Veredict [ccccccc]", 1)
             qa = comment("## QA · ccccccc\n## Veredict [abc]", 2)
             human = comment(f"<!-- personal-pr-review:{OLD} -->", 3, "maintainer")
             invalid = comment("## Code review\nReviewed only one file.", 4)
             current = comment(summary(), 5)
+            Path(folder, "receipt.json").write_text(json.dumps({
+                "head": HEAD, "comment_id": 5, "body_sha256": review.body_digest(current["body"])
+            }))
             with patch("review.pages", return_value=[previous, qa, human, invalid]), patch("review.run") as run:
                 with self.assertRaises(RuntimeError):
                     review.check(args)
