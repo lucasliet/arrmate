@@ -2301,6 +2301,34 @@ void main() {
     );
   });
 
+  test('reads paginated episode paths for an individual series', () async {
+    final adapter = _RecordingAdapter((options) {
+      final start = options.queryParameters['StartIndex'];
+      return {
+        'Items': [
+          {'Id': 'ep-$start', 'Path': '/source/Series/ep-$start.mkv'},
+        ],
+        'TotalRecordCount': 2,
+      };
+    });
+    final episodes = await _serviceApiKey(
+      adapter,
+    ).getImportEpisodes('series-id');
+    expect(episodes.map((item) => item.path), [
+      '/source/Series/ep-0.mkv',
+      '/source/Series/ep-1.mkv',
+    ]);
+    expect(adapter.requests.length, 2);
+    for (final request in adapter.requests) {
+      expect(request.queryParameters['ParentId'], 'series-id');
+      expect(request.queryParameters['IncludeItemTypes'], 'Episode');
+      expect(
+        request.queryParameters['Fields'],
+        'Path,MediaSources,ProviderIds',
+      );
+    }
+  });
+
   group('JellyfinService getLibraryPage', () {
     test('asks for one page in name order and reads the total', () async {
       // Given
@@ -2333,6 +2361,10 @@ void main() {
       expect(
         request.queryParameters,
         containsPair('IncludeItemTypes', 'Movie'),
+      );
+      expect(
+        request.queryParameters,
+        containsPair('Fields', 'Path,MediaSources,ProviderIds'),
       );
       expect(request.queryParameters, containsPair('StartIndex', '40'));
       expect(request.queryParameters, containsPair('Limit', '20'));

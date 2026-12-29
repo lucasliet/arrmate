@@ -1093,7 +1093,7 @@ class JellyfinService {
       queryParameters: {
         'Recursive': 'true',
         'IncludeItemTypes': itemType,
-        'Fields': 'ProviderIds',
+        'Fields': 'Path,MediaSources,ProviderIds',
         'SortBy': 'SortName',
         'SortOrder': 'Ascending',
         'CollapseBoxSetItems': 'false',
@@ -1105,6 +1105,35 @@ class JellyfinService {
       },
     );
     return _parseLibraryPage(response);
+  }
+
+  /// Reads the file-backed episodes in a series using a bounded page size.
+  Future<List<JellyfinItem>> getImportEpisodes(String seriesId) async {
+    await _ensureAuthenticated();
+    final episodes = <JellyfinItem>[];
+    var start = 0;
+    while (true) {
+      final page = _parseLibraryPage(
+        await _request<dynamic>(
+          '/Items',
+          queryParameters: {
+            'ParentId': seriesId,
+            'Recursive': 'true',
+            'IncludeItemTypes': 'Episode',
+            'Fields': 'Path,MediaSources,ProviderIds',
+            'EnableTotalRecordCount': 'true',
+            'EnableImages': 'false',
+            'StartIndex': '$start',
+            'Limit': '200',
+            'userId': ?_userId,
+          },
+        ),
+      );
+      episodes.addAll(page.items);
+      start += page.items.length;
+      if (start >= page.totalCount) return episodes;
+      if (page.items.isEmpty) throw const UnexpectedResponseError();
+    }
   }
 
   /// Reads a `/Items` answer, throwing when it is not a listing.

@@ -1325,5 +1325,14 @@
   "operationRunning": "Processando",
   "operationSucceeded": "Concluído",
   "operationFailed": "Falhou",
-  "operationNotAttempted": "Não processado"
+  "operationNotAttempted": "Não processado",
+  "jellyfinImportSourceRoot": "Pasta raiz do Jellyfin (opcional)",
+  "jellyfinImportSourceRootHint": "Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.",
+  "jellyfinImportRepairHint": "Títulos existentes sem arquivos selecionados podem ser reparados no local. Nenhum arquivo será movido.",
+  "jellyfinImportInvalidPath": "Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.",
+  "jellyfinImportInaccessible": "O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.",
+  "jellyfinImportConflict": "Conflito de título ou caminho. A mídia já vinculada não foi modificada.",
+  "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.",
+  "jellyfinImportRepairLabel": "Verificar ou reparar título existente",
+  "jellyfinImportMapPath": "Mapear"
 }

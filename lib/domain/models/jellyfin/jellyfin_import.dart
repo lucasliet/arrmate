@@ -101,13 +101,24 @@ class JellyfinImportCandidate extends Equatable {
   final List<ExternalId> ids;
 
   /// Creates a candidate.
-  const JellyfinImportCandidate({required this.item, required this.ids});
+  const JellyfinImportCandidate({
+    required this.item,
+    required this.ids,
+    this.episodePaths = const [],
+    this.repair = false,
+  });
+
+  /// All physical episode paths obtained from the source series.
+  final List<String> episodePaths;
+
+  /// Indicates a title already exists without linked files.
+  final bool repair;
 
   /// Jellyfin id of the item.
   String get id => item.id;
 
   @override
-  List<Object?> get props => [item, ids];
+  List<Object?> get props => [item, ids, episodePaths, repair];
 }
 
 /// Why a Jellyfin item cannot be imported.
@@ -148,15 +159,24 @@ class JellyfinImportOptions extends Equatable {
   /// Whether the added items are monitored.
   final bool monitored;
 
+  /// Jellyfin root to replace with the selected target root (blank means identical paths).
+  final String? sourceRootPath;
+
   /// Creates import options.
   const JellyfinImportOptions({
     required this.qualityProfileId,
     required this.rootFolderPath,
     this.monitored = false,
+    this.sourceRootPath,
   });
 
   @override
-  List<Object?> get props => [qualityProfileId, rootFolderPath, monitored];
+  List<Object?> get props => [
+    qualityProfileId,
+    rootFolderPath,
+    monitored,
+    sourceRootPath,
+  ];
 }
 
 /// How sending one item ended without an error.
@@ -175,4 +195,12 @@ class JellyfinImportNotFoundException implements Exception {
 
   @override
   String toString() => 'No title matches the external ids of the item';
+}
+
+/// The server could not safely associate all source files.
+enum JellyfinLinkFailure implements Exception {
+  invalidPath,
+  inaccessible,
+  conflictingPath,
+  unverified,
 }

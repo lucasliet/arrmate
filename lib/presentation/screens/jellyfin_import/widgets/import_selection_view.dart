@@ -30,6 +30,7 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
   int? _qualityProfileId;
   String? _rootFolderPath;
   bool _monitored = false;
+  String _sourceRootPath = '';
   bool _showsExcluded = false;
 
   JellyfinImportType get _type => widget.type;
@@ -57,12 +58,17 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     _qualityProfileId = null;
     _rootFolderPath = null;
     _monitored = false;
+    _sourceRootPath = '';
   });
 
   @override
   Widget build(BuildContext context) {
     ref.listen(
       currentInstanceProvider(_type.target).select((instance) => instance?.id),
+      (_, _) => _resetOptions(),
+    );
+    ref.listen(
+      currentJellyfinInstanceProvider.select((instance) => instance?.id),
       (_, _) => _resetOptions(),
     );
     final state = ref.watch(jellyfinImportProvider(_type));
@@ -91,6 +97,9 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
             qualityProfileId: qualityProfileId,
             rootFolderPath: rootFolderPath,
             monitored: _monitored,
+            sourceRootPath: _sourceRootPath.trim().isEmpty
+                ? null
+                : _sourceRootPath.trim(),
           );
 
     return Column(
@@ -175,6 +184,40 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     );
   }
 
+  Future<void> _editSourceRoot(BuildContext context) async {
+    var draft = _sourceRootPath;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.jellyfinImportSourceRoot),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(context.l10n.jellyfinImportSourceRootHint),
+              TextFormField(
+                initialValue: draft,
+                onChanged: (value) => draft = value,
+              ),
+              Text(context.l10n.jellyfinImportRepairHint),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(draft),
+            child: Text(context.l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    if (mounted && value != null) setState(() => _sourceRootPath = value);
+  }
+
   Widget _buildOptions(
     BuildContext context,
     AsyncValue<List<QualityProfile>> qualityProfiles,
@@ -215,6 +258,8 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
               setState(() => _qualityProfileId = id),
           onRootFolderChanged: (path) => setState(() => _rootFolderPath = path),
           onMonitoredChanged: (value) => setState(() => _monitored = value),
+          onEditSourceRoot: () => _editSourceRoot(context),
+          sourceRootPath: _sourceRootPath,
         ),
         if (missingProfiles || missingFolders)
           Padding(
@@ -316,7 +361,12 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
       key: ValueKey(candidate.id),
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(importItemTitle(candidate.item)),
-      subtitle: Text(candidate.ids.map((id) => id.label).join(' · ')),
+      subtitle: Text(
+        [
+          if (candidate.repair) context.l10n.jellyfinImportRepairLabel,
+          ...candidate.ids.map((id) => id.label),
+        ].join(' · '),
+      ),
       value: state.selectedIds.contains(candidate.id),
       onChanged: (_) => _notifier.toggle(candidate.id),
     );

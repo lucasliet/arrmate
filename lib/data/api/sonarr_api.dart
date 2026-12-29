@@ -44,6 +44,34 @@ class SonarrApi {
     return Series.fromJson(response as Map<String, dynamic>);
   }
 
+  /// Reads the target server's visible video files without modifying them.
+  Future<List<String>> getVisibleMediaPaths(String path) async {
+    final response = await _client.get(
+      '/filesystem/mediafiles',
+      queryParameters: {'path': path},
+    );
+    return (response as List).map((e) => (e as Map)['path'] as String).toList();
+  }
+
+  /// Changes the existing title's path without relocating media files.
+  Future<Series> updateImportPath(Series item, String path) async {
+    final current = await getSeriesById(item.id);
+    if (current.id != item.id ||
+        current.path != item.path ||
+        current.tvdbId != item.tvdbId ||
+        current.tmdbId != item.tmdbId ||
+        current.imdbId != item.imdbId ||
+        (await getSeriesFiles(item.id)).isNotEmpty) {
+      throw JellyfinLinkFailure.conflictingPath;
+    }
+    await _client.put(
+      '/series/${item.id}',
+      queryParameters: {'moveFiles': false},
+      data: current.copyWith(path: path).toJson(),
+    );
+    return getSeriesById(item.id);
+  }
+
   /// Updates an existing series.
   ///
   /// [moveFiles] - If true, moves files to the new path if the path has changed.

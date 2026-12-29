@@ -96,8 +96,8 @@ description: Adicionar/detalhes/episódios/editar/deletar série, discover busca
 **Observações:**
 - A importação usa o ID externo (TVDB, IMDb ou TMDB), sem busca por título. Itens sem ID compatível ficam em **"items left out"**, com o motivo.
 - Os itens entram **sem monitoramento**. **"Monitor imported items"** vem sempre desligado, mesmo que a última adição manual tenha sido monitorada. Ligar monitora todos os episódios e as novas temporadas, menos os especiais. Com ele ligado, o Sonarr pode baixar o item quando surgir um lançamento.
-- A importação nunca dispara busca automática e não vincula arquivos que já existem no disco.
-- A data de adição é a do momento da importação, não a do Jellyfin.
+- A importação associa os arquivos físicos existentes sem mover, copiar ou baixar nada. Se os caminhos forem diferentes entre Jellyfin e Radarr/Sonarr, informe a pasta raiz do Jellyfin correspondente à raiz de destino. O aplicativo verifica os arquivos visíveis e os registros após a varredura; caminhos ambíguos, conflitos ou arquivos não reconhecidos são falhas, não sucessos. Títulos existentes sem arquivos podem ser selecionados para reparo sem modificar o monitoramento. Séries incompletas podem aparecer para verificação; se todos os arquivos do Jellyfin já estiverem vinculados, nada é alterado. Pastas com vídeos extras que não estão na lista de origem e raízes do sistema de arquivos são recusadas por segurança.
+- A data de adição de novos títulos é a do momento da importação, não a do Jellyfin.
 - Sair da tela durante a importação não interrompe o envio; o resumo continua lá na volta. Sair após concluir o envio fecha o resumo, e reabrir a tela consulta a biblioteca de novo.
 - Se não houver pasta raiz ou perfil de qualidade, configure a opção no servidor e toque em Retry; a importação fica desativada até que ambas estejam disponíveis.
 

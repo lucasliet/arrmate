@@ -33,6 +33,12 @@ class ImportOptionsCard extends StatelessWidget {
   /// Called when the user turns monitoring on or off.
   final ValueChanged<bool> onMonitoredChanged;
 
+  /// Explicit source root, if one has been configured for this run.
+  final String sourceRootPath;
+
+  /// Opens the source path mapping dialog.
+  final VoidCallback onEditSourceRoot;
+
   /// Creates the options form.
   const ImportOptionsCard({
     super.key,
@@ -45,6 +51,8 @@ class ImportOptionsCard extends StatelessWidget {
     required this.onQualityProfileChanged,
     required this.onRootFolderChanged,
     required this.onMonitoredChanged,
+    required this.sourceRootPath,
+    required this.onEditSourceRoot,
   });
 
   @override
@@ -111,7 +119,16 @@ class ImportOptionsCard extends StatelessWidget {
       key: ValueKey('folder-$rootFolderPath'),
       initialValue: rootFolderPath,
       isExpanded: true,
-      decoration: InputDecoration(labelText: context.l10n.commonRootFolder),
+      decoration: InputDecoration(
+        labelText: context.l10n.commonRootFolder,
+        suffixIcon: Tooltip(
+          message: context.l10n.jellyfinImportSourceRoot,
+          child: TextButton(
+            onPressed: onEditSourceRoot,
+            child: Text(context.l10n.jellyfinImportMapPath),
+          ),
+        ),
+      ),
       items: [
         for (final folder in rootFolders)
           DropdownMenuItem(

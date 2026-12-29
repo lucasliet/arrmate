@@ -31,9 +31,11 @@ final jellyfinImportTargetProvider = Provider.autoDispose
       return instance.type == InstanceType.radarr
           ? radarrImportTarget(
               ref.watch(movieRepositoryForInstanceProvider(instance)),
+              api: ref.watch(radarrApiForInstanceProvider(instance)),
             )
           : sonarrImportTarget(
               ref.watch(seriesRepositoryForInstanceProvider(instance)),
+              api: ref.watch(sonarrApiForInstanceProvider(instance)),
             );
     });
 
@@ -178,9 +180,11 @@ class JellyfinImportNotifier
   Future<JellyfinImportClassifier> _createClassifier(
     JellyfinImportTarget<Object> target,
   ) async {
+    final catalog = await target.classifyCatalog();
     return JellyfinImportClassifier(
       type: arg,
-      catalogIds: await target.loadCatalogIds(),
+      catalogIds: catalog.linked,
+      repairableIds: catalog.repairable,
     );
   }
 
@@ -310,6 +314,31 @@ class JellyfinImportNotifier
     JellyfinImportOptions options,
   ) async {
     try {
+      if (arg == JellyfinImportType.series && item.item.path != null) {
+        final service = ref.read(
+          jellyfinImportServiceProvider(state.run!.source),
+        );
+        final episodes = await service.getImportEpisodes(item.id);
+        if (episodes.any(
+          (episode) =>
+              episode.path == null &&
+              episode.mediaSources.every((source) => source.path == null),
+        )) {
+          throw JellyfinLinkFailure.invalidPath;
+        }
+        final paths = <String>[
+          for (final episode in episodes) ...[
+            if (episode.path != null) episode.path!,
+            ...episode.mediaSources.map((source) => source.path).nonNulls,
+          ],
+        ];
+        item = JellyfinImportCandidate(
+          item: item.item,
+          ids: item.ids,
+          episodePaths: paths,
+          repair: item.repair,
+        );
+      }
       return JellyfinImportResult.success(await target.add(item, options));
     } catch (error, stackTrace) {
       logger.warning(
@@ -330,7 +359,8 @@ class JellyfinImportNotifier
 
   void _reloadLibrary() {
     final run = state.run;
-    if (run == null || run.failedItems.length == run.items.length) return;
+    if (run == null) return;
+    // Even a failed verification can follow a successful catalog write.
     ref.invalidate(
       arg == JellyfinImportType.movie ? moviesProvider : seriesProvider,
     );

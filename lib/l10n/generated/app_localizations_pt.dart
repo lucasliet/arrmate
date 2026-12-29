@@ -5306,6 +5306,40 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get jellyfinImportSourceRoot => 'Pasta raiz do Jellyfin (opcional)';
+
+  @override
+  String get jellyfinImportSourceRootHint =>
+      'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
+
+  @override
+  String get jellyfinImportRepairHint =>
+      'Títulos existentes sem arquivos selecionados podem ser reparados no local. Nenhum arquivo será movido.';
+
+  @override
+  String get jellyfinImportInvalidPath =>
+      'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflito de título ou caminho. A mídia já vinculada não foi modificada.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.';
+
+  @override
+  String get jellyfinImportRepairLabel =>
+      'Verificar ou reparar título existente';
+
+  @override
+  String get jellyfinImportMapPath => 'Mapear';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10610,4 +10644,38 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get jellyfinImportSourceRoot => 'Pasta raiz do Jellyfin (opcional)';
+
+  @override
+  String get jellyfinImportSourceRootHint =>
+      'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
+
+  @override
+  String get jellyfinImportRepairHint =>
+      'Títulos existentes sem arquivos selecionados podem ser reparados no local. Nenhum arquivo será movido.';
+
+  @override
+  String get jellyfinImportInvalidPath =>
+      'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflito de título ou caminho. A mídia já vinculada não foi modificada.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente.';
+
+  @override
+  String get jellyfinImportRepairLabel =>
+      'Verificar ou reparar título existente';
+
+  @override
+  String get jellyfinImportMapPath => 'Mapear';
 }

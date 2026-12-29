@@ -72,7 +72,11 @@ and **qBittorrent** (for downloads).
     id; series a TVDB, IMDb or TMDB id. Anything else is listed as left out,
     with the reason. Items are added unmonitored unless "Monitor imported
     items" is on, which never inherits the choice saved by the add forms and
-    never covers a movie's collection. No search is ever requested. The library
+    never covers a movie's collection. No search is ever requested. The import
+    maps explicit source roots onto target roots, checks exact files visible
+    to Radarr/Sonarr, and confirms file records after a rescan. Existing titles
+    with no files may be repaired without moving files or changing monitoring.
+    Unverified file links never count as success. The library
     is read in pages, items are sent one at a time in the Jellyfin name order,
     and a retry sends only the failures with the options of the import. Missing
     profiles or root folders are explained and can be reloaded; no write is

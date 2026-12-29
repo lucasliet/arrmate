@@ -5226,4 +5226,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'No intentado';
+
+  @override
+  String get jellyfinImportSourceRoot => 'Carpeta raíz de Jellyfin (opcional)';
+
+  @override
+  String get jellyfinImportSourceRootHint =>
+      'Déjala vacía si los servidores usan las mismas rutas. Si no, indica la raíz de Jellyfin correspondiente al destino.';
+
+  @override
+  String get jellyfinImportRepairHint =>
+      'Los títulos existentes sin archivos seleccionados pueden repararse en su lugar. No se moverán archivos.';
+
+  @override
+  String get jellyfinImportInvalidPath =>
+      'Ruta de origen ausente, ambigua o fuera de la raíz asignada. Comprueba la asignación.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflicto de título o ruta. Los archivos vinculados no se modificaron.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta.';
+
+  @override
+  String get jellyfinImportRepairLabel =>
+      'Comprobar o reparar título existente';
+
+  @override
+  String get jellyfinImportMapPath => 'Asignar';
 }

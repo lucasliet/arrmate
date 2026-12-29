@@ -5135,4 +5135,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Not attempted';
+
+  @override
+  String get jellyfinImportSourceRoot => 'Jellyfin root (optional)';
+
+  @override
+  String get jellyfinImportSourceRootHint =>
+      'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.';
+
+  @override
+  String get jellyfinImportRepairHint =>
+      'Selected existing titles without files may be repaired in place. Files are never moved.';
+
+  @override
+  String get jellyfinImportInvalidPath =>
+      'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflicting title or path. Existing linked media was not modified.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'The title may be registered but the scan has not confirmed all files. Retry after checking the target.';
+
+  @override
+  String get jellyfinImportRepairLabel => 'Check or repair existing title';
+
+  @override
+  String get jellyfinImportMapPath => 'Map path';
 }

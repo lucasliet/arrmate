@@ -44,6 +44,21 @@ void main() {
         expect(find.text('2 items added'), findsOneWidget);
       });
 
+      testWidgets('passes explicit source root mapping for selected items', (
+        tester,
+      ) async {
+        final catalog = FakeCatalog();
+        await _pump(tester, type, _library(1), catalog);
+        await tester.tap(find.text('Map path'));
+        await tester.pumpAndSettle();
+        expect(find.text('Jellyfin root (optional)'), findsOneWidget);
+        await tester.enterText(find.byType(TextFormField), '/jellyfin');
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await _import(tester);
+        expect(catalog.sentOptions.single.sourceRootPath, '/jellyfin');
+      });
+
       testWidgets('should warn about downloads when monitoring is on', (
         tester,
       ) async {

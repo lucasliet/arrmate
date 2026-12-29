@@ -8056,6 +8056,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not attempted'**
   String get operationNotAttempted;
+
+  /// No description provided for @jellyfinImportSourceRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin root (optional)'**
+  String get jellyfinImportSourceRoot;
+
+  /// No description provided for @jellyfinImportSourceRootHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.'**
+  String get jellyfinImportSourceRootHint;
+
+  /// No description provided for @jellyfinImportRepairHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected existing titles without files may be repaired in place. Files are never moved.'**
+  String get jellyfinImportRepairHint;
+
+  /// No description provided for @jellyfinImportInvalidPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.'**
+  String get jellyfinImportInvalidPath;
+
+  /// No description provided for @jellyfinImportInaccessible.
+  ///
+  /// In en, this message translates to:
+  /// **'Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.'**
+  String get jellyfinImportInaccessible;
+
+  /// No description provided for @jellyfinImportConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicting title or path. Existing linked media was not modified.'**
+  String get jellyfinImportConflict;
+
+  /// No description provided for @jellyfinImportUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The title may be registered but the scan has not confirmed all files. Retry after checking the target.'**
+  String get jellyfinImportUnverified;
+
+  /// No description provided for @jellyfinImportRepairLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check or repair existing title'**
+  String get jellyfinImportRepairLabel;
+
+  /// No description provided for @jellyfinImportMapPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Map path'**
+  String get jellyfinImportMapPath;
 }
 
 class _AppLocalizationsDelegate
