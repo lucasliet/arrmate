@@ -1,0 +1,161 @@
+name: Acceptance QA
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: acceptance-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+jobs:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Plan acceptance and regression cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLAUDE_MODEL: sonnet
+      ZAI_MODEL: glm-5.4
+      ZAI_BASE_URL: https://api.z.ai/api/anthropic
+      CLAUDE_CODE_VERSION: latest
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect PR context without checking out PR code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa-plan" "$RUNNER_TEMP/qa-output"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName,title,body,closingIssuesReferences > "$RUNNER_TEMP/qa-plan/metadata.json"
+          jq -e --arg sha "$HEAD_SHA" '.state == "OPEN" and .headRefOid == $sha and .baseRefName == "main"' "$RUNNER_TEMP/qa-plan/metadata.json" >/dev/null
+          python3 tool/qa/qa.py linked-issues "$RUNNER_TEMP/qa-plan/metadata.json" "$GITHUB_REPOSITORY" | while read -r n; do
+            gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json number,title,body >> "$RUNNER_TEMP/qa-plan/metadata.json"
+          done
+          python3 tool/qa/qa.py context "$GITHUB_WORKSPACE" "$BASE_SHA" "$HEAD_SHA" "$RUNNER_TEMP/qa-plan/metadata.json" "$RUNNER_TEMP/qa-plan/prompt.txt"
+          python3 tool/qa/qa.py schema > "$RUNNER_TEMP/qa-plan/schema.json"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install QA planner
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          claude --version
+      - name: Generate tests without filesystem or shell tools
+        working-directory: ${{ runner.temp }}/qa-plan
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+        run: bash "$GITHUB_WORKSPACE/tool/qa/plan.sh"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-plan
+          path: ${{ runner.temp }}/qa-output/plan.json
+          if-no-files-found: error
+          retention-days: 7
+
+  execute:
+    name: Run isolated mocked QA
+    needs: plan
+    if: always() && !cancelled() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          name: qa-plan
+          path: ${{ runner.temp }}/qa-input
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install evidence sanitizer
+        run: |
+          python3 -m pip install --only-binary=:all: Pillow==13.0.0
+          sudo apt-get update -q
+          sudo apt-get install -y tesseract-ocr
+      - name: Prepare exact PR source as data
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa-work" "$RUNNER_TEMP/evidence"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          # Never execute scripts from the PR on the host, or extract links.
+          if git ls-tree -r "$HEAD_SHA" | grep -E '^(120000|160000) '; then exit 1; fi
+          git archive "$HEAD_SHA" | tar -x -C "$RUNNER_TEMP/qa-work"
+      - name: Build isolated runner from trusted base
+        run: docker build -f tool/qa/Dockerfile --build-arg FLUTTER_VERSION=3.41.2 --build-arg QA_UID="$(id -u)" --build-arg QA_GID="$(id -g)" -t arrmate-qa tool/qa
+      - name: Execute acceptance and regression tests
+        run: bash tool/qa/execute.sh "$RUNNER_TEMP/qa-work" "$RUNNER_TEMP/qa-input/plan.json" "$RUNNER_TEMP/evidence"
+      - name: Sanitize evidence before upload
+        id: safe_evidence
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence"
+          if ! python3 tool/qa/evidence.py "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/sanitized-evidence"; then
+            # Do not upload any raw or partially sanitized output on failure.
+            rm -rf -- "$RUNNER_TEMP/sanitized-evidence"
+            mkdir "$RUNNER_TEMP/sanitized-evidence"
+            echo '{"status":"BLOCKED","reason":"Evidence safety validation failed","counts":{},"cases":[],"checks":{}}' > "$RUNNER_TEMP/sanitized-evidence/summary.json"
+          fi
+          python3 tool/qa/publish.py validate "$RUNNER_TEMP/sanitized-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && !cancelled() && steps.safe_evidence.outcome == 'success'
+        with:
+          name: acceptance-qa-evidence
+          path: ${{ runner.temp }}/sanitized-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    timeout-minutes: 10
+    name: Publish QA verdict
+    needs: [plan, execute]
+    if: always() && !cancelled() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          name: acceptance-qa-evidence
+          path: ${{ runner.temp }}/evidence
+      - name: Publish vetted evidence and separate QA comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUTE_RESULT: ${{ needs.execute.result }}
+        run: bash tool/qa/publish.sh "$RUNNER_TEMP/evidence"

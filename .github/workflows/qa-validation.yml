@@ -1,0 +1,35 @@
+name: QA workflow validation
+on:
+  pull_request:
+    branches: [main]
+    paths: ['tool/qa/**', 'tool/e2e/**', '.github/workflows/qa*.yml']
+  push:
+    branches: [main]
+    paths: ['tool/qa/**', 'tool/e2e/**', '.github/workflows/qa*.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install --only-binary=:all: Pillow==13.0.0 PyYAML==6.0.3
+          sudo apt-get update -q
+          sudo apt-get install -y tesseract-ocr
+      - name: Validate QA workflow syntax and shell scripts
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/qa.yml .github/workflows/qa-validation.yml
+          shellcheck tool/qa/plan.sh tool/qa/execute.sh tool/qa/publish.sh
+      - name: Validate QA helpers
+        run: |
+          python3 -m unittest discover -s tool/qa -p '*_test.py' -v
+          bash -n tool/qa/plan.sh
+          bash -n tool/qa/execute.sh
+          bash -n tool/qa/publish.sh

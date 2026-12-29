@@ -27,7 +27,7 @@ jobs:
     # `gh api .../comments` entry lets the reviewer read the inline comments of
     # earlier reviews, which `gh pr view --comments` does not return.
     env:
-      ZAI_MODEL: glm-5.3
+      ZAI_MODEL: glm-5.4
       # Bots whose pushes may trigger a review. claude-code-action refuses runs
       # started by any other bot, which left the check red when a Cursor or
       # OpenBot agent pushed to a PR branch.
