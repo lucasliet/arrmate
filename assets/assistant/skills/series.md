@@ -1,6 +1,6 @@
 ---
 name: series
-description: Adicionar/detalhes/episódios/editar/deletar série, discover busca por título ID URL TVDB IMDb, deletar arquivo de episódio, deletar todos os arquivos da série ou de uma temporada inteira, purge (remover série + arquivos + torrents no qBittorrent), import exclusion
+description: Adicionar/detalhes/episódios/editar/deletar série, discover busca por título ID URL TVDB IMDb, deletar arquivo de episódio, deletar todos os arquivos da série ou de uma temporada inteira, purge (remover série + arquivos + torrents no qBittorrent), importar do Jellyfin, import exclusion
 ---
 
 # Séries
@@ -84,6 +84,21 @@ description: Adicionar/detalhes/episódios/editar/deletar série, discover busca
 **Observações:**
 - O tipo de mídia do Discover vem do parâmetro `type` do deep link: `arrmate:///discover?type=series` ou `arrmate:///search?q=<termo>&type=series` (sem o parâmetro, o padrão é filme).
 - A extração de ID funciona para os formatos de URL mais comuns do IMDb e TVDB.
+
+## Importar do Jellyfin — séries que faltam no Sonarr
+
+**Onde fica:** Configurações → seção "System" → "System Management" → seção "Server" → **"Import from Jellyfin"**, ou o ícone de importar no topo do **Discover** (aparece quando há uma instância Jellyfin).
+
+1. A aba **Series** lê a biblioteca do Jellyfin aos poucos e lista só o que ainda não está no Sonarr.
+2. Escolher **Quality Profile** e **Root Folder**, marcar os itens (ou **"Select all"**) e tocar em **"Import N items"**.
+3. No fim aparece o resumo. **"Retry failed items"** reenvia só os que falharam, com as mesmas opções.
+
+**Observações:**
+- A importação usa o ID externo (TVDB, IMDb ou TMDB), sem busca por título. Itens sem ID compatível ficam em **"items left out"**, com o motivo.
+- Os itens entram **sem monitoramento**. **"Monitor imported items"** vem sempre desligado, mesmo que a última adição manual tenha sido monitorada. Ligar monitora todos os episódios e as novas temporadas, menos os especiais. Com ele ligado, o Sonarr pode baixar o item quando surgir um lançamento.
+- A importação nunca dispara busca automática e não vincula arquivos que já existem no disco.
+- A data de adição é a do momento da importação, não a do Jellyfin.
+- Sair da tela não interrompe a importação; o resumo continua lá na volta.
 
 ## Detalhes da série — temporadas episódios histórico
 

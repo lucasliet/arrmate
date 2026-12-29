@@ -55,6 +55,13 @@ class SystemManagementScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/quality-profiles'),
           ),
+          ListTile(
+            leading: const Icon(Icons.library_add_outlined),
+            title: Text(l10n.jellyfinImportTitle),
+            subtitle: Text(l10n.jellyfinImportSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/jellyfin-import'),
+          ),
           const Divider(),
           _SectionHeader(title: l10n.systemTorrentProtection),
           ListTile(

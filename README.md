@@ -115,6 +115,9 @@ do not apply to native requests.
   directly from the app.
 - **Activity & Queue Monitoring**: Track active downloads and historical events
   like grabs, imports, and failures.
+- **Import from Jellyfin**: Add the movies and series Jellyfin has and
+  Radarr/Sonarr lack, matched by external ID, unmonitored by default and
+  without triggering any search.
 - **Manual Import**: Match and import files from the queue with file selection
   and quality mapping.
 - **Files & Metadata**: View detailed file information (quality, codecs, size)

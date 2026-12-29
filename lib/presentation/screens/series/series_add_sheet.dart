@@ -218,6 +218,14 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
             title: Text(context.l10n.seriesAddSeriesTitle),
             automaticallyImplyLeading: false,
             actions: [
+              if (widget.embedded &&
+                  ref.watch(currentJellyfinInstanceProvider) != null)
+                IconButton(
+                  tooltip: context.l10n.jellyfinImportTitle,
+                  icon: const Icon(Icons.library_add_outlined),
+                  onPressed: () =>
+                      context.push('/settings/jellyfin-import?type=series'),
+                ),
               IconButton(
                 tooltip: context.l10n.commonClose,
                 icon: const Icon(Icons.close),

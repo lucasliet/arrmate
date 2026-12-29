@@ -1159,6 +1159,155 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String jellyfinImportAddedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items added',
+      one: '1 item added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jellyfinImportCandidateCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items can be imported',
+      one: '1 item can be imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportDone => 'Done';
+
+  @override
+  String jellyfinImportEmptySubtitle(String service) {
+    return '$service already has every item with a compatible ID.';
+  }
+
+  @override
+  String get jellyfinImportEmptyTitle => 'Nothing to import';
+
+  @override
+  String jellyfinImportExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items left out',
+      one: '1 item left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportExcludedDuplicate =>
+      'Repeated: another Jellyfin item has the same ID';
+
+  @override
+  String jellyfinImportExcludedNoCompatibleId(
+    String service,
+    String providers,
+  ) {
+    return 'No compatible ID: $service accepts $providers';
+  }
+
+  @override
+  String get jellyfinImportExcludedNoExternalId => 'No external ID in Jellyfin';
+
+  @override
+  String jellyfinImportExistingCount(int count, String service) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items already in $service',
+      one: '1 item already in $service',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jellyfinImportFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items failed',
+      one: '1 item failed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportFinishedTitle => 'Import finished';
+
+  @override
+  String jellyfinImportLoadingCatalog(String service) {
+    return 'Loading the $service catalog…';
+  }
+
+  @override
+  String get jellyfinImportMonitorItems => 'Monitor imported items';
+
+  @override
+  String get jellyfinImportMonitorOffHint =>
+      'Items are added without monitoring.';
+
+  @override
+  String jellyfinImportMonitorWarning(String service) {
+    return '$service may download these items as soon as a release appears.';
+  }
+
+  @override
+  String jellyfinImportNoTarget(String service) {
+    return 'No $service instance is configured';
+  }
+
+  @override
+  String get jellyfinImportNotFound =>
+      'No title was found with this item\'s external IDs.';
+
+  @override
+  String jellyfinImportProgress(int done, int total) {
+    return 'Importing: $done of $total';
+  }
+
+  @override
+  String get jellyfinImportRetry => 'Retry failed items';
+
+  @override
+  String jellyfinImportRoute(String source, String target) {
+    return 'From $source to $target';
+  }
+
+  @override
+  String jellyfinImportScanProgress(int scanned, int total) {
+    return 'Reading the Jellyfin library: $scanned of $total';
+  }
+
+  @override
+  String get jellyfinImportSelectItems => 'Select items to import';
+
+  @override
+  String jellyfinImportSubmit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count items',
+      one: 'Import 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportSubtitle =>
+      'Add movies and series missing from Radarr and Sonarr';
+
+  @override
+  String get jellyfinImportTitle => 'Import from Jellyfin';
+
+  @override
   String get jellyfinSetupApiKeyRequired =>
       'Jellyfin API key required for automatic library updates: set an API key in the field, or sign in with an administrator account (Add Basic Auth)';
 

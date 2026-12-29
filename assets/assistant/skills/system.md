@@ -6,7 +6,7 @@ description: Logs, health, perfis de qualidade, sobre o app, diagnostics, system
 # Sistema
 
 > **Onde tudo fica:** as ferramentas de sistema ficam em uma tela própria, a **System Management** (Configurações → seção "System" → "System Management", rota `/settings/system-management`). Ela é dividida em três seções:
-> - **Server:** Logs, Health, Connection Diagnostics, System Overview, Quality Profiles.
+> - **Server:** Logs, Health, Connection Diagnostics, System Overview, Quality Profiles, Import from Jellyfin (detalhes em `movies.md` e `series.md`).
 > - **Torrent Protection:** Minimum seeding days.
 > - **App Maintenance:** Version History, Clear image cache, Reset app settings.
 >

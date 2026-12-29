@@ -752,6 +752,145 @@
       }
     }
   },
+  "jellyfinImportAddedCount": "{count, plural, =1{1 item added} other{{count} items added}}",
+  "@jellyfinImportAddedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportCandidateCount": "{count, plural, =1{1 item can be imported} other{{count} items can be imported}}",
+  "@jellyfinImportCandidateCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportDone": "Done",
+  "jellyfinImportEmptySubtitle": "{service} already has every item with a compatible ID.",
+  "@jellyfinImportEmptySubtitle": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportEmptyTitle": "Nothing to import",
+  "jellyfinImportExcludedCount": "{count, plural, =1{1 item left out} other{{count} items left out}}",
+  "@jellyfinImportExcludedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportExcludedDuplicate": "Repeated: another Jellyfin item has the same ID",
+  "jellyfinImportExcludedNoCompatibleId": "No compatible ID: {service} accepts {providers}",
+  "@jellyfinImportExcludedNoCompatibleId": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "providers": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportExcludedNoExternalId": "No external ID in Jellyfin",
+  "jellyfinImportExistingCount": "{count, plural, =1{1 item already in {service}} other{{count} items already in {service}}}",
+  "@jellyfinImportExistingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportFailedCount": "{count, plural, =1{1 item failed} other{{count} items failed}}",
+  "@jellyfinImportFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportFinishedTitle": "Import finished",
+  "jellyfinImportLoadingCatalog": "Loading the {service} catalog…",
+  "@jellyfinImportLoadingCatalog": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportMonitorItems": "Monitor imported items",
+  "jellyfinImportMonitorOffHint": "Items are added without monitoring.",
+  "jellyfinImportMonitorWarning": "{service} may download these items as soon as a release appears.",
+  "@jellyfinImportMonitorWarning": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportNoTarget": "No {service} instance is configured",
+  "@jellyfinImportNoTarget": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportNotFound": "No title was found with this item's external IDs.",
+  "jellyfinImportProgress": "Importing: {done} of {total}",
+  "@jellyfinImportProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportRetry": "Retry failed items",
+  "jellyfinImportRoute": "From {source} to {target}",
+  "@jellyfinImportRoute": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinImportScanProgress": "Reading the Jellyfin library: {scanned} of {total}",
+  "@jellyfinImportScanProgress": {
+    "placeholders": {
+      "scanned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportSelectItems": "Select items to import",
+  "jellyfinImportSubmit": "{count, plural, =1{Import 1 item} other{Import {count} items}}",
+  "@jellyfinImportSubmit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jellyfinImportSubtitle": "Add movies and series missing from Radarr and Sonarr",
+  "jellyfinImportTitle": "Import from Jellyfin",
   "jellyfinSetupApiKeyRequired": "Jellyfin API key required for automatic library updates: set an API key in the field, or sign in with an administrator account (Add Basic Auth)",
   "jellyfinSetupNoConnection": "No Jellyfin connection configured in Arrmate.",
   "jellyfinSetupNotArrInstance": "{name} is not a Radarr or Sonarr instance.",

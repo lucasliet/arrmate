@@ -211,6 +211,14 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
             title: Text(context.l10n.moviesAddMovieTitle),
             automaticallyImplyLeading: false,
             actions: [
+              if (widget.embedded &&
+                  ref.watch(currentJellyfinInstanceProvider) != null)
+                IconButton(
+                  tooltip: context.l10n.jellyfinImportTitle,
+                  icon: const Icon(Icons.library_add_outlined),
+                  onPressed: () =>
+                      context.push('/settings/jellyfin-import?type=movie'),
+                ),
               IconButton(
                 tooltip: context.l10n.commonClose,
                 icon: const Icon(Icons.close),
