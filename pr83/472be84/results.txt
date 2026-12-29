@@ -1,0 +1,38 @@
+ArrMate PR #83
+HEAD 472be84ce8076b63978078a4fad48986f1f12950
+Tree 6035a2045e703258b3f696c15a1b6ece89336d47
+Flutter 3.41.2 / Dart 3.11.0
+Local QA, mock services and widget screenshot harness.
+
+Full gate:
+==> flutter pub get
+==> build_runner build
+==> flutter analyze lib test
+No issues found! (ran in 2.9s)
+==> flutter test
+01:21 +1875 ~3: All tests passed!
+==> flutter_launcher_icons
+Local CI check passed.
+Focused:
+00:08 +119: All tests passed!
+Evidence tests:
+00:00 +0: loading test/qa_torrent_capture_test.dart
+00:00 +0: test/qa_torrent_capture_test.dart: Capture torrent cards at desktop and narrow sizes
+00:00 +1: test/discovery_screenshots_test.dart: capture actual discovery screens in narrow and wide layouts
+00:01 +2: test/presentation/screens/jellyfin_import/jellyfin_evidence_test.dart: evidence movie desktop
+00:02 +3: test/presentation/screens/jellyfin_import/jellyfin_evidence_test.dart: evidence movie mobile
+00:02 +4: test/presentation/screens/jellyfin_import/jellyfin_evidence_test.dart: evidence series desktop
+00:03 +5: test/presentation/screens/jellyfin_import/jellyfin_evidence_test.dart: evidence series mobile
+00:03 +6: All tests passed!
+Media Lab:
+
+----------------------------------------------------------------------
+Ran 22 tests in 60.208s
+
+OK
+Web release:
+Compiling lib/main.dart for the Web...                             76.5s
+✓ Built build/web
+OK: Agent API sentinel absent from 5 release artifact(s).
+Web release and guards passed
+Browser runtime not run: Chromium executable missing; Playwright installation failed ECONNRESET.
