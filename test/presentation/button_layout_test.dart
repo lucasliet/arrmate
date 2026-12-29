@@ -220,6 +220,31 @@ void main() {
     }),
   );
 
+  for (final textScale in [1.0, 1.3, 2.0]) {
+    testWidgets(
+      'the instance type names keep their full size at $textScale x',
+      (tester) async {
+        await _pump(tester, const InstanceEditScreen(), textScale: textScale);
+        for (final name in ['Radarr', 'Sonarr', 'qBittorrent', 'Jellyfin']) {
+          final label = find.text(name);
+          expect(
+            tester.getRect(label).height,
+            moreOrLessEquals(tester.getSize(label).height),
+            reason: '$name must not shrink to fit',
+          );
+        }
+
+        await tester.tap(find.text('Jellyfin'));
+        await tester.pumpAndSettle();
+        final selector = tester.widget<SegmentedButton<InstanceType>>(
+          find.byType(SegmentedButton<InstanceType>),
+        );
+        expect(selector.selected, {InstanceType.jellyfin});
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   group('AppAlertDialog', () {
     Widget dialog(String primary) => AppAlertDialog(
       title: const Text('Title'),

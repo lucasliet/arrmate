@@ -9,15 +9,25 @@ import '../../core/constants/app_constants.dart';
 /// and spaced, with the main action (the last of [actions]) on top. Use it for
 /// every dialog with more than one action.
 class AppAlertDialog extends StatelessWidget {
+  /// Forwarded to [AlertDialog.icon].
   final Widget? icon;
+
+  /// Forwarded to [AlertDialog.title].
   final Widget? title;
+
+  /// Forwarded to [AlertDialog.content].
   final Widget? content;
 
   /// Buttons from the least to the most important.
   final List<Widget> actions;
+
+  /// Forwarded to [AlertDialog.insetPadding].
   final EdgeInsets? insetPadding;
+
+  /// Forwarded to [AlertDialog.scrollable].
   final bool scrollable;
 
+  /// Creates a dialog whose [actions] adapt to the available width.
   const AppAlertDialog({
     super.key,
     this.icon,

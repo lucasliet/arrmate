@@ -774,40 +774,11 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<InstanceType>(
+            _InstanceTypeSelector(
               key: tourKeys.instanceTypeSelectorKey,
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: InstanceType.radarr,
-                  label: _TypeSegmentLabel(Icons.movie, 'Radarr'),
-                ),
-                ButtonSegment(
-                  value: InstanceType.sonarr,
-                  label: _TypeSegmentLabel(Icons.tv, 'Sonarr'),
-                ),
-                ButtonSegment(
-                  value: InstanceType.qbittorrent,
-                  label: _TypeSegmentLabel(Icons.download, 'qBittorrent'),
-                ),
-                ButtonSegment(
-                  value: InstanceType.jellyfin,
-                  label: _TypeSegmentLabel(Icons.dns, 'Jellyfin'),
-                ),
-              ],
-              style: SegmentedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: paddingXs,
-                  vertical: paddingSm,
-                ),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.standard,
-              ),
-              selected: {_type},
-              onSelectionChanged: (Set<InstanceType> newSelection) {
-                setState(() {
-                  _type = newSelection.first;
-                });
+              selected: _type,
+              onChanged: (type) {
+                setState(() => _type = type);
                 _saveDraft();
               },
             ),
@@ -1326,22 +1297,111 @@ bool _isSensitiveInstanceHeader(String name) {
       lower.contains('password');
 }
 
-/// Service icon above its name, so that four services fit a phone width.
+/// Picks the service type of the instance.
+///
+/// The options share one row, or take a row each when the system text size is
+/// enlarged, so the names never shrink to fit.
+class _InstanceTypeSelector extends StatelessWidget {
+  const _InstanceTypeSelector({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  static const _maxRowTextScale = 1.1;
+
+  final InstanceType selected;
+  final ValueChanged<InstanceType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnlarged =
+        MediaQuery.textScalerOf(context).scale(1) > _maxRowTextScale;
+    if (!isEnlarged) {
+      return _selector(
+        Axis.horizontal,
+        const EdgeInsets.symmetric(horizontal: paddingXs, vertical: paddingSm),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: _selector(
+        Axis.vertical,
+        const EdgeInsets.symmetric(horizontal: paddingLg, vertical: paddingMd),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusLg),
+        ),
+      ),
+    );
+  }
+
+  Widget _selector(
+    Axis direction,
+    EdgeInsets segmentPadding, {
+    OutlinedBorder? shape,
+  }) => SegmentedButton<InstanceType>(
+    direction: direction,
+    showSelectedIcon: false,
+    segments: [
+      _segment(InstanceType.radarr, Icons.movie, 'Radarr', direction),
+      _segment(InstanceType.sonarr, Icons.tv, 'Sonarr', direction),
+      _segment(
+        InstanceType.qbittorrent,
+        Icons.download,
+        'qBittorrent',
+        direction,
+      ),
+      _segment(InstanceType.jellyfin, Icons.dns, 'Jellyfin', direction),
+    ],
+    style: SegmentedButton.styleFrom(
+      alignment: direction == Axis.vertical
+          ? AlignmentDirectional.centerStart
+          : null,
+      padding: segmentPadding,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.standard,
+      shape: shape,
+    ),
+    selected: {selected},
+    onSelectionChanged: (selection) => onChanged(selection.first),
+  );
+
+  ButtonSegment<InstanceType> _segment(
+    InstanceType type,
+    IconData icon,
+    String name,
+    Axis selectorDirection,
+  ) => ButtonSegment(
+    value: type,
+    label: _TypeSegmentLabel(
+      icon: icon,
+      name: name,
+      direction: flipAxis(selectorDirection),
+    ),
+  );
+}
+
 class _TypeSegmentLabel extends StatelessWidget {
+  const _TypeSegmentLabel({
+    required this.icon,
+    required this.name,
+    required this.direction,
+  });
+
   final IconData icon;
   final String name;
-
-  const _TypeSegmentLabel(this.icon, this.name);
+  final Axis direction;
 
   @override
   Widget build(BuildContext context) {
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Column(
+      child: Flex(
+        direction: direction,
         mainAxisSize: MainAxisSize.min,
+        spacing: direction == Axis.vertical ? paddingXs : paddingSm,
         children: [
           Icon(icon),
-          const SizedBox(height: paddingXs),
           Text(name, style: Theme.of(context).textTheme.labelMedium),
         ],
       ),
