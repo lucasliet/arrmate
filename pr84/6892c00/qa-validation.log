@@ -1,0 +1,23 @@
+HEAD=6892c0083eab6d26b1a748877c014feef9a40262
+test_rejects_symlinks_and_executable_files (qa_test.EvidenceTests.test_rejects_symlinks_and_executable_files) ... ok
+test_report_does_not_trust_pass_on_failed_job (qa_test.EvidenceTests.test_report_does_not_trust_pass_on_failed_job) ... ok
+test_prepare_writes_only_safe_tests (qa_test.PlanTests.test_prepare_writes_only_safe_tests) ... ok
+test_rejects_duplicate_or_traversal_screenshots (qa_test.PlanTests.test_rejects_duplicate_or_traversal_screenshots) ... ok
+test_rejects_unsafe_duplicate_paths (qa_test.PlanTests.test_rejects_unsafe_duplicate_paths) ... ok
+test_requires_acceptance_and_regression (qa_test.PlanTests.test_requires_acceptance_and_regression) ... ok
+test_stale_is_noop_but_api_error_is_not (qa_test.PublisherGateTests.test_stale_is_noop_but_api_error_is_not) ... ok
+test_failed_rule_blocks (qa_test.VerdictTests.test_failed_rule_blocks) ... ok
+test_missing_or_skipped_tests_block (qa_test.VerdictTests.test_missing_or_skipped_tests_block) ... ok
+test_missing_png_blocks (qa_test.VerdictTests.test_missing_png_blocks) ... ok
+test_pass_requires_all_executed_cases (qa_test.VerdictTests.test_pass_requires_all_executed_cases) ... ok
+test_provider_failure_never_passes (qa_test.VerdictTests.test_provider_failure_never_passes) ... ok
+test_runtime_failure_or_missing_baseline_never_passes (qa_test.VerdictTests.test_runtime_failure_or_missing_baseline_never_passes) ... ok
+test_unverified_criteria_block (qa_test.VerdictTests.test_unverified_criteria_block) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.126s
+
+OK
+PASS: publish.sh
+No workflow YAML changed since lint validation on 3180777.
+BLOCKED: complete Docker/Flutter and provider run not available.
