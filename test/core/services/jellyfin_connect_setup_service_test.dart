@@ -880,11 +880,17 @@ void main() {
       when(() => jellyfin.logout()).thenAnswer((_) async {});
 
       // When
+      final phases = <JellyfinDisconnectPhase>[];
       final failures = await serviceWith(
         radarrApiFactory: (_) => radarrApi,
         jellyfinServiceFactory: (_) => jellyfin,
         instancesSource: () => [radarrInstance()],
-      ).disconnect(pairedJellyfin());
+      ).disconnect(pairedJellyfin(), onProgress: phases.add);
+      expect(phases, [
+        JellyfinDisconnectPhase.connectors,
+        JellyfinDisconnectPhase.revokeKey,
+        JellyfinDisconnectPhase.signOut,
+      ]);
 
       // Then
       expect(failures, hasLength(2));

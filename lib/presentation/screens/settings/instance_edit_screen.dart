@@ -35,6 +35,16 @@ class InstanceEditScreen extends ConsumerStatefulWidget {
   ConsumerState<InstanceEditScreen> createState() => _InstanceEditScreenState();
 }
 
+enum _InstanceProgress {
+  authenticating,
+  validating,
+  saving,
+  connectors,
+  revokeKey,
+  signOut,
+  removing,
+}
+
 class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
@@ -44,6 +54,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
   InstanceType _type = InstanceType.radarr;
   bool _slowMode = false;
   bool _isTesting = false;
+  _InstanceProgress? _progress;
   bool _isSaving = false;
   bool _isDeleting = false;
   bool _isConfiguringConnect = false;
@@ -140,6 +151,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         : InstanceType.radarr;
     _slowMode = false;
     _isTesting = false;
+    _progress = null;
     _isSaving = false;
     _isDeleting = false;
     _isConfiguringConnect = false;
@@ -157,6 +169,9 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
 
     setState(() {
       _isTesting = true;
+      _progress = _type == InstanceType.qbittorrent
+          ? _InstanceProgress.authenticating
+          : _InstanceProgress.validating;
       _testMessage = null;
       _testSuccess = false;
     });
@@ -167,6 +182,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       if (_type == InstanceType.qbittorrent) {
         final testService = QBittorrentService(tempInstance);
         await testService.authenticate();
+        _reportProgress(operationGeneration, _InstanceProgress.validating);
         final torrents = await testService.getTorrents();
 
         final authLabel = _authModeLabel(tempInstance);
@@ -205,6 +221,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       if (mounted && operationGeneration == _operationGeneration) {
         setState(() {
           _isTesting = false;
+          _progress = null;
         });
       }
     }
@@ -278,6 +295,9 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
 
     setState(() {
       _isSaving = true;
+      _progress = _type == InstanceType.jellyfin
+          ? _InstanceProgress.authenticating
+          : _InstanceProgress.validating;
       _testMessage = null;
       _testSuccess = false;
     });
@@ -287,7 +307,17 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     try {
       await ref
           .read(instancesProvider.notifier)
-          .validateAndSaveInstance(instance);
+          .validateAndSaveInstance(
+            instance,
+            onProgress: (phase) {
+              _reportProgress(operationGeneration, switch (phase) {
+                InstanceSavePhase.preparingCredentials =>
+                  _InstanceProgress.authenticating,
+                InstanceSavePhase.validating => _InstanceProgress.validating,
+                InstanceSavePhase.saving => _InstanceProgress.saving,
+              });
+            },
+          );
       if (!mounted || operationGeneration != _operationGeneration) return;
       if (widget.instanceId == null) {
         ref.read(instanceEditDraftProvider).clear();
@@ -312,6 +342,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       if (mounted && operationGeneration == _operationGeneration) {
         setState(() {
           _isSaving = false;
+          _progress = null;
         });
       }
     }
@@ -341,7 +372,12 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     final instanceId = widget.instanceId;
     if (instanceId == null || _isBusy) return;
     final operationGeneration = ++_operationGeneration;
-    setState(() => _isDeleting = true);
+    setState(() {
+      _isDeleting = true;
+      _progress = _type == InstanceType.jellyfin
+          ? _InstanceProgress.connectors
+          : _InstanceProgress.removing;
+    });
 
     final l10n = context.l10n;
     try {
@@ -352,8 +388,21 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       final cleanupFailures = existing?.type == InstanceType.jellyfin
           ? await ref
                 .read(jellyfinConnectSetupServiceProvider)
-                .disconnect(existing!)
+                .disconnect(
+                  existing!,
+                  onProgress: (phase) {
+                    _reportProgress(operationGeneration, switch (phase) {
+                      JellyfinDisconnectPhase.connectors =>
+                        _InstanceProgress.connectors,
+                      JellyfinDisconnectPhase.revokeKey =>
+                        _InstanceProgress.revokeKey,
+                      JellyfinDisconnectPhase.signOut =>
+                        _InstanceProgress.signOut,
+                    });
+                  },
+                )
           : const <String>[];
+      _reportProgress(operationGeneration, _InstanceProgress.removing);
       await notifier.removeInstance(instanceId);
       if (!mounted || operationGeneration != _operationGeneration) return;
       final messenger = ScaffoldMessenger.of(context);
@@ -382,9 +431,31 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
       }
     } finally {
       if (mounted && operationGeneration == _operationGeneration) {
-        setState(() => _isDeleting = false);
+        setState(() {
+          _isDeleting = false;
+          _progress = null;
+        });
       }
     }
+  }
+
+  void _reportProgress(int generation, _InstanceProgress phase) {
+    if (mounted && generation == _operationGeneration) {
+      setState(() => _progress = phase);
+    }
+  }
+
+  String _progressLabel(BuildContext context, _InstanceProgress phase) {
+    final l10n = context.l10n;
+    return switch (phase) {
+      _InstanceProgress.authenticating => l10n.instanceProgressAuthenticating,
+      _InstanceProgress.validating => l10n.instanceProgressValidating,
+      _InstanceProgress.saving => l10n.instanceProgressSaving,
+      _InstanceProgress.connectors => l10n.instanceProgressRemovingConnectors,
+      _InstanceProgress.revokeKey => l10n.instanceProgressRevokingKey,
+      _InstanceProgress.signOut => l10n.instanceProgressSigningOut,
+      _InstanceProgress.removing => l10n.instanceProgressRemoving,
+    };
   }
 
   /// Helper text of the API Key field for Jellyfin, naming the signed-in
@@ -546,6 +617,25 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         }
       },
       child: Scaffold(
+        bottomNavigationBar: _progress == null
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(_progressLabel(context, _progress!)),
+                      ),
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(),
+                    ],
+                  ),
+                ),
+              ),
         appBar: AppBar(
           title: Text(
             isEditing
@@ -872,13 +962,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
             OutlinedButton.icon(
               key: tourKeys.instanceTestConnectionKey,
               onPressed: _isBusy ? null : _testConnection,
-              icon: _isTesting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.wifi),
+              icon: const Icon(Icons.wifi),
               label: Text(context.l10n.instanceTestConnection),
             ),
             if (_testMessage != null) ...[
@@ -912,13 +996,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
             FilledButton(
               key: tourKeys.instanceSaveKey,
               onPressed: _isBusy ? null : _save,
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(context.l10n.instanceSave),
+              child: Text(context.l10n.instanceSave),
             ),
           ],
         ),

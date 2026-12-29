@@ -5306,6 +5306,65 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get progressSigningIn => 'Entrando…';
+
+  @override
+  String get progressSigningOut => 'Saindo…';
+
+  @override
+  String get progressWorking => 'Processando…';
+
+  @override
+  String get backupProgressPreparing => 'Preparando backup…';
+
+  @override
+  String get backupProgressUploading => 'Enviando backup ao Google Drive…';
+
+  @override
+  String get backupProgressDownloading => 'Baixando backup do Google Drive…';
+
+  @override
+  String get backupProgressChoosingFile => 'Escolha um arquivo de backup…';
+
+  @override
+  String get backupProgressSavingFile => 'Escolha o destino e salve o backup…';
+
+  @override
+  String get backupProgressChecking => 'Verificando conteúdo do backup…';
+
+  @override
+  String get backupProgressRestoring => 'Restaurando configurações e conexões…';
+
+  @override
+  String get backupProgressSynchronizing =>
+      'Atualizando estado do backup e recarregando dados…';
+
+  @override
+  String get instanceProgressAuthenticating => 'Autenticando conexão…';
+
+  @override
+  String get instanceProgressValidating => 'Validando servidor e metadados…';
+
+  @override
+  String get instanceProgressSaving => 'Salvando instância neste dispositivo…';
+
+  @override
+  String get instanceProgressRemovingConnectors =>
+      'Removendo conectores Jellyfin deste dispositivo…';
+
+  @override
+  String get instanceProgressRevokingKey =>
+      'Verificando propriedade e revogando chave de API…';
+
+  @override
+  String get instanceProgressSigningOut =>
+      'Verificando e encerrando sessão Jellyfin…';
+
+  @override
+  String get instanceProgressRemoving =>
+      'Removendo instância neste dispositivo…';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10610,4 +10669,63 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get progressSigningIn => 'Entrando…';
+
+  @override
+  String get progressSigningOut => 'Saindo…';
+
+  @override
+  String get progressWorking => 'Processando…';
+
+  @override
+  String get backupProgressPreparing => 'Preparando backup…';
+
+  @override
+  String get backupProgressUploading => 'Enviando backup ao Google Drive…';
+
+  @override
+  String get backupProgressDownloading => 'Baixando backup do Google Drive…';
+
+  @override
+  String get backupProgressChoosingFile => 'Escolha um arquivo de backup…';
+
+  @override
+  String get backupProgressSavingFile => 'Escolha o destino e salve o backup…';
+
+  @override
+  String get backupProgressChecking => 'Verificando conteúdo do backup…';
+
+  @override
+  String get backupProgressRestoring => 'Restaurando configurações e conexões…';
+
+  @override
+  String get backupProgressSynchronizing =>
+      'Atualizando estado do backup e recarregando dados…';
+
+  @override
+  String get instanceProgressAuthenticating => 'Autenticando conexão…';
+
+  @override
+  String get instanceProgressValidating => 'Validando servidor e metadados…';
+
+  @override
+  String get instanceProgressSaving => 'Salvando instância neste dispositivo…';
+
+  @override
+  String get instanceProgressRemovingConnectors =>
+      'Removendo conectores Jellyfin deste dispositivo…';
+
+  @override
+  String get instanceProgressRevokingKey =>
+      'Verificando propriedade e revogando chave de API…';
+
+  @override
+  String get instanceProgressSigningOut =>
+      'Verificando e encerrando sessão Jellyfin…';
+
+  @override
+  String get instanceProgressRemoving =>
+      'Removendo instância neste dispositivo…';
 }

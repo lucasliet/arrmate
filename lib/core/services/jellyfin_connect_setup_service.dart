@@ -13,6 +13,9 @@ import 'logger_service.dart';
 import 'remote_notification_setup_service.dart' show NotificationSetupResult;
 import '../../presentation/l10n/core_labels.dart';
 
+/// Remote cleanup steps attempted during Jellyfin removal.
+enum JellyfinDisconnectPhase { connectors, revokeKey, signOut }
+
 /// Provider for the [JellyfinConnectSetupService].
 final jellyfinConnectSetupServiceProvider = Provider(
   (ref) => JellyfinConnectSetupService(ref),
@@ -159,7 +162,10 @@ class JellyfinConnectSetupService {
   /// Returns one user-facing message per failed step; an empty list means
   /// everything was cleaned up. Never throws, so a failure never blocks the
   /// local removal.
-  Future<List<String>> disconnect(Instance jellyfinInstance) async {
+  Future<List<String>> disconnect(
+    Instance jellyfinInstance, {
+    void Function(JellyfinDisconnectPhase)? onProgress,
+  }) async {
     final failures = <String>[];
     final endpoint = _JellyfinEndpoint.fromUrl(jellyfinInstance.url);
     final arrInstances = _instancesSource().where(
@@ -167,6 +173,9 @@ class JellyfinConnectSetupService {
           instance.type == InstanceType.radarr ||
           instance.type == InstanceType.sonarr,
     );
+    if (arrInstances.isNotEmpty) {
+      onProgress?.call(JellyfinDisconnectPhase.connectors);
+    }
     for (final arrInstance in arrInstances) {
       try {
         final connectorName = await _connectorName();
@@ -204,6 +213,7 @@ class JellyfinConnectSetupService {
     final service = _jellyfinServiceFactory(jellyfinInstance);
     final ownedApiKey = jellyfinInstance.ownedApiKey;
     if (ownedApiKey != null) {
+      onProgress?.call(JellyfinDisconnectPhase.revokeKey);
       try {
         if (await _ownsRecordedKey(jellyfinInstance)) {
           await service.revokeApiKey(ownedApiKey);
@@ -215,6 +225,7 @@ class JellyfinConnectSetupService {
       }
     }
     if (_holdsSessionToken(jellyfinInstance)) {
+      onProgress?.call(JellyfinDisconnectPhase.signOut);
       try {
         if (await _ownsSession(jellyfinInstance)) {
           await service.logout();
