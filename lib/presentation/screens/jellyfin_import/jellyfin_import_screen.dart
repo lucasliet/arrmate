@@ -77,6 +77,10 @@ class _ImportTabState extends ConsumerState<_ImportTab>
     if (ref.watch(instancesProvider.select((state) => state.isLoading))) {
       return const LoadingIndicator();
     }
+    final run = ref.watch(
+      jellyfinImportProvider(type).select((state) => state.run),
+    );
+    if (run != null) return ImportRunView(type: type, run: run);
     if (ref.watch(currentJellyfinInstanceProvider) == null) {
       return EmptyState(
         icon: Icons.dns_outlined,
@@ -89,11 +93,6 @@ class _ImportTabState extends ConsumerState<_ImportTab>
         title: context.l10n.jellyfinImportNoTarget(type.target.label),
       );
     }
-    final run = ref.watch(
-      jellyfinImportProvider(type).select((state) => state.run),
-    );
-    return run == null
-        ? ImportSelectionView(type: type)
-        : ImportRunView(type: type, run: run);
+    return ImportSelectionView(type: type);
   }
 }

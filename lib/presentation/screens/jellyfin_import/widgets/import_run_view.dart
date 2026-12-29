@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
+import '../../../providers/instances_provider.dart';
 import '../providers/jellyfin_import_provider.dart';
 import '../providers/jellyfin_import_state.dart';
 import 'import_item_title.dart';
@@ -22,13 +23,19 @@ class ImportRunView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = _orderedItems();
+    final isTargetConfigured = ref.watch(
+      instancesByTypeProvider(type.target).select(
+        (instances) =>
+            instances.any((instance) => instance.id == run.target.id),
+      ),
+    );
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
           child: run.isRunning
               ? _buildProgress(context)
-              : _buildSummary(context),
+              : _buildSummary(context, isTargetConfigured),
         ),
         const Divider(height: 1),
         Expanded(
@@ -37,7 +44,7 @@ class ImportRunView extends ConsumerWidget {
             itemBuilder: (context, index) => _buildItem(context, items[index]),
           ),
         ),
-        if (!run.isRunning) _buildActions(context, ref),
+        if (!run.isRunning) _buildActions(context, ref, isTargetConfigured),
       ],
     );
   }
@@ -51,6 +58,10 @@ class ImportRunView extends ConsumerWidget {
     ];
   }
 
+  Widget _buildRoute(BuildContext context) => Text(
+    context.l10n.jellyfinImportRoute(run.source.label, run.target.label),
+  );
+
   Widget _buildProgress(BuildContext context) {
     final done = run.results.length;
     final total = run.items.length;
@@ -59,12 +70,13 @@ class ImportRunView extends ConsumerWidget {
       spacing: 8,
       children: [
         Text(context.l10n.jellyfinImportProgress(done, total)),
+        _buildRoute(context),
         LinearProgressIndicator(value: done / total),
       ],
     );
   }
 
-  Widget _buildSummary(BuildContext context) {
+  Widget _buildSummary(BuildContext context, bool isTargetConfigured) {
     final l10n = context.l10n;
     final failedCount = run.failedItems.length;
     return SizedBox(
@@ -77,6 +89,7 @@ class ImportRunView extends ConsumerWidget {
             l10n.jellyfinImportFinishedTitle,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          _buildRoute(context),
           Text(l10n.jellyfinImportAddedCount(run.addedCount)),
           if (run.existingCount > 0)
             Text(
@@ -90,6 +103,8 @@ class ImportRunView extends ConsumerWidget {
               l10n.jellyfinImportFailedCount(failedCount),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
+          if (failedCount > 0 && !isTargetConfigured)
+            Text(l10n.jellyfinImportTargetRemoved(run.target.label)),
         ],
       ),
     );
@@ -122,7 +137,11 @@ class ImportRunView extends ConsumerWidget {
     return const Icon(Icons.check_circle, color: Colors.green);
   }
 
-  Widget _buildActions(BuildContext context, WidgetRef ref) {
+  Widget _buildActions(
+    BuildContext context,
+    WidgetRef ref,
+    bool isTargetConfigured,
+  ) {
     final notifier = ref.read(jellyfinImportProvider(type).notifier);
     return SafeArea(
       top: false,
@@ -135,7 +154,7 @@ class ImportRunView extends ConsumerWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              if (run.failedItems.isNotEmpty)
+              if (run.failedItems.isNotEmpty && isTargetConfigured)
                 OutlinedButton.icon(
                   onPressed: notifier.retryFailed,
                   icon: const Icon(Icons.refresh),

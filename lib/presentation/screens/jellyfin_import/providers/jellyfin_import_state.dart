@@ -24,6 +24,12 @@ class JellyfinImportResult {
 /// An import under way or finished.
 @immutable
 class JellyfinImportRun {
+  /// Jellyfin instance the items were read from.
+  final Instance source;
+
+  /// Radarr or Sonarr instance the items are sent to, also by every retry.
+  final Instance target;
+
   /// Options chosen when the import started, also used by every retry.
   final JellyfinImportOptions options;
 
@@ -38,6 +44,8 @@ class JellyfinImportRun {
 
   /// Creates a run.
   const JellyfinImportRun({
+    required this.source,
+    required this.target,
     required this.options,
     required this.items,
     this.results = const {},
@@ -78,6 +86,8 @@ class JellyfinImportRun {
     bool? isRunning,
   }) {
     return JellyfinImportRun(
+      source: source,
+      target: target,
       options: options,
       items: items,
       results: results ?? this.results,

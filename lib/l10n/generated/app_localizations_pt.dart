@@ -1334,6 +1334,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Adicionar filmes e séries que faltam no Radarr e no Sonarr';
 
   @override
+  String jellyfinImportTargetRemoved(String target) {
+    return '$target não está mais configurado, por isso não dá para tentar de novo os itens que falharam.';
+  }
+
+  @override
   String get jellyfinImportTitle => 'Importar do Jellyfin';
 
   @override
@@ -6573,6 +6578,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportSubtitle =>
       'Adicionar filmes e séries que faltam no Radarr e no Sonarr';
+
+  @override
+  String jellyfinImportTargetRemoved(String target) {
+    return '$target não está mais configurado, por isso não dá para tentar de novo os itens que falharam.';
+  }
 
   @override
   String get jellyfinImportTitle => 'Importar do Jellyfin';

@@ -25,17 +25,16 @@ final jellyfinImportServiceProvider = Provider.autoDispose
       return JellyfinService(instance);
     });
 
-/// Provider for the selected Radarr or Sonarr as an import target.
+/// Provider for a Radarr or Sonarr [Instance] as an import target.
 final jellyfinImportTargetProvider = Provider.autoDispose
-    .family<JellyfinImportTarget<Object>?, JellyfinImportType>((ref, type) {
-      switch (type) {
-        case JellyfinImportType.movie:
-          final repository = ref.watch(movieRepositoryProvider);
-          return repository == null ? null : radarrImportTarget(repository);
-        case JellyfinImportType.series:
-          final repository = ref.watch(seriesRepositoryProvider);
-          return repository == null ? null : sonarrImportTarget(repository);
-      }
+    .family<JellyfinImportTarget<Object>, Instance>((ref, instance) {
+      return instance.type == InstanceType.radarr
+          ? radarrImportTarget(
+              ref.watch(movieRepositoryForInstanceProvider(instance)),
+            )
+          : sonarrImportTarget(
+              ref.watch(seriesRepositoryForInstanceProvider(instance)),
+            );
     });
 
 /// Quality profile and root folder last used when adding by hand.
@@ -92,7 +91,6 @@ class JellyfinImportNotifier
   int _generation = 0;
   JellyfinImportClassifier? _classifier;
   KeepAliveLink? _runKeepAlive;
-  JellyfinImportTarget<Object>? _runTarget;
   bool _restartsAfterRun = false;
 
   @override
@@ -100,7 +98,6 @@ class JellyfinImportNotifier
     ref.onDispose(() => _generation++);
     _classifier = null;
     _runKeepAlive = null;
-    _runTarget = null;
     _restartsAfterRun = false;
     final jellyfinId = _followInstance(InstanceType.jellyfin);
     final targetId = _followInstance(arg.target);
@@ -132,11 +129,15 @@ class JellyfinImportNotifier
 
   /// Reads the library page by page, going on from where it stopped when an
   /// error interrupted it.
+  ///
+  /// An empty page before the end of the library is an error too, so a partial
+  /// reading never passes for a complete one.
   Future<void> scan() async {
     final generation = _generation;
     final instance = ref.read(currentJellyfinInstanceProvider);
-    final target = ref.read(jellyfinImportTargetProvider(arg));
-    if (instance == null || target == null) return;
+    final targetInstance = ref.read(currentInstanceProvider(arg.target));
+    if (instance == null || targetInstance == null) return;
+    final target = ref.read(jellyfinImportTargetProvider(targetInstance));
     state = state.copyWith(isScanning: true, scanError: () => null);
     final service = ref.read(jellyfinImportServiceProvider(instance));
     try {
@@ -148,8 +149,10 @@ class JellyfinImportNotifier
         final page = await _loadPage(service);
         if (generation != _generation) return;
         _append(page, classifier);
-        hasMore =
-            page.items.isNotEmpty && state.scannedCount < state.totalCount;
+        hasMore = state.scannedCount < state.totalCount;
+        if (hasMore && page.items.isEmpty) {
+          throw const UnexpectedResponseError();
+        }
       }
       state = state.copyWith(isScanning: false);
     } catch (error, stackTrace) {
@@ -222,22 +225,36 @@ class JellyfinImportNotifier
         .where((candidate) => state.selectedIds.contains(candidate.id))
         .toList();
     if (items.isEmpty || !state.isScanComplete || state.run != null) return;
+    final source = ref.read(currentJellyfinInstanceProvider);
+    final target = ref.read(currentInstanceProvider(arg.target));
+    if (source == null || target == null) return;
     _runKeepAlive = ref.keepAlive();
-    _runTarget = ref.read(jellyfinImportTargetProvider(arg));
     state = state.copyWith(
-      run: () => JellyfinImportRun(options: options, items: items),
+      run: () => JellyfinImportRun(
+        source: source,
+        target: target,
+        options: options,
+        items: items,
+      ),
     );
-    await _send(items);
+    await _send(items, target);
   }
 
-  /// Sends the failed items again with the options of the import.
+  /// Sends the failed items again, to the instance and with the options of the
+  /// import.
+  ///
+  /// Does nothing when that instance is no longer configured.
   Future<void> retryFailed() async {
     final run = state.run;
     if (run == null || run.isRunning) return;
     final failedItems = run.failedItems;
-    if (failedItems.isEmpty) return;
+    final target = ref
+        .read(instancesByTypeProvider(arg.target))
+        .where((instance) => instance.id == run.target.id)
+        .firstOrNull;
+    if (failedItems.isEmpty || target == null) return;
     state = state.copyWith(run: run.retrying);
-    await _send(failedItems);
+    await _send(failedItems, target);
   }
 
   /// Closes the summary and returns to the items that are still missing.
@@ -259,14 +276,16 @@ class JellyfinImportNotifier
     );
     _runKeepAlive?.close();
     _runKeepAlive = null;
-    _runTarget = null;
     if (_restartsAfterRun) ref.invalidateSelf();
   }
 
-  Future<void> _send(List<JellyfinImportCandidate> items) async {
+  Future<void> _send(
+    List<JellyfinImportCandidate> items,
+    Instance instance,
+  ) async {
     final generation = _generation;
     final options = state.run!.options;
-    final target = _runTarget!;
+    final target = ref.read(jellyfinImportTargetProvider(instance));
     for (final item in items) {
       final result = await _sendItem(target, item, options);
       if (generation != _generation) return;

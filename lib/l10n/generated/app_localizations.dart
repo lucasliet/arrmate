@@ -2171,6 +2171,12 @@ abstract class AppLocalizations {
   /// **'Add movies and series missing from Radarr and Sonarr'**
   String get jellyfinImportSubtitle;
 
+  /// No description provided for @jellyfinImportTargetRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} is no longer configured, so the failed items cannot be retried.'**
+  String jellyfinImportTargetRemoved(String target);
+
   /// No description provided for @jellyfinImportTitle.
   ///
   /// In en, this message translates to:

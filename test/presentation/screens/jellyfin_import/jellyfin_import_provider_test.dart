@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/jellyfin_import/providers/jellyfin_import_provider.dart';
@@ -51,6 +52,32 @@ void main() {
         expect(jellyfin.requestedIndexes, [0, 2, 2]);
         expect(harness.state.isScanComplete, isTrue);
         expect(harness.candidateIds, hasLength(4));
+      });
+
+      test('should not take an early empty page for the end', () async {
+        final jellyfin = _library(3)..emptyAt = 2;
+        final harness = _Harness(type, jellyfin, FakeCatalog());
+        await harness.settle();
+        harness.notifier.toggle('item-1');
+
+        expect(harness.state.scanError, isA<UnexpectedResponseError>());
+        expect(harness.state.isScanComplete, isFalse);
+
+        await harness.notifier.scan();
+
+        expect(jellyfin.requestedIndexes, [0, 2, 2]);
+        expect(harness.state.isScanComplete, isTrue);
+        expect(harness.state.selectedIds, {'item-1'});
+        expect(harness.candidateIds, hasLength(3));
+      });
+
+      test('should accept an empty library', () async {
+        final harness = _Harness(type, _library(0), FakeCatalog());
+
+        await harness.settle();
+
+        expect(harness.state.isScanComplete, isTrue);
+        expect(harness.candidateIds, isEmpty);
       });
 
       test('should import only the selection, in the library order', () async {
@@ -212,11 +239,13 @@ void main() {
       test('should end the import before changing instance', () async {
         final gate = Completer<void>();
         final catalog = FakeCatalog()..beforeAdd = () => gate.future;
+        final secondCatalog = FakeCatalog();
         final jellyfin = _library(3);
         final harness = _Harness(
           type,
           jellyfin,
           catalog,
+          otherCatalogs: {'second': secondCatalog},
           instances: _twoTargets(type),
         );
         await harness.settle();
@@ -236,8 +265,51 @@ void main() {
         await harness.settle();
 
         expect(jellyfin.requestedIndexes, [0, 2, 0, 2]);
-        expect(harness.candidateIds, ['item-3']);
-        expect(harness.state.existingCount, 2);
+        expect(harness.candidateIds, hasLength(3));
+        expect(secondCatalog.sentIds, isEmpty);
+      });
+
+      test('should retry on the instance of the import', () async {
+        final catalog = FakeCatalog()..failures[1] = StateError('timeout');
+        final secondCatalog = FakeCatalog();
+        final harness = _Harness(
+          type,
+          _library(1),
+          catalog,
+          otherCatalogs: {'second': secondCatalog},
+          instances: _twoTargets(type),
+        );
+        await harness.settle();
+        harness.notifier.selectAll(true);
+        await harness.notifier.start(testImportOptions);
+        await harness.select(type.target, 'second');
+        catalog.failures.clear();
+
+        await harness.notifier.retryFailed();
+
+        expect(harness.state.run?.target.id, type.target.name);
+        expect(catalog.sentIds, [1, 1]);
+        expect(secondCatalog.sentIds, isEmpty);
+      });
+
+      test('should not retry on an instance that was removed', () async {
+        final catalog = FakeCatalog()..failures[1] = StateError('timeout');
+        final harness = _Harness(
+          type,
+          _library(1),
+          catalog,
+          instances: _twoTargets(type),
+        );
+        await harness.settle();
+        harness.notifier.selectAll(true);
+        await harness.notifier.start(testImportOptions);
+        await harness.remove(type.target.name);
+
+        await harness.notifier.retryFailed();
+
+        expect(catalog.sentIds, [1]);
+        expect(harness.state.run?.isRunning, isFalse);
+        expect(harness.state.run?.failedItems, hasLength(1));
       });
     });
   }
@@ -275,12 +347,14 @@ class _Harness {
     this.type,
     FakeJellyfin jellyfin,
     FakeCatalog catalog, {
+    Map<String, FakeCatalog> otherCatalogs = const {},
     List<Instance>? instances,
     void Function()? onLibraryLoad,
   }) : container = ProviderContainer(
          overrides: importOverrides(
            jellyfin: jellyfin,
            catalog: catalog,
+           otherCatalogs: otherCatalogs,
            instances: instances,
            onLibraryLoad: onLibraryLoad,
          ),
@@ -301,6 +375,12 @@ class _Harness {
 
   Future<void> select(InstanceType type, String id) async {
     await container.read(instancesProvider.notifier).selectInstance(type, id);
+    await settle();
+  }
+
+  Future<void> remove(String id) async {
+    (container.read(instancesProvider.notifier) as FakeInstancesNotifier)
+        .remove(id);
     await settle();
   }
 

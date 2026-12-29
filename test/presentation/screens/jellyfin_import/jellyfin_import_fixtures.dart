@@ -51,6 +51,15 @@ class FakeInstancesNotifier extends InstancesNotifier {
   Future<void> selectInstance(InstanceType type, String id) async {
     state = state.copyWith(selectedInstanceIds: {type: id});
   }
+
+  /// Removes the instance with [id], as the settings do.
+  void remove(String id) {
+    state = state.copyWith(
+      instances: state.instances
+          .where((instance) => instance.id != id)
+          .toList(),
+    );
+  }
 }
 
 /// Jellyfin library that answers from [library] and records the requests.
@@ -61,6 +70,9 @@ class FakeJellyfin implements JellyfinService {
   /// Largest page the fake returns, whatever the caller asks for.
   int pageSize;
 
+  /// Start index that is answered once with no items.
+  int? emptyAt;
+
   /// Start index whose request fails once.
   int? failsAt;
 
@@ -68,7 +80,7 @@ class FakeJellyfin implements JellyfinService {
   final List<int> requestedIndexes = [];
 
   /// Creates the library.
-  FakeJellyfin(this.library, {this.pageSize = 2, this.failsAt});
+  FakeJellyfin(this.library, {this.pageSize = 2, this.failsAt, this.emptyAt});
 
   @override
   Instance get instance => testImportInstances.last;
@@ -83,6 +95,10 @@ class FakeJellyfin implements JellyfinService {
     if (failsAt == startIndex) {
       failsAt = null;
       throw StateError('jellyfin is down');
+    }
+    if (emptyAt == startIndex) {
+      emptyAt = null;
+      return JellyfinItemPage(items: const [], totalCount: library.length);
     }
     return JellyfinItemPage(
       items: library.skip(startIndex).take(pageSize).toList(),
@@ -158,9 +174,12 @@ class _FakeSeriesNotifier extends SeriesNotifier {
 }
 
 /// Overrides that connect the import to [jellyfin] and [catalog].
+///
+/// [otherCatalogs] holds the catalogs of further instances, by instance id.
 List<Override> importOverrides({
   required FakeJellyfin jellyfin,
   required FakeCatalog catalog,
+  Map<String, FakeCatalog> otherCatalogs = const {},
   List<Instance>? instances,
   void Function()? onLibraryLoad,
   void Function()? onProfilesLoad,
@@ -181,7 +200,9 @@ List<Override> importOverrides({
       () => FakeInstancesNotifier(instances ?? testImportInstances),
     ),
     jellyfinImportServiceProvider.overrideWith((ref, instance) => jellyfin),
-    jellyfinImportTargetProvider.overrideWith((ref, type) => catalog.target),
+    jellyfinImportTargetProvider.overrideWith(
+      (ref, instance) => (otherCatalogs[instance.id] ?? catalog).target,
+    ),
     moviesProvider.overrideWith(
       () => _FakeMoviesNotifier(onLibraryLoad ?? () {}),
     ),

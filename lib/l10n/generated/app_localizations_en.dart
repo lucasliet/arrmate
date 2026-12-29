@@ -1305,6 +1305,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add movies and series missing from Radarr and Sonarr';
 
   @override
+  String jellyfinImportTargetRemoved(String target) {
+    return '$target is no longer configured, so the failed items cannot be retried.';
+  }
+
+  @override
   String get jellyfinImportTitle => 'Import from Jellyfin';
 
   @override

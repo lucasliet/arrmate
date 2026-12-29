@@ -345,6 +345,7 @@
   "jellyfinImportSelectItems": "Selecione os itens para importar",
   "jellyfinImportSubmit": "{count, plural, =0{Importar 0 itens} =1{Importar 1 item} other{Importar {count} itens}}",
   "jellyfinImportSubtitle": "Adicionar filmes e séries que faltam no Radarr e no Sonarr",
+  "jellyfinImportTargetRemoved": "{target} não está mais configurado, por isso não dá para tentar de novo os itens que falharam.",
   "jellyfinImportTitle": "Importar do Jellyfin",
   "jellyfinSetupApiKeyRequired": "API Key do Jellyfin necessária para atualizar a biblioteca automaticamente: informe uma API Key no campo ou entre com uma conta de administrador (Basic Auth)",
   "jellyfinSetupNoConnection": "Nenhuma conexão com o Jellyfin configurada no Arrmate.",

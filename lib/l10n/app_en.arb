@@ -890,6 +890,14 @@
     }
   },
   "jellyfinImportSubtitle": "Add movies and series missing from Radarr and Sonarr",
+  "jellyfinImportTargetRemoved": "{target} is no longer configured, so the failed items cannot be retried.",
+  "@jellyfinImportTargetRemoved": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "jellyfinImportTitle": "Import from Jellyfin",
   "jellyfinSetupApiKeyRequired": "Jellyfin API key required for automatic library updates: set an API key in the field, or sign in with an administrator account (Add Basic Auth)",
   "jellyfinSetupNoConnection": "No Jellyfin connection configured in Arrmate.",

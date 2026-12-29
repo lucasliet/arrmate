@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:arrmate/domain/models/models.dart';
+import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/jellyfin_import/jellyfin_import_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,6 +114,29 @@ void main() {
         await tester.tap(find.text('Done'));
         await tester.pumpAndSettle();
         expect(find.text('Nothing to import'), findsOneWidget);
+      });
+
+      testWidgets('should name the instance of the import in its summary', (
+        tester,
+      ) async {
+        final catalog = FakeCatalog()..failures[1] = StateError('timeout');
+        await _pump(tester, type, _library(1), catalog);
+        await _import(tester);
+        expect(find.text('From My Jellyfin to My $service'), findsOneWidget);
+        expect(find.text('Retry failed items'), findsOneWidget);
+
+        _instances(tester).remove(type.target.name);
+        await tester.pumpAndSettle();
+
+        expect(find.text('From My Jellyfin to My $service'), findsOneWidget);
+        expect(
+          find.text(
+            'My $service is no longer configured, so the failed items cannot '
+            'be retried.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Retry failed items'), findsNothing);
       });
 
       testWidgets('should show the progress of the import', (tester) async {
@@ -255,6 +279,12 @@ FakeJellyfin _library(int count) =>
 
 SwitchListTile _monitorSwitch(WidgetTester tester) =>
     tester.widget(find.byType(SwitchListTile));
+
+FakeInstancesNotifier _instances(WidgetTester tester) =>
+    ProviderScope.containerOf(
+          tester.element(find.byType(JellyfinImportScreen)),
+        ).read(instancesProvider.notifier)
+        as FakeInstancesNotifier;
 
 Future<void> _import(WidgetTester tester) async {
   await tester.tap(find.text('Select all'));
