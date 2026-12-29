@@ -14,6 +14,7 @@ import 'package:arrmate/presentation/widgets/media/history_event_details_sheet.d
 import 'package:arrmate/presentation/shared/providers/media_torrents_provider.dart';
 import 'package:arrmate/presentation/shared/widgets/media_torrents_section.dart';
 import 'package:intl/intl.dart';
+import '../../../widgets/app_alert_dialog.dart';
 import '../providers/episode_providers.dart';
 import '../providers/series_metadata_provider.dart';
 
@@ -297,7 +298,7 @@ class EpisodeDetailsSheet extends ConsumerWidget {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.seriesDeleteFile),
         content: Text(context.l10n.seriesDeleteFileConfirm),
         actions: [

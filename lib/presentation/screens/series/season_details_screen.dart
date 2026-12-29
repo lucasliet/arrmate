@@ -5,6 +5,7 @@ import '../../../../core/services/playback_launch_service.dart';
 import '../../../../core/services/purge_service.dart';
 import '../../../../domain/models/models.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../widgets/app_alert_dialog.dart';
 import 'package:arrmate/presentation/l10n/labels.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/widgets/common_widgets.dart';
@@ -131,7 +132,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(l10n.seriesDeleteSeasonFiles),
         content: Text(
           l10n.seriesDeleteSeasonFilesConfirm(
@@ -256,7 +257,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(l10n.seriesPurgeSeason),
         content: Text(
           l10n.seriesPurgeSeasonConfirm(series.title, season.seasonNumber),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/services/jellyfin_connect_setup_service.dart';
@@ -17,6 +18,7 @@ import '../../providers/instances_provider.dart';
 import '../../providers/jellyfin_session_state_provider.dart';
 import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../tour/app_tour_keys.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Screen for creating, editing, and deleting Radarr/Sonarr/qBittorrent/
 /// Jellyfin instances.
@@ -772,35 +774,11 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<InstanceType>(
+            _InstanceTypeSelector(
               key: tourKeys.instanceTypeSelectorKey,
-              segments: const [
-                ButtonSegment(
-                  value: InstanceType.radarr,
-                  label: Text('Radarr'),
-                  icon: Icon(Icons.movie),
-                ),
-                ButtonSegment(
-                  value: InstanceType.sonarr,
-                  label: Text('Sonarr'),
-                  icon: Icon(Icons.tv),
-                ),
-                ButtonSegment(
-                  value: InstanceType.qbittorrent,
-                  label: Text('qBittorrent'),
-                  icon: Icon(Icons.download),
-                ),
-                ButtonSegment(
-                  value: InstanceType.jellyfin,
-                  label: Text('Jellyfin'),
-                  icon: Icon(Icons.dns),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (Set<InstanceType> newSelection) {
-                setState(() {
-                  _type = newSelection.first;
-                });
+              selected: _type,
+              onChanged: (type) {
+                setState(() => _type = type);
                 _saveDraft();
               },
             ),
@@ -982,8 +960,8 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceEvenly,
                     children: [
                       TextButton.icon(
                         onPressed: _addHeaderDialog,
@@ -1055,7 +1033,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     await showDialog(
       context: context,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceAddHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1108,7 +1086,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     await showDialog(
       context: context,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceBasicAuthTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1207,7 +1185,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
   void _confirmDelete() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceDeleteTitle),
         content: Text(
           _type == InstanceType.jellyfin
@@ -1317,4 +1295,116 @@ bool _isSensitiveInstanceHeader(String name) {
       lower.contains('secret') ||
       lower.contains('key') ||
       lower.contains('password');
+}
+
+/// Picks the service type of the instance.
+///
+/// The options share one row, or take a row each when the system text size is
+/// enlarged, so the names never shrink to fit.
+class _InstanceTypeSelector extends StatelessWidget {
+  const _InstanceTypeSelector({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  static const _maxRowTextScale = 1.1;
+
+  final InstanceType selected;
+  final ValueChanged<InstanceType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnlarged =
+        MediaQuery.textScalerOf(context).scale(1) > _maxRowTextScale;
+    if (!isEnlarged) {
+      return _selector(
+        Axis.horizontal,
+        const EdgeInsets.symmetric(horizontal: paddingXs, vertical: paddingSm),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: _selector(
+        Axis.vertical,
+        const EdgeInsets.symmetric(horizontal: paddingLg, vertical: paddingMd),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusLg),
+        ),
+      ),
+    );
+  }
+
+  Widget _selector(
+    Axis direction,
+    EdgeInsets segmentPadding, {
+    OutlinedBorder? shape,
+  }) => SegmentedButton<InstanceType>(
+    direction: direction,
+    showSelectedIcon: false,
+    segments: [
+      _segment(InstanceType.radarr, Icons.movie, 'Radarr', direction),
+      _segment(InstanceType.sonarr, Icons.tv, 'Sonarr', direction),
+      _segment(
+        InstanceType.qbittorrent,
+        Icons.download,
+        'qBittorrent',
+        direction,
+      ),
+      _segment(InstanceType.jellyfin, Icons.dns, 'Jellyfin', direction),
+    ],
+    style: SegmentedButton.styleFrom(
+      alignment: direction == Axis.vertical
+          ? AlignmentDirectional.centerStart
+          : null,
+      padding: segmentPadding,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.standard,
+      shape: shape,
+    ),
+    selected: {selected},
+    onSelectionChanged: (selection) => onChanged(selection.first),
+  );
+
+  ButtonSegment<InstanceType> _segment(
+    InstanceType type,
+    IconData icon,
+    String name,
+    Axis selectorDirection,
+  ) => ButtonSegment(
+    value: type,
+    label: _TypeSegmentLabel(
+      icon: icon,
+      name: name,
+      direction: flipAxis(selectorDirection),
+    ),
+  );
+}
+
+class _TypeSegmentLabel extends StatelessWidget {
+  const _TypeSegmentLabel({
+    required this.icon,
+    required this.name,
+    required this.direction,
+  });
+
+  final IconData icon;
+  final String name;
+  final Axis direction;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Flex(
+        direction: direction,
+        mainAxisSize: MainAxisSize.min,
+        spacing: direction == Axis.vertical ? paddingXs : paddingSm,
+        children: [
+          Icon(icon),
+          Text(name, style: Theme.of(context).textTheme.labelMedium),
+        ],
+      ),
+    );
+  }
 }

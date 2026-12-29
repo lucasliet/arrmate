@@ -22,6 +22,7 @@ import '../../shared/widgets/media_torrents_section.dart';
 import '../../shared/widgets/person_library_sheet.dart';
 import '../../shared/widgets/releases_sheet.dart';
 import '../../shared/widgets/seeding_warning_dialog.dart';
+import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media/poster_viewer.dart';
 import '../../widgets/poster_network_image.dart';
@@ -674,7 +675,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          return AlertDialog(
+          return AppAlertDialog(
             title: Text(l10n.seriesDeleteSeries),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -758,7 +759,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(l10n.commonDeleteFiles),
         content: Text(l10n.seriesDeleteFilesConfirm(series.title)),
         actions: [
@@ -825,7 +826,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(l10n.seriesPurgeSeries),
         content: Text(l10n.seriesPurgeSeriesConfirm(series.title)),
         actions: [
@@ -1399,7 +1400,7 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     final theme = Theme.of(context);
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(title),
         content: Text(content),
         actions: [

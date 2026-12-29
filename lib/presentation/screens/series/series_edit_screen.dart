@@ -5,6 +5,7 @@ import '../../../../domain/repositories/series_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/instance_tags_provider.dart';
 import '../../providers/instances_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/tags/tag_list.dart';
 import '../../widgets/operation_feedback.dart';
 import 'providers/series_provider.dart';
@@ -61,7 +62,7 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
       if (moveFiles) {
         final confirm = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppAlertDialog(
             title: Text(context.l10n.seriesMoveFilesTitle),
             content: Text(context.l10n.seriesMoveFilesContent),
             actions: [

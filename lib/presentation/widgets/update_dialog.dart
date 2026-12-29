@@ -6,6 +6,7 @@ import '../l10n/core_labels.dart' show UpdateStateL10n;
 import '../providers/update_provider.dart';
 import '../../core/services/logger_service.dart';
 import '../../core/platform/platform_capabilities.dart';
+import 'app_alert_dialog.dart';
 
 /// Dialog displayed when an application update is available.
 class UpdateDialog extends ConsumerWidget {
@@ -27,7 +28,7 @@ class UpdateDialog extends ConsumerWidget {
         ref.watch(platformCapabilitiesProvider).supportsAppUpdates &&
         defaultTargetPlatform != TargetPlatform.android;
 
-    return AlertDialog(
+    return AppAlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(
         isDownloading

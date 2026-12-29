@@ -492,14 +492,15 @@ class _PlaybackErrorView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: paddingLg),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: paddingSm,
                 children: [
                   OutlinedButton(
                     onPressed: onBack,
                     child: Text(context.l10n.playerBack),
                   ),
-                  const SizedBox(width: 12),
                   FilledButton.icon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh),

@@ -5,6 +5,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/purge_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/models/models.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Resolves the [SeedingAction] to apply for a purge, showing the warning
 /// dialog only when there are below-threshold torrents.
@@ -156,7 +157,7 @@ Future<bool?> _showTorrentDeletionDialog({
     context: context,
     builder: (context) {
       final theme = Theme.of(context);
-      return AlertDialog(
+      return AppAlertDialog(
         title: Text(title),
         content: SingleChildScrollView(
           child: Column(
@@ -207,7 +208,7 @@ Future<SeedingAction?> showSeedingWarningDialog({
       return Semantics(
         identifier: SemanticsIdentifiers.seedingWarningDialog,
         container: true,
-        child: AlertDialog(
+        child: AppAlertDialog(
           title: Text(context.l10n.purgeTorrentsStillSeeding),
           content: SingleChildScrollView(
             child: Column(
@@ -272,7 +273,7 @@ Future<bool?> showSingleTorrentSeedingWarning({
       return Semantics(
         identifier: SemanticsIdentifiers.singleTorrentSeedingWarningDialog,
         container: true,
-        child: AlertDialog(
+        child: AppAlertDialog(
           title: Text(context.l10n.purgeTorrentStillSeeding),
           content: SingleChildScrollView(
             child: Column(

@@ -200,14 +200,14 @@ void main() {
     expect(retry.left - close.right, greaterThanOrEqualTo(8));
   });
 
-  testWidgets('result actions stack centered and apart with large text', (
+  testWidgets('result actions stack on the right and apart with large text', (
     tester,
   ) async {
     await openPartialResult(tester, textScale: 2);
     final close = tester.getRect(find.widgetWithText(TextButton, 'Close'));
     final retry = tester.getRect(find.widgetWithText(FilledButton, 'Retry'));
-    expect(close.top - retry.bottom, greaterThanOrEqualTo(8));
-    expect(close.center.dx, moreOrLessEquals(retry.center.dx));
+    expect(retry.top - close.bottom, greaterThanOrEqualTo(8));
+    expect(close.right, moreOrLessEquals(retry.right));
     expect(tester.takeException(), isNull);
   });
 }
