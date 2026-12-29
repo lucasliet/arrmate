@@ -8,6 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// Portuguese plural rules put 0 in the same category as 1, so a message that
 /// only spells out `=1` would read "1 torrent" for zero.
 void main() {
+  test('English torrent count distinguishes zero, one and many', () {
+    final l10n = appLocalizationsFor(const Locale('en'));
+    expect(l10n.torrentResultCount(0), '0 torrents');
+    expect(l10n.torrentResultCount(1), '1 torrent');
+    expect(l10n.torrentResultCount(2), '2 torrents');
+    expect(l10n.torrentResultCountWithHidden(0, 17), '0 torrents · 17 hidden');
+    expect(l10n.torrentResultCountWithHidden(1, 17), '1 torrent · 17 hidden');
+    expect(l10n.torrentResultCountWithHidden(2, 17), '2 torrents · 17 hidden');
+  });
+
   for (final locale in const [Locale('pt', 'BR'), Locale('pt')]) {
     group('plural zero in $locale', () {
       final l10n = appLocalizationsFor(locale);

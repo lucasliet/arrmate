@@ -183,6 +183,8 @@ List<Override> importOverrides({
   List<Instance>? instances,
   void Function()? onLibraryLoad,
   void Function()? onProfilesLoad,
+  List<RootFolder> Function()? loadFolders,
+  List<QualityProfile> Function()? loadProfiles,
 }) {
   final profiles = [
     const QualityProfile(id: 1, name: 'HD-1080p'),
@@ -212,14 +214,18 @@ List<Override> importOverrides({
     movieQualityProfilesProvider.overrideWith((ref) {
       ref.watch(currentRadarrInstanceProvider);
       onProfilesLoad?.call();
-      return profiles;
+      return loadProfiles?.call() ?? profiles;
     }),
     seriesQualityProfilesProvider.overrideWith((ref) {
       ref.watch(currentSonarrInstanceProvider);
       onProfilesLoad?.call();
-      return profiles;
+      return loadProfiles?.call() ?? profiles;
     }),
-    movieRootFoldersProvider.overrideWith((ref) => folders),
-    seriesRootFoldersProvider.overrideWith((ref) => folders),
+    movieRootFoldersProvider.overrideWith(
+      (ref) => loadFolders?.call() ?? folders,
+    ),
+    seriesRootFoldersProvider.overrideWith(
+      (ref) => loadFolders?.call() ?? folders,
+    ),
   ];
 }

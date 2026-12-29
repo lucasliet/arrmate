@@ -139,6 +139,135 @@ void main() {
         expect(find.text('Retry failed items'), findsNothing);
       });
 
+      testWidgets('shows chosen profile and explains missing root folder', (
+        tester,
+      ) async {
+        var folders = <RootFolder>[];
+        await _pump(
+          tester,
+          type,
+          _library(1),
+          FakeCatalog(),
+          size: const Size(390, 844),
+          loadFolders: () => folders,
+        );
+        expect(
+          find.text('Ultra-HD with a very long profile name'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('No root folders are configured in $service'),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(find.text('Select all'));
+        await tester.tap(find.text('Select all'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Import 1 item'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        folders = [const RootFolder(id: 1, path: '/library')];
+        await tester.ensureVisible(find.text('Retry'));
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('No root folders are configured'),
+          findsNothing,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Import 1 item'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('explains missing quality profiles without hiding folders', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          type,
+          _library(1),
+          FakeCatalog(),
+          loadProfiles: () => [],
+        );
+        expect(
+          find.textContaining('No quality profiles are configured in $service'),
+          findsOneWidget,
+        );
+        expect(find.text('/library'), findsOneWidget);
+        await tester.tap(find.text('Select all'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Import 1 item'),
+              )
+              .onPressed,
+          isNull,
+        );
+      });
+
+      testWidgets(
+        'reopens with fresh candidates after backing out of summary',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          final catalog = FakeCatalog();
+          final navigator = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: importOverrides(
+                jellyfin: _library(2),
+                catalog: catalog,
+              ),
+              child: MaterialApp(
+                navigatorKey: navigator,
+                localizationsDelegates: testLocalizationsDelegates,
+                supportedLocales: testSupportedLocales,
+                locale: testLocale,
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) =>
+                              JellyfinImportScreen(initialType: type),
+                        ),
+                      ),
+                      child: const Text('Open import'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Open import'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Title 1 (2000)'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(FilledButton, 'Import 1 item'));
+          await tester.pumpAndSettle();
+          expect(find.text('Import finished'), findsOneWidget);
+          navigator.currentState!.pop();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Open import'));
+          await tester.pumpAndSettle();
+          expect(find.text('Import finished'), findsNothing);
+          expect(find.text('Title 1 (2000)'), findsNothing);
+          expect(find.text('Title 2 (2000)'), findsOneWidget);
+          expect(catalog.sentIds, [1]);
+        },
+      );
+
       testWidgets('should show the progress of the import', (tester) async {
         final gate = Completer<void>();
         final catalog = FakeCatalog()..beforeAdd = () => gate.future;
@@ -302,6 +431,8 @@ Future<void> _pump(
   Locale locale = testLocale,
   List<Instance>? instances,
   void Function()? onProfilesLoad,
+  List<RootFolder> Function()? loadFolders,
+  List<QualityProfile> Function()? loadProfiles,
 }) async {
   tester.view
     ..physicalSize = size
@@ -314,6 +445,8 @@ Future<void> _pump(
         catalog: catalog,
         instances: instances,
         onProfilesLoad: onProfilesLoad,
+        loadFolders: loadFolders,
+        loadProfiles: loadProfiles,
       ),
       child: MaterialApp(
         localizationsDelegates: testLocalizationsDelegates,

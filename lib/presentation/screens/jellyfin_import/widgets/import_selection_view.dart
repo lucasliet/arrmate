@@ -68,7 +68,30 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     final state = ref.watch(jellyfinImportProvider(_type));
     final qualityProfiles = ref.watch(_profilesProvider).unwrapPrevious();
     final rootFolders = ref.watch(_foldersProvider).unwrapPrevious();
-    final options = _resolveOptions(qualityProfiles, rootFolders);
+    final defaults = ref
+        .watch(jellyfinImportDefaultsProvider(_type))
+        .unwrapPrevious()
+        .valueOrNull;
+    final qualityProfileId = defaults == null
+        ? null
+        : _firstAvailable(_idsOf(qualityProfiles.valueOrNull), [
+            _qualityProfileId,
+            defaults.qualityProfileId,
+          ]);
+    final rootFolderPath = defaults == null
+        ? null
+        : _firstAvailable(_pathsOf(rootFolders.valueOrNull), [
+            _rootFolderPath,
+            defaults.rootFolderPath,
+          ]);
+    // Resolve each field independently, but require both before any write.
+    final options = qualityProfileId == null || rootFolderPath == null
+        ? null
+        : JellyfinImportOptions(
+            qualityProfileId: qualityProfileId,
+            rootFolderPath: rootFolderPath,
+            monitored: _monitored,
+          );
 
     return Column(
       children: [
@@ -84,7 +107,8 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
                       context,
                       qualityProfiles,
                       rootFolders,
-                      options,
+                      qualityProfileId,
+                      rootFolderPath,
                     ),
                     _buildScanStatus(context, state),
                   ],
@@ -116,37 +140,6 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     );
   }
 
-  /// Settings in effect: what the user picked here, else what was last used
-  /// when adding by hand, else the first option of the server.
-  ///
-  /// `null` until everything is loaded from the selected instance, so an
-  /// import never goes out with the profile or folder of another one.
-  JellyfinImportOptions? _resolveOptions(
-    AsyncValue<List<QualityProfile>> qualityProfiles,
-    AsyncValue<List<RootFolder>> rootFolders,
-  ) {
-    final defaults = ref
-        .watch(jellyfinImportDefaultsProvider(_type))
-        .unwrapPrevious()
-        .valueOrNull;
-    final profileIds = _idsOf(qualityProfiles.valueOrNull);
-    final folderPaths = _pathsOf(rootFolders.valueOrNull);
-    if (defaults == null || profileIds.isEmpty || folderPaths.isEmpty) {
-      return null;
-    }
-    return JellyfinImportOptions(
-      qualityProfileId: _firstAvailable(profileIds, [
-        _qualityProfileId,
-        defaults.qualityProfileId,
-      ]),
-      rootFolderPath: _firstAvailable(folderPaths, [
-        _rootFolderPath,
-        defaults.rootFolderPath,
-      ]),
-      monitored: _monitored,
-    );
-  }
-
   List<int> _idsOf(List<QualityProfile>? profiles) => [
     for (final profile in profiles ?? const <QualityProfile>[]) profile.id,
   ];
@@ -155,9 +148,9 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     for (final folder in folders ?? const <RootFolder>[]) folder.path,
   ];
 
-  T _firstAvailable<T extends Object>(List<T> available, List<T?> preferred) =>
+  T? _firstAvailable<T extends Object>(List<T> available, List<T?> preferred) =>
       preferred.nonNulls.where(available.contains).firstOrNull ??
-      available.first;
+      available.firstOrNull;
 
   Widget _buildRoute(BuildContext context) {
     final source = ref.watch(currentJellyfinInstanceProvider);
@@ -186,7 +179,8 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     BuildContext context,
     AsyncValue<List<QualityProfile>> qualityProfiles,
     AsyncValue<List<RootFolder>> rootFolders,
-    JellyfinImportOptions? options,
+    int? qualityProfileId,
+    String? rootFolderPath,
   ) {
     final l10n = context.l10n;
     if (qualityProfiles.hasError) {
@@ -205,16 +199,52 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
         onRetry: _reloadOptions,
       );
     }
-    return ImportOptionsCard(
-      serviceName: _serviceName,
-      qualityProfiles: qualityProfiles.valueOrNull ?? const [],
-      rootFolders: rootFolders.valueOrNull ?? const [],
-      qualityProfileId: options?.qualityProfileId,
-      rootFolderPath: options?.rootFolderPath,
-      monitored: _monitored,
-      onQualityProfileChanged: (id) => setState(() => _qualityProfileId = id),
-      onRootFolderChanged: (path) => setState(() => _rootFolderPath = path),
-      onMonitoredChanged: (value) => setState(() => _monitored = value),
+    final missingProfiles = qualityProfiles.valueOrNull?.isEmpty ?? false;
+    final missingFolders = rootFolders.valueOrNull?.isEmpty ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ImportOptionsCard(
+          serviceName: _serviceName,
+          qualityProfiles: qualityProfiles.valueOrNull ?? const [],
+          rootFolders: rootFolders.valueOrNull ?? const [],
+          qualityProfileId: qualityProfileId,
+          rootFolderPath: rootFolderPath,
+          monitored: _monitored,
+          onQualityProfileChanged: (id) =>
+              setState(() => _qualityProfileId = id),
+          onRootFolderChanged: (path) => setState(() => _rootFolderPath = path),
+          onMonitoredChanged: (value) => setState(() => _monitored = value),
+        ),
+        if (missingProfiles || missingFolders)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (missingProfiles)
+                  Text(
+                    l10n.jellyfinImportNoQualityProfiles(_serviceName),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                if (missingFolders)
+                  Text(
+                    l10n.jellyfinImportNoRootFolders(_serviceName),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                TextButton.icon(
+                  onPressed: _reloadOptions,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.commonRetry),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

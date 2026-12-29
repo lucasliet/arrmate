@@ -102,7 +102,7 @@ class ImportOptionsCard extends StatelessWidget {
             child: _optionLabel(profile.name),
           ),
       ],
-      onChanged: onQualityProfileChanged,
+      onChanged: qualityProfiles.isEmpty ? null : onQualityProfileChanged,
     );
   }
 
@@ -119,7 +119,7 @@ class ImportOptionsCard extends StatelessWidget {
             child: _optionLabel(folder.path),
           ),
       ],
-      onChanged: onRootFolderChanged,
+      onChanged: rootFolders.isEmpty ? null : onRootFolderChanged,
     );
   }
 

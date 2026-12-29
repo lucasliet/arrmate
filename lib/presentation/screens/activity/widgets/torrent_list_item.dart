@@ -66,158 +66,178 @@ class TorrentListItem extends StatelessWidget {
           onLongPress: onLongPress,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildStatusIcon(context),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            softWrapReleaseName(torrent.name),
-                            style: context.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.people_outline,
-                                size: 14,
-                                color: context.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                context.l10n.torrentPeerCount(
-                                  torrent.totalPeers,
-                                ),
-                                style: context.textTheme.labelMedium?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              _buildStatusBadge(context),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '${formatBytes(torrent.size)} • ${torrent.ratio.toStringAsFixed(2)}',
-                                  style: context.textTheme.labelMedium
-                                      ?.copyWith(
-                                        color: context
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (torrent.hasCategory ||
-                              torrent.tags.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            _buildChips(context),
-                          ],
-                          if (_showsLinkBadge) ...[
-                            const SizedBox(height: 4),
-                            _buildLinkBadge(context),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                // Progress bar
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: torrent.progress,
-                    backgroundColor: context.colorScheme.surfaceDim,
-                    valueColor: AlwaysStoppedAnimation(torrent.status.color),
-                    minHeight: 4,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // Details (Speed / ETA / Seed time / Progress)
-                //
-                // A torrent that seeded before going back to downloading carries
-                // all four entries at once. Wrap, not Row: every entry keeps its
-                // natural width and the line reflows when they stop fitting, so
-                // nothing is clipped while space is still free. A Row would cap
-                // each entry at its equal share of the width and ellipsize the
-                // longest one even with room to spare.
-                //
-                // The SizedBox is load-bearing: Column passes loose constraints,
-                // so a bare Wrap shrink-wraps its content, leaving spaceBetween
-                // no free space to distribute.
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final header = _buildHeader(context);
+                final transfer = _buildTransfer(context);
+                // Use the card's actual available width: desktop detail panes
+                // and narrow windows still need the compact, stacked layout.
+                if (constraints.maxWidth >= 800) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _buildDetail(
-                        context,
-                        context.l10n.torrentPercentDone(
-                          formatPercentage(torrent.progress * 100),
-                        ),
-                      ),
-                      if (torrent.hasSeedingTime) _buildSeedTime(context),
-                      if (torrent.status.isActive) ...[
-                        if (torrent.status == TorrentStatus.downloading)
-                          _buildDetail(
-                            context,
-                            '↓ ${formatBytes(torrent.dlspeed)}/s',
-                            color: Colors.blue,
-                            bold: true,
-                          ),
-                        if (torrent.status == TorrentStatus.uploading)
-                          _buildDetail(
-                            context,
-                            '↑ ${formatBytes(torrent.upspeed)}/s',
-                            color: Colors.green,
-                            bold: true,
-                          ),
-                        if (torrent.eta > 0 &&
-                            torrent.eta < 8640000) // Avoid huge numbers
-                          _buildDetail(
-                            context,
-                            // Runtime format assumes minutes usually
-                            formatRuntime(torrent.eta ~/ 60),
-                          ),
-                      ] else ...[
-                        _buildDetail(
-                          context,
-                          torrent.status.localizedLabel(context.l10n),
-                        ),
-                      ],
+                      Expanded(child: header),
+                      const SizedBox(width: 24),
+                      Expanded(child: transfer),
                     ],
-                  ),
-                ),
-              ],
+                  );
+                }
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [header, const SizedBox(height: 12), transfer],
+                );
+              },
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildStatusIcon(context),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                softWrapReleaseName(torrent.name),
+                style: context.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Icon(
+                    Icons.people_outline,
+                    size: 14,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    context.l10n.torrentPeerCount(torrent.totalPeers),
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  _buildStatusBadge(context),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${formatBytes(torrent.size)} • ${torrent.ratio.toStringAsFixed(2)}',
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              if (torrent.hasCategory || torrent.tags.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                _buildChips(context),
+              ],
+              if (_showsLinkBadge) ...[
+                const SizedBox(height: 4),
+                _buildLinkBadge(context),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTransfer(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: LinearProgressIndicator(
+            value: torrent.progress,
+            backgroundColor: context.colorScheme.surfaceDim,
+            valueColor: AlwaysStoppedAnimation(torrent.status.color),
+            minHeight: 4,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        // Details (Speed / ETA / Seed time / Progress)
+        //
+        // A torrent that seeded before going back to downloading carries
+        // all four entries at once. Wrap, not Row: every entry keeps its
+        // natural width and the line reflows when they stop fitting, so
+        // nothing is clipped while space is still free. A Row would cap
+        // each entry at its equal share of the width and ellipsize the
+        // longest one even with room to spare.
+        //
+        // The SizedBox is load-bearing: Column passes loose constraints,
+        // so a bare Wrap shrink-wraps its content, leaving spaceBetween
+        // no free space to distribute.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildDetail(
+                context,
+                context.l10n.torrentPercentDone(
+                  formatPercentage(torrent.progress * 100),
+                ),
+              ),
+              if (torrent.hasSeedingTime) _buildSeedTime(context),
+              if (torrent.status.isActive) ...[
+                if (torrent.status == TorrentStatus.downloading)
+                  _buildDetail(
+                    context,
+                    '↓ ${formatBytes(torrent.dlspeed)}/s',
+                    color: Colors.blue,
+                    bold: true,
+                  ),
+                if (torrent.status == TorrentStatus.uploading)
+                  _buildDetail(
+                    context,
+                    '↑ ${formatBytes(torrent.upspeed)}/s',
+                    color: Colors.green,
+                    bold: true,
+                  ),
+                if (torrent.eta > 0 &&
+                    torrent.eta < 8640000) // Avoid huge numbers
+                  _buildDetail(
+                    context,
+                    // Runtime format assumes minutes usually
+                    formatRuntime(torrent.eta ~/ 60),
+                  ),
+              ] else ...[
+                _buildDetail(
+                  context,
+                  torrent.status.localizedLabel(context.l10n),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -306,10 +326,10 @@ class TorrentListItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: torrent.status.color.withValues(alpha: 0.1),
+        color: _statusBackground(context),
         shape: BoxShape.circle,
       ),
-      child: Icon(icon, color: torrent.status.color, size: 20),
+      child: Icon(icon, color: _statusForeground(context), size: 20),
     );
   }
 
@@ -419,17 +439,27 @@ class TorrentListItem extends StatelessWidget {
     );
   }
 
+  // Paused remains visually neutral, but uses the theme's contrasting
+  // opaque surface/foreground pair rather than a fixed mid-grey on a tint.
+  Color _statusForeground(BuildContext context) => torrent.status.isPaused
+      ? context.colorScheme.onSurface
+      : torrent.status.color;
+
+  Color _statusBackground(BuildContext context) => torrent.status.isPaused
+      ? context.colorScheme.surfaceContainerHighest
+      : torrent.status.color.withValues(alpha: 0.1);
+
   Widget _buildStatusBadge(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: torrent.status.color.withValues(alpha: 0.1),
+        color: _statusBackground(context),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         torrent.status.localizedLabel(context.l10n).toUpperCase(),
         style: context.textTheme.labelSmall?.copyWith(
-          color: torrent.status.color,
+          color: _statusForeground(context),
           fontWeight: FontWeight.bold,
           fontSize: 10,
         ),

@@ -98,7 +98,8 @@ description: Adicionar/detalhes/episódios/editar/deletar série, discover busca
 - Os itens entram **sem monitoramento**. **"Monitor imported items"** vem sempre desligado, mesmo que a última adição manual tenha sido monitorada. Ligar monitora todos os episódios e as novas temporadas, menos os especiais. Com ele ligado, o Sonarr pode baixar o item quando surgir um lançamento.
 - A importação nunca dispara busca automática e não vincula arquivos que já existem no disco.
 - A data de adição é a do momento da importação, não a do Jellyfin.
-- Sair da tela não interrompe a importação; o resumo continua lá na volta.
+- Sair da tela durante a importação não interrompe o envio; o resumo continua lá na volta. Sair após concluir o envio fecha o resumo, e reabrir a tela consulta a biblioteca de novo.
+- Se não houver pasta raiz ou perfil de qualidade, configure a opção no servidor e toque em Retry; a importação fica desativada até que ambas estejam disponíveis.
 
 ## Detalhes da série — temporadas episódios histórico
 

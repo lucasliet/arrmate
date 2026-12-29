@@ -169,7 +169,7 @@ void main() {
 
     // Then
     expect(_renderedNames(tester), ['Alpha']);
-    expect(find.text('1 torrents · 2 hidden'), findsOneWidget);
+    expect(find.text('1 torrent · 2 hidden'), findsOneWidget);
     expect(find.byKey(const Key('clearTorrentFiltersButton')), findsOneWidget);
   });
 
@@ -198,7 +198,7 @@ void main() {
 
     // Then
     expect(_renderedNames(tester), ['Alpha']);
-    expect(find.text('1 torrents · 2 hidden'), findsOneWidget);
+    expect(find.text('1 torrent · 2 hidden'), findsOneWidget);
     expect(find.byKey(const Key('clearTorrentFiltersButton')), findsOneWidget);
   });
 
@@ -231,7 +231,7 @@ void main() {
 
     // Then
     expect(_renderedNames(tester), ['Alpha']);
-    expect(find.text('1 torrents · 2 hidden'), findsOneWidget);
+    expect(find.text('1 torrent · 2 hidden'), findsOneWidget);
     expect(find.byKey(const Key('clearTorrentFiltersButton')), findsOneWidget);
   });
 
@@ -301,7 +301,7 @@ void main() {
 
     // Then
     expect(_renderedNames(tester), ['Bravo']);
-    expect(find.text('1 torrents · 1 hidden'), findsOneWidget);
+    expect(find.text('1 torrent · 1 hidden'), findsOneWidget);
   });
 
   testWidgets(

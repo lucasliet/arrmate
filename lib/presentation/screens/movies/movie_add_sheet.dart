@@ -10,6 +10,7 @@ import '../../providers/instance_tags_provider.dart';
 import '../../providers/instances_provider.dart';
 import '../../shared/providers/formatted_options_provider.dart';
 import '../../shared/providers/media_preview_details_provider.dart';
+import '../../shared/widgets/discovery_filter_controls.dart';
 import '../../shared/widgets/media_preview_details.dart';
 import '../../shared/widgets/person_library_sheet.dart';
 import '../../widgets/common_widgets.dart';
@@ -228,7 +229,7 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: TextField(
               controller: _searchController,
               autocorrect: false,
@@ -247,60 +248,13 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Built inside the callback. A dropdown created outside and
-                // reused here is moved during layout and corrupts the parent
-                // LayoutBuilder.
-                final sortSelector =
-                    DropdownButtonFormField<DiscoverySortOption>(
-                      initialValue: _sort,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: context.l10n.commonSort,
-                        isDense: true,
-                      ),
-                      items: DiscoverySortOption.values
-                          .map(
-                            (option) => DropdownMenuItem(
-                              value: option,
-                              child: Text(option.localizedLabel(context.l10n)),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) setState(() => _sort = value);
-                      },
-                    );
-                final hideExistingFilter = FilterChip(
-                  selected: _hideExisting,
-                  label: Text(context.l10n.discoveryHideAlreadyAdded),
-                  onSelected: (value) {
-                    setState(() => _hideExisting = value);
-                  },
-                );
-                if (constraints.maxWidth < 320) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      sortSelector,
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: hideExistingFilter,
-                      ),
-                    ],
-                  );
-                }
-
-                return Row(
-                  children: [
-                    Expanded(child: sortSelector),
-                    const SizedBox(width: 12),
-                    hideExistingFilter,
-                  ],
-                );
-              },
+            child: DiscoveryFilterControls(
+              sort: _sort,
+              onSortChanged: (value) => setState(() => _sort = value),
+              hideExisting: _hideExisting,
+              hideExistingLabel: context.l10n.discoveryHideAlreadyAdded,
+              onHideExistingChanged: (value) =>
+                  setState(() => _hideExisting = value),
             ),
           ),
           const SizedBox(height: 8),

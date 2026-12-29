@@ -74,7 +74,10 @@ and **qBittorrent** (for downloads).
     items" is on, which never inherits the choice saved by the add forms and
     never covers a movie's collection. No search is ever requested. The library
     is read in pages, items are sent one at a time in the Jellyfin name order,
-    and a retry sends only the failures with the options of the import. The
+    and a retry sends only the failures with the options of the import. Missing
+    profiles or root folders are explained and can be reloaded; no write is
+    allowed until both are selected. Leaving during an import preserves it and
+    its result; leaving a completed summary closes it and reopening rescans. The
     movie/series flow is shared (`JellyfinImportType`, `JellyfinImportTarget`).
   - **Cast & People**: The preview shown before adding and the movie/series
     details screens list the cast (plus the crew for movies). For library
