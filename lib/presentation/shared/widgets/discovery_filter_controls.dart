@@ -6,6 +6,22 @@ import '../../l10n/labels.dart';
 
 /// Shared sorting and filtering controls for movie and series discovery.
 class DiscoveryFilterControls extends StatelessWidget {
+  /// Order applied to the discovery results.
+  final DiscoverySortOption sort;
+
+  /// Called with the order chosen by the user.
+  final ValueChanged<DiscoverySortOption> onSortChanged;
+
+  /// Whether titles already in the library are hidden.
+  final bool hideExisting;
+
+  /// Label of the filter that hides titles already in the library.
+  final String hideExistingLabel;
+
+  /// Called when the user turns the filter on or off.
+  final ValueChanged<bool> onHideExistingChanged;
+
+  /// Creates the discovery controls.
   const DiscoveryFilterControls({
     super.key,
     required this.sort,
@@ -14,12 +30,6 @@ class DiscoveryFilterControls extends StatelessWidget {
     required this.hideExistingLabel,
     required this.onHideExistingChanged,
   });
-
-  final DiscoverySortOption sort;
-  final ValueChanged<DiscoverySortOption> onSortChanged;
-  final bool hideExisting;
-  final String hideExistingLabel;
-  final ValueChanged<bool> onHideExistingChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +92,7 @@ class DiscoveryFilterControls extends StatelessWidget {
           children: [
             Expanded(child: sortSelector),
             const SizedBox(width: 12),
-            Flexible(child: hideExistingFilter),
+            hideExistingFilter,
           ],
         );
       },

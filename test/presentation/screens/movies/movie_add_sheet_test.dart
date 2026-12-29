@@ -118,7 +118,8 @@ void main() {
             if (width < 480) {
               expect(chip.top - sort.bottom, greaterThanOrEqualTo(8));
             } else {
-              expect(chip.left - sort.right, greaterThanOrEqualTo(12));
+              expect(chip.left - sort.right, closeTo(12, 0.01));
+              expect(chip.right, closeTo(search.right, 0.01));
             }
             expect(tester.takeException(), isNull);
 
