@@ -219,7 +219,14 @@ class PersonLibrarySheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        if (isLoading) const LinearProgressIndicator(minHeight: 2),
+        if (isLoading)
+          LinearProgressIndicator(
+            minHeight: 2,
+            value: isChecking && index.total > 0
+                ? ((index.castByTvdbId.length + index.failed) / index.total)
+                      .clamp(0.0, 1.0)
+                : null,
+          ),
         if (isChecking)
           _buildNote(
             context,

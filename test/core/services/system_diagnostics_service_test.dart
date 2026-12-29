@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/core/network/request_diagnostics.dart';
 import 'package:arrmate/core/services/system_diagnostics_service.dart';
@@ -7,6 +9,41 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('SystemDiagnosticsService', () {
+    test(
+      'reports a finished endpoint before the slower endpoint completes',
+      () async {
+        final slow = Completer<InstanceStatus>();
+        final completed = <InstanceDiagnosticCheck>[];
+        final service = SystemDiagnosticsService(
+          loadConnectivity: () async => [ConnectivityResult.wifi],
+          loadStatus: (instance) => instance.effectiveUrl.contains('slow')
+              ? slow.future
+              : Future.value(
+                  const InstanceStatus(
+                    appName: 'Radarr',
+                    instanceName: 'Home',
+                    version: '5',
+                  ),
+                ),
+        );
+        final result = service.run([
+          Instance(
+            id: 'one',
+            type: InstanceType.radarr,
+            label: 'Home',
+            url: 'http://fast.test',
+            alternativeUrl: 'http://slow.test',
+            apiKey: 'fake',
+          ),
+        ], onCheck: completed.add);
+        await Future<void>.delayed(Duration.zero);
+        expect(completed.map((check) => check.endpoint), ['http://fast.test']);
+        slow.completeError(const ConnectionError());
+        expect((await result).checks, hasLength(2));
+        expect(completed.last.isSuccessful, isFalse);
+      },
+    );
+
     test(
       'should test the primary and alternative URLs independently',
       () async {

@@ -95,10 +95,19 @@ class SystemDiagnosticsService {
        _clock = clock ?? DateTime.now;
 
   /// Tests all configured instance endpoints and returns a diagnostic snapshot.
-  Future<SystemDiagnosticsSnapshot> run(List<Instance> instances) async {
+  Future<SystemDiagnosticsSnapshot> run(
+    List<Instance> instances, {
+    void Function(InstanceDiagnosticCheck)? onCheck,
+  }) async {
     final connectivity = await _loadConnectivity();
     final interfaces = connectivity.map((result) => result.name).toList();
-    final checks = await Future.wait(instances.expand(_checksForInstance));
+    final checks = await Future.wait(
+      instances.expand(_checksForInstance).map((future) async {
+        final result = await future;
+        onCheck?.call(result);
+        return result;
+      }),
+    );
 
     return SystemDiagnosticsSnapshot(
       generatedAt: _clock(),

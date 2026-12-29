@@ -151,3 +151,5 @@ O Assistant consulta automaticamente **15 skills temáticas**:
 - **Contexto de conversa:** o Assistant mantém histórico da conversa; pode fazer follow-ups ("Mais detalhes", "Como assim?").
 - **Melhor qualidade:** respostas baseadas na documentação são melhores que tentar responder sem consultar o conteúdo do app.
 - **Privacidade:** no modo online a pergunta é enviada ao Cloud; nos modos locais (LiteRT e Apple Intelligence) tudo fica no dispositivo.
+
+After sending a question, the conversation displays “Preparing a reply…” until the answer or an error arrives. This is indeterminate, not token streaming or a countdown. Earlier messages and unsent input are retained; a second send is disabled while a reply is pending.

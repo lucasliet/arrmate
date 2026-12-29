@@ -16,8 +16,15 @@ class SystemOverviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final overviews = ref.watch(instanceStorageOverviewsProvider);
+    final instances = [
+      ...ref.watch(instancesByTypeProvider(InstanceType.radarr)),
+      ...ref.watch(instancesByTypeProvider(InstanceType.sonarr)),
+    ];
 
+    final overviews = [
+      for (final instance in instances)
+        ref.watch(instanceOverviewProgressProvider(instance)),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.systemOverviewTitle),
@@ -29,35 +36,25 @@ class SystemOverviewScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: overviews.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return EmptyState(
+      body: instances.isEmpty
+          ? EmptyState(
               icon: Icons.dns_outlined,
               title: context.l10n.settingsNoArrInstancesConfigured,
               subtitle: context.l10n.systemOverviewEmptySubtitle,
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => _refresh(ref),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(paddingMd),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: paddingMd),
-              itemBuilder: (context, index) {
-                return _InstanceOverviewCard(overview: items[index]);
-              },
+            )
+          : RefreshIndicator(
+              onRefresh: () => _refresh(ref),
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(paddingMd),
+                itemCount: instances.length,
+                separatorBuilder: (_, _) => const SizedBox(height: paddingMd),
+                itemBuilder: (context, index) => _InstanceOverviewCard(
+                  overview: overviews[index].overview,
+                  pending: overviews[index].pending,
+                ),
+              ),
             ),
-          );
-        },
-        loading: () =>
-            LoadingIndicator(message: context.l10n.systemOverviewLoading),
-        error: (_, _) => ErrorDisplay(
-          message: context.l10n.systemOverviewLoadFailed,
-          onRetry: () => _refresh(ref),
-        ),
-      ),
     );
   }
 
@@ -66,20 +63,23 @@ class SystemOverviewScreen extends ConsumerWidget {
       ...ref.read(instancesByTypeProvider(InstanceType.radarr)),
       ...ref.read(instancesByTypeProvider(InstanceType.sonarr)),
     ];
-    for (final instance in instances) {
-      ref.invalidate(instanceStorageOverviewProvider(instance));
-    }
-    final refreshedOverview = ref.refresh(
-      instanceStorageOverviewsProvider.future,
-    );
-    await refreshedOverview;
+    // Wait on the same section providers the cards are watching. A separate
+    // auto-disposed aggregate has no listener and can disappear mid-refresh.
+    await Future.wait<Object?>([
+      for (final instance in instances) ...[
+        ref.refresh(instanceStatusSectionProvider(instance).future),
+        ref.refresh(instanceLibrarySectionProvider(instance).future),
+        ref.refresh(instanceDiskSectionProvider(instance).future),
+      ],
+    ]);
   }
 }
 
 class _InstanceOverviewCard extends StatelessWidget {
   final InstanceStorageOverview overview;
 
-  const _InstanceOverviewCard({required this.overview});
+  final Set<InstanceOverviewSection> pending;
+  const _InstanceOverviewCard({required this.overview, required this.pending});
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +95,12 @@ class _InstanceOverviewCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(theme),
+            if (pending.isNotEmpty) ...[
+              const SizedBox(height: paddingSm),
+              LinearProgressIndicator(value: (3 - pending.length) / 3),
+            ],
+            if (pending.contains(InstanceOverviewSection.library))
+              Text(context.l10n.systemOverviewLoading),
             if (overview.library != null) ...[
               const SizedBox(height: paddingMd),
               _LibrarySummary(
@@ -110,7 +116,10 @@ class _InstanceOverviewCard extends StatelessWidget {
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: paddingSm),
-            _DiskSpaceSection(diskSpaces: overview.diskSpaces),
+            if (pending.contains(InstanceOverviewSection.diskSpace))
+              Text(context.l10n.commonLoading)
+            else
+              _DiskSpaceSection(diskSpaces: overview.diskSpaces),
             if (overview.hasFailures) ...[
               const SizedBox(height: paddingMd),
               _FailureContainer(failures: overview.failures),

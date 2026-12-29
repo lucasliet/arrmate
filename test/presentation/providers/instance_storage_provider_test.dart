@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/domain/repositories/repositories.dart';
@@ -33,6 +35,38 @@ void main() {
     instanceRepository = MockInstanceRepository();
     movieRepository = MockMovieRepository();
     seriesRepository = MockSeriesRepository();
+  });
+
+  test('publishes status and library while disk endpoint is pending', () async {
+    final disk = Completer<List<InstanceDiskSpace>>();
+    _stubStatus(instanceRepository, radarr, '5.0.0');
+    when(
+      () => instanceRepository.getDiskSpace(radarr),
+    ).thenAnswer((_) => disk.future);
+    when(
+      () => movieRepository.getMovies(),
+    ).thenAnswer((_) async => [_movie(1, 1500)]);
+    final container = _container(
+      radarr: radarr,
+      sonarr: sonarr,
+      instanceRepository: instanceRepository,
+      movieRepository: movieRepository,
+      seriesRepository: seriesRepository,
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(
+      instanceOverviewProgressProvider(radarr),
+      (_, _) {},
+    );
+    addTearDown(subscription.close);
+    await Future<void>.delayed(Duration.zero);
+    final partial = subscription.read();
+    expect(partial.overview.version, '5.0.0');
+    expect(partial.overview.library?.movieCount, 1);
+    expect(partial.pending, {InstanceOverviewSection.diskSpace});
+    disk.complete([]);
+    await Future<void>.delayed(Duration.zero);
+    expect(subscription.read().pending, isEmpty);
   });
 
   test('should load version, library statistics, and disk space', () async {

@@ -17,6 +17,9 @@ import 'jellyfin_session_state_provider.dart';
 import 'settings_provider.dart';
 import '../l10n/core_labels.dart';
 
+/// Actual stages of validating and persisting an instance.
+enum InstanceSavePhase { preparingCredentials, validating, saving }
+
 /// Provider for resolving the reachable URL of configured instances.
 final instanceConnectionResolverProvider = Provider<InstanceConnectionResolver>(
   (ref) => InstanceConnectionResolver(),
@@ -418,7 +421,10 @@ class InstancesNotifier extends Notifier<InstancesState> {
   /// The [Instance.ownedApiKey] (and its [Instance.ownedApiKeyDevice])
   /// recorded by the connector setup is kept across edits, since the edit
   /// form does not carry it.
-  Future<Instance> validateAndSaveInstance(Instance instance) async {
+  Future<Instance> validateAndSaveInstance(
+    Instance instance, {
+    void Function(InstanceSavePhase)? onProgress,
+  }) async {
     final stored = getInstanceById(instance.id);
     if (instance.ownedApiKey == null && stored?.ownedApiKey != null) {
       instance = instance.copyWith(
@@ -426,9 +432,13 @@ class InstancesNotifier extends Notifier<InstancesState> {
         ownedApiKeyDevice: stored.ownedApiKeyDevice,
       );
     }
+    if (instance.type == InstanceType.jellyfin) {
+      onProgress?.call(InstanceSavePhase.preparingCredentials);
+    }
     final prepared = await _prepareCredentials(instance);
     final Instance validatedInstance;
     try {
+      onProgress?.call(InstanceSavePhase.validating);
       validatedInstance = await validateInstance(prepared);
     } catch (_) {
       final session = prepared.userSession;
@@ -439,6 +449,7 @@ class InstancesNotifier extends Notifier<InstancesState> {
       }
       rethrow;
     }
+    onProgress?.call(InstanceSavePhase.saving);
     final isEditing = state.instances.any(
       (existing) => existing.id == validatedInstance.id,
     );

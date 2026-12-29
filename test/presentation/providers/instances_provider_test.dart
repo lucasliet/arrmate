@@ -92,9 +92,15 @@ void main() {
     );
 
     // When
+    final phases = <InstanceSavePhase>[];
     final saved = await container
         .read(instancesProvider.notifier)
-        .validateAndSaveInstance(instance);
+        .validateAndSaveInstance(instance, onProgress: phases.add);
+    expect(phases, [
+      InstanceSavePhase.preparingCredentials,
+      InstanceSavePhase.validating,
+      InstanceSavePhase.saving,
+    ]);
 
     // Then
     expect(saved.apiKey, isEmpty);

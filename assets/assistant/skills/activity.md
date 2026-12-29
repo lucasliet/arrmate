@@ -147,3 +147,4 @@ Cada seção só aparece quando tem itens. Os cards contêm:
 - Next Up só lista episódios, então depende de uma instância do Sonarr.
 - Apenas itens que possuem correspondência (paridade) com a biblioteca do Radarr/Sonarr são exibidos.
 
+Starting a previously resolved Jellyfin item from Watching shows authentication and session preparation before opening the player. Cancel prevents navigation, but does not undo any request already sent to Jellyfin.

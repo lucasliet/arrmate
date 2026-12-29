@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/services/jellyfin_import_target.dart';
 import 'package:arrmate/data/api/jellyfin_service.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -76,6 +78,24 @@ class FakeJellyfin implements JellyfinService {
   /// Start index whose request fails once.
   int? failsAt;
 
+  /// Episode listings used for file-linking tests.
+  List<JellyfinItem> episodes = [];
+  List<String> importLibraryRoots = [];
+  int rootRequests = 0;
+  Completer<List<String>>? rootResponse;
+
+  @override
+  Future<List<String>> getImportLibraryRoots() async {
+    rootRequests++;
+    return rootResponse == null
+        ? importLibraryRoots
+        : await rootResponse!.future;
+  }
+
+  @override
+  Future<List<JellyfinItem>> getImportEpisodes(String seriesId) async =>
+      episodes;
+
   /// Start index of every request.
   final List<int> requestedIndexes = [];
 
@@ -131,7 +151,9 @@ class FakeCatalog {
   FakeCatalog([Set<int>? tmdbIds]) : tmdbIds = tmdbIds ?? {};
 
   /// Import target backed by this catalog.
-  late final target = JellyfinImportTarget<int>(
+  JellyfinImportTarget<int> get target => _target;
+
+  late final _target = JellyfinImportTarget<int>(
     loadCatalog: () async => tmdbIds.toList(),
     lookup: (term) async => [int.parse(term.split(':').last)],
     idsOf: (id) => {ExternalId.tryParse(ExternalIdProvider.tmdb, id)!},
