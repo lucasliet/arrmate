@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../widgets/log_access_banner.dart';
 import '../playback_request.dart';
 
 /// Immersive overlay with playback controls rendered above the video surface.
@@ -281,37 +282,42 @@ class _PlayerControlsState extends State<PlayerControls> {
             child: AnimatedOpacity(
               opacity: _visible ? 1 : 0,
               duration: _fadeDuration,
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: _topGradient),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: paddingSm,
-                      vertical: paddingXs,
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: widget.onBack,
-                          icon: const Icon(Icons.arrow_back),
-                          color: Colors.white,
+              child: Column(
+                children: [
+                  const LogAccessStrip(),
+                  DecoratedBox(
+                    decoration: BoxDecoration(gradient: _topGradient),
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: paddingSm,
+                          vertical: paddingXs,
                         ),
-                        const SizedBox(width: paddingXs),
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: widget.onBack,
+                              icon: const Icon(Icons.arrow_back),
                               color: Colors.white,
                             ),
-                          ),
+                            const SizedBox(width: paddingXs),
+                            Expanded(
+                              child: Text(
+                                widget.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

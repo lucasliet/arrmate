@@ -6,8 +6,10 @@ import '../../core/extensions/context_extensions.dart';
 import '../providers/log_access_provider.dart';
 import '../screens/settings/widgets/log_access_sheet.dart';
 
-/// Shows above [child], in every screen of the shell, that the logs are open to
-/// the local network, with a button that closes the access.
+/// Shows a [LogAccessStrip] above [child].
+///
+/// The app shell has one, and so does every route outside it but the player,
+/// which shows the strip together with its controls.
 class LogAccessBanner extends ConsumerWidget {
   /// Creates the banner.
   const LogAccessBanner({super.key, required this.child});
@@ -17,21 +19,14 @@ class LogAccessBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final expiresAt = ref.watch(
-      logAccessProvider.select((state) => state.expiresAt),
-    );
+    final isOpen = ref.watch(logAccessProvider.select((state) => state.isOpen));
     return Column(
       children: [
-        expiresAt == null
-            ? const SizedBox.shrink()
-            : _Banner(
-                expiresAt: expiresAt,
-                onClose: ref.read(logAccessProvider.notifier).close,
-              ),
+        const LogAccessStrip(),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
-            removeTop: expiresAt != null,
+            removeTop: isOpen,
             child: child,
           ),
         ),
@@ -40,14 +35,18 @@ class LogAccessBanner extends ConsumerWidget {
   }
 }
 
-class _Banner extends StatelessWidget {
-  const _Banner({required this.expiresAt, required this.onClose});
-
-  final DateTime expiresAt;
-  final VoidCallback onClose;
+/// Tells that the logs are open to the local network, with a button that closes
+/// the access. Takes no space while the access is closed.
+class LogAccessStrip extends ConsumerWidget {
+  /// Creates the strip.
+  const LogAccessStrip({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final expiresAt = ref.watch(
+      logAccessProvider.select((state) => state.expiresAt),
+    );
+    if (expiresAt == null) return const SizedBox.shrink();
     final colors = context.colorScheme;
     return Material(
       color: colors.tertiaryContainer,
@@ -70,7 +69,7 @@ class _Banner extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: onClose,
+                onPressed: ref.read(logAccessProvider.notifier).close,
                 style: TextButton.styleFrom(
                   foregroundColor: colors.onTertiaryContainer,
                 ),

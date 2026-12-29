@@ -30,7 +30,7 @@ class PlatformLogAccessServer implements LogAccessServer {
        _clock = clock;
 
   static const _preferredPort = 7007;
-  static const _codeLength = 6;
+  static const _codeLength = 8;
   static const _codeAlphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   static const _probeTimeout = Duration(seconds: 2);
   static const _defaultPageSize = 50;

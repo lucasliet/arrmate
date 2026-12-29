@@ -3,7 +3,7 @@ import 'package:arrmate/core/services/log_access_server.dart';
 
 /// In-memory [LogAccessServer] recording how the app drives it.
 class FakeLogAccessServer implements LogAccessServer {
-  static final address = Uri.parse('http://192.168.100.200:54321/k7m2qx');
+  static final address = Uri.parse('http://192.168.100.200:54321/k7m2qx4d');
 
   Exception? openFailure;
   Exception? restoreFailure;
