@@ -1,0 +1,657 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:arrmate/core/network/api_client.dart';
+import 'package:arrmate/core/network/api_error.dart';
+import 'package:arrmate/core/services/jellyfin_import_target.dart';
+import 'package:arrmate/data/api/api.dart';
+import 'package:arrmate/data/repositories/repositories.dart';
+import 'package:arrmate/domain/models/models.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final type in JellyfinImportType.values) {
+    group('verified file linking ${type.name}', () {
+      final service = _services.firstWhere((s) => s.type == type);
+      JellyfinImportCandidate candidate(String source) =>
+          JellyfinImportCandidate(
+            item: JellyfinItem(
+              id: 'item',
+              path: type == JellyfinImportType.movie
+                  ? '$source/Title/video.mkv'
+                  : '$source/Title',
+            ),
+            ids: service.candidate.ids,
+            episodePaths: type == JellyfinImportType.series
+                ? ['$source/Title/video.mkv']
+                : const [],
+          );
+      JellyfinImportTarget<Object> target(_FakeArr server) {
+        final client = _client(server);
+        if (type == JellyfinImportType.movie) {
+          final api = RadarrApi(_instance(InstanceType.radarr), client);
+          return radarrImportTarget(MovieRepositoryImpl(api), api: api);
+        }
+        final api = SonarrApi(_instance(InstanceType.sonarr), client);
+        return sonarrImportTarget(SeriesRepositoryImpl(api), api: api);
+      }
+
+      _FakeArr server() => _FakeArr(service)
+        ..linkMode = true
+        ..lookupResults[service.term] = [_new];
+      const options = JellyfinImportOptions(
+        qualityProfileId: 4,
+        rootFolderPath: '/library',
+        sourceRootPath: '/jellyfin',
+      );
+      test(
+        'maps explicit roots, scans, and checks linked file records',
+        () async {
+          final fake = server();
+          expect(
+            await target(fake).add(candidate('/jellyfin'), options),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies.single['path'], '/library/Title');
+          expect(fake.addedBodies.single['monitored'], false);
+          expect(
+            fake.paths,
+            containsAll(['/api/v3/filesystem/mediafiles', '/api/v3/command']),
+          );
+          expect(fake.commandNames, [
+            type == JellyfinImportType.movie ? 'RescanMovie' : 'RescanSeries',
+          ]);
+        },
+      );
+      test('rejects paths not under the explicit source root', () async {
+        final fake = server();
+        await expectLater(
+          target(fake).add(candidate('/elsewhere'), options),
+          throwsA(JellyfinLinkFailure.invalidPath),
+        );
+        expect(fake.addedBodies, isEmpty);
+      });
+      test('rejects unavailable or extra files before writes', () async {
+        final fake = server()..visiblePaths = ['/library/Title/unrelated.mkv'];
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.inaccessible),
+        );
+        expect(fake.addedBodies, isEmpty);
+      });
+      test('excludes existing empty titles without any writes', () async {
+        final fake = server()
+          ..catalog = [
+            {
+              ..._new,
+              'id': 9,
+              'path': '/library/Title',
+              'hasFile': false,
+              'statistics': {'episodeFileCount': 0},
+            },
+          ];
+        expect(
+          await target(fake).loadCatalogIds(),
+          containsAll(service.candidate.ids),
+        );
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.conflictingPath),
+        );
+        expect(fake.addedBodies, isEmpty);
+        expect(fake.updatedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
+      });
+      test(
+        'does not repoint an existing title discovered after selection',
+        () async {
+          final fake = server()
+            ..catalog = [
+              {
+                ..._new,
+                'id': 9,
+                'path': '/library/OldTitle',
+                'hasFile': false,
+                'statistics': {'episodeFileCount': 0},
+              },
+            ];
+          await expectLater(
+            target(fake).add(candidate('/jellyfin'), options),
+            throwsA(JellyfinLinkFailure.conflictingPath),
+          );
+          expect(fake.updatedBodies, isEmpty);
+        },
+      );
+      if (type == JellyfinImportType.movie) {
+        test('QA-PROBE regular extra file is refused before any write', () async {
+          final fake = server()
+            ..visiblePaths = ['/library/Title/video.mkv', r'/library/Title/extra.mkv'];
+          try {
+            await target(fake).add(candidate('/jellyfin'), options);
+          } catch (_) {}
+          expect(fake.addedBodies, isEmpty);
+        }, timeout: const Timeout(Duration(seconds: 60)));
+        test('QA-PROBE extra file with a non-normalizable path is refused before any write', () async {
+          final fake = server()
+            ..visiblePaths = ['/library/Title/video.mkv', r'/library/Title\extra.mkv'];
+          try {
+            await target(fake).add(candidate('/jellyfin'), options);
+          } catch (_) {}
+          expect(fake.addedBodies, isEmpty);
+        }, timeout: const Timeout(Duration(seconds: 60)));
+        test('QA-PROBE multi-version movie is refused before any write', () async {
+          final fake = server()
+            ..visiblePaths = [
+              '/library/Title/Title-1080p.mkv',
+              '/library/Title/Title-4k.mkv',
+            ]
+            // Radarr links a single movie file per movie.
+            ..linkedPaths = ['/library/Title/Title-1080p.mkv'];
+          final c = JellyfinImportCandidate(
+            item: const JellyfinItem(
+              id: 'item',
+              path: '/jellyfin/Title/Title-1080p.mkv',
+              mediaSources: [
+                JellyfinMediaSource(
+                  id: 'a',
+                  path: '/jellyfin/Title/Title-1080p.mkv',
+                ),
+                JellyfinMediaSource(
+                  id: 'b',
+                  path: '/jellyfin/Title/Title-4k.mkv',
+                ),
+              ],
+            ),
+            ids: service.candidate.ids,
+          );
+          Object? error;
+          try {
+            await target(fake).add(c, options);
+          } catch (e) {
+            error = e;
+          }
+          // ignore: avoid_print
+          print('QA-PROBE error=$error posts=${fake.addedBodies.length}');
+          expect(fake.addedBodies, isEmpty, reason: 'title created before failure');
+        }, timeout: const Timeout(Duration(seconds: 60)));
+      }
+      if (type == JellyfinImportType.series) {
+        test(
+          'a partial scan is not reported as success and can be retried',
+          () async {
+            final fake = server()
+              ..visiblePaths = [
+                '/library/Title/video.mkv',
+                '/library/Title/video2.mkv',
+              ];
+            final c = JellyfinImportCandidate(
+              item: candidate('/jellyfin').item,
+              ids: service.candidate.ids,
+              episodePaths: [
+                '/jellyfin/Title/video.mkv',
+                '/jellyfin/Title/video2.mkv',
+              ],
+            );
+            final session = JellyfinImportSession();
+            await expectLater(
+              target(fake).add(c, options, session: session),
+              throwsA(JellyfinLinkFailure.unverified),
+            );
+            expect(fake.addedBodies, hasLength(1));
+            expect(
+              await target(fake).loadCatalogIds(),
+              containsAll(service.candidate.ids),
+            );
+            // A different run must not touch this incomplete title.
+            await expectLater(
+              target(fake).add(c, options),
+              throwsA(JellyfinLinkFailure.conflictingPath),
+            );
+            expect(fake.commandNames, hasLength(1));
+            fake.linkedPaths = [
+              '/library/Title/video.mkv',
+              '/library/Title/video2.mkv',
+            ];
+            expect(
+              await target(fake).add(c, options, session: session),
+              JellyfinImportOutcome.added,
+            );
+            expect(fake.addedBodies, hasLength(1));
+            expect(fake.updatedBodies, isEmpty);
+          },
+          timeout: const Timeout(Duration(seconds: 45)),
+        );
+        test(
+          'existing partial series is excluded and never rescanned',
+          () async {
+            final fake = server()
+              ..catalog = [
+                {
+                  ..._new,
+                  'id': 9,
+                  'path': '/library/Title',
+                  'statistics': {'episodeFileCount': 1, 'totalEpisodeCount': 2},
+                },
+              ]
+              ..priorPaths = ['/library/Title/video.mkv'];
+            expect(
+              await target(fake).loadCatalogIds(),
+              containsAll(service.candidate.ids),
+            );
+            final c = JellyfinImportCandidate(
+              item: candidate('/jellyfin').item,
+              ids: service.candidate.ids,
+              episodePaths: [
+                '/jellyfin/Title/video.mkv',
+                '/jellyfin/Title/video2.mkv',
+              ],
+            );
+            await expectLater(
+              target(fake).add(c, options),
+              throwsA(JellyfinLinkFailure.conflictingPath),
+            );
+            expect(fake.updatedBodies, isEmpty);
+            expect(fake.addedBodies, isEmpty);
+            expect(fake.commandNames, isEmpty);
+          },
+        );
+      }
+      test(
+        'retries a confirmed new addition only within the current run',
+        () async {
+          final fake = server()..failCommand = true;
+          final session = JellyfinImportSession();
+          final item = candidate('/jellyfin');
+          await expectLater(
+            target(fake).add(item, options, session: session),
+            throwsA(isA<ServerError>()),
+          );
+          expect(fake.addedBodies, hasLength(1));
+          expect(fake.commandNames, isEmpty);
+          fake.failCommand = false;
+          await expectLater(
+            target(fake).add(item, options),
+            throwsA(JellyfinLinkFailure.conflictingPath),
+          );
+          expect(fake.commandNames, isEmpty);
+          expect(
+            await target(fake).add(item, options, session: session),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies, hasLength(1));
+          expect(fake.commandNames, hasLength(1));
+          expect(fake.updatedBodies, isEmpty);
+        },
+      );
+      test('rejects a directory owned by another title', () async {
+        final fake = server()
+          ..catalog = [
+            {
+              ..._new,
+              'id': 12,
+              'path': '/library/Title',
+              'tmdbId': 99,
+              'tvdbId': 99,
+              'imdbId': 'tt9999999',
+            },
+          ];
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.conflictingPath),
+        );
+        expect(fake.addedBodies, isEmpty);
+      });
+      test(
+        'a concurrently existing verified title is skipped without writes',
+        () async {
+          final fake = server()
+            ..catalog = [
+              {..._new, 'id': 9, 'path': '/library/Title'},
+            ]
+            ..scanned = true;
+          expect(
+            await target(fake).add(candidate('/jellyfin'), options),
+            JellyfinImportOutcome.alreadyInCatalog,
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.updatedBodies, isEmpty);
+        },
+      );
+    });
+  }
+  for (final service in _services) {
+    group(service.type.name, () {
+      test('should send the item unmonitored by default', () async {
+        final server = _FakeArr(service)..lookupResults[service.term] = [_new];
+
+        final outcome = await service
+            .createTarget(server)
+            .add(service.candidate, _options());
+
+        expect(outcome, JellyfinImportOutcome.added);
+        expect(server.paths, containsAll([service.lookupPath, service.path]));
+        final body = server.addedBodies.single;
+        expect(body['monitored'], isFalse);
+        expect(body['addOptions'], {'monitor': 'none'});
+        expect(body['qualityProfileId'], 4);
+        expect(body['rootFolderPath'], '/library');
+      });
+
+      test('should never ask for a search, monitored or not', () async {
+        for (final monitored in [false, true]) {
+          final server = _FakeArr(service)
+            ..lookupResults[service.term] = [_new];
+
+          await service
+              .createTarget(server)
+              .add(service.candidate, _options(monitored: monitored));
+
+          expect(server.commandNames, [
+            service.type == JellyfinImportType.movie
+                ? 'RescanMovie'
+                : 'RescanSeries',
+          ]);
+          final addOptions = server.addedBodies.single['addOptions'] as Map;
+          expect(addOptions.keys, ['monitor']);
+        }
+      });
+
+      test('should send nothing when the catalog already has it', () async {
+        final server = _FakeArr(service)
+          ..catalog = [
+            {..._new, 'id': 12, 'path': '/library/Title'},
+          ]
+          ..scanned = true;
+
+        final outcome = await service
+            .createTarget(server)
+            .add(service.candidate, _options());
+
+        expect(outcome, JellyfinImportOutcome.alreadyInCatalog);
+        expect(server.addedBodies, isEmpty);
+      });
+
+      test('should try the next id when the first finds nothing', () async {
+        final server = _FakeArr(service)
+          ..lookupResults['imdb:tt0000001'] = [_new];
+
+        await service.createTarget(server).add(service.candidate, _options());
+
+        expect(server.lookupTerms, [service.term, 'imdb:tt0000001']);
+        expect(server.addedBodies, hasLength(1));
+      });
+
+      test('should try the next id when the first lookup is refused', () async {
+        final server = _FakeArr(service)
+          ..refusedTerms.add(service.term)
+          ..lookupResults['imdb:tt0000001'] = [_new];
+        final target = service.createTarget(server);
+
+        await target.add(service.candidate, _options());
+        expect(server.addedBodies, hasLength(1));
+
+        server.lookupResults.clear();
+        server.catalog = [];
+        await expectLater(
+          target.add(service.candidate, _options()),
+          throwsA(isA<ServerError>()),
+        );
+      });
+
+      test('should refuse a result that carries another id', () async {
+        final server = _FakeArr(service)
+          ..lookupResults[service.term] = [
+            {..._new, 'tmdbId': 999, 'tvdbId': 999, 'imdbId': 'tt9999999'},
+          ];
+
+        await expectLater(
+          service.createTarget(server).add(service.candidate, _options()),
+          throwsA(isA<JellyfinImportNotFoundException>()),
+        );
+        expect(server.addedBodies, isEmpty);
+      });
+
+      test('should read every id of the catalog', () async {
+        final server = _FakeArr(service)
+          ..catalog = [
+            {
+              ..._new,
+              'hasFile': true,
+              'statistics': {'episodeFileCount': 1, 'totalEpisodeCount': 1},
+            },
+          ];
+
+        final ids = await service.createTarget(server).loadCatalogIds();
+
+        expect(
+          ids.map((id) => id.lookupTerm),
+          containsAll([service.term, 'imdb:tt0000001']),
+        );
+      });
+    });
+  }
+
+  test('should monitor only the movie, never its collection', () async {
+    final service = _services.first;
+    final server = _FakeArr(service)..lookupResults[service.term] = [_new];
+
+    await service
+        .createTarget(server)
+        .add(service.candidate, _options(monitored: true));
+
+    final body = server.addedBodies.single;
+    expect(body['monitored'], isTrue);
+    expect(body['addOptions'], {'monitor': 'movieOnly'});
+  });
+
+  test('should leave every season unmonitored by default', () async {
+    final service = _services.last;
+    final server = _FakeArr(service)..lookupResults[service.term] = [_new];
+
+    await service.createTarget(server).add(service.candidate, _options());
+
+    final body = server.addedBodies.single;
+    expect(body['monitorNewItems'], 'none');
+    expect(
+      (body['seasons'] as List).map((season) => (season as Map)['monitored']),
+      [false, false],
+    );
+  });
+
+  test('should monitor the whole series when asked to', () async {
+    final service = _services.last;
+    final server = _FakeArr(service)..lookupResults[service.term] = [_new];
+
+    await service
+        .createTarget(server)
+        .add(service.candidate, _options(monitored: true));
+
+    final body = server.addedBodies.single;
+    expect(body['monitored'], isTrue);
+    expect(body['monitorNewItems'], 'all');
+    expect(body['addOptions'], {'monitor': 'all'});
+  });
+}
+
+JellyfinImportOptions _options({bool monitored = false}) {
+  return JellyfinImportOptions(
+    qualityProfileId: 4,
+    rootFolderPath: '/library',
+    monitored: monitored,
+  );
+}
+
+const Map<String, dynamic> _new = {
+  'id': 0,
+  'title': 'Title',
+  'tmdbId': 10,
+  'tvdbId': 20,
+  'imdbId': 'tt0000001',
+  'added': '0001-01-01T00:00:00Z',
+  'monitored': true,
+  'seasons': [
+    {'seasonNumber': 1, 'monitored': true},
+    {'seasonNumber': 2, 'monitored': true},
+  ],
+};
+
+final _services = [
+  _Service(
+    type: JellyfinImportType.movie,
+    path: '/api/v3/movie',
+    term: 'tmdb:10',
+    createTarget: (server) {
+      final api = RadarrApi(_instance(InstanceType.radarr), _client(server));
+      return radarrImportTarget(MovieRepositoryImpl(api), api: api);
+    },
+  ),
+  _Service(
+    type: JellyfinImportType.series,
+    path: '/api/v3/series',
+    term: 'tvdb:20',
+    createTarget: (server) {
+      final api = SonarrApi(_instance(InstanceType.sonarr), _client(server));
+      return sonarrImportTarget(SeriesRepositoryImpl(api), api: api);
+    },
+  ),
+];
+
+class _Service {
+  final JellyfinImportType type;
+  final String path;
+  final String term;
+  final JellyfinImportTarget<Object> Function(_FakeArr server) createTarget;
+
+  const _Service({
+    required this.type,
+    required this.path,
+    required this.term,
+    required this.createTarget,
+  });
+
+  String get lookupPath => '$path/lookup';
+
+  JellyfinImportCandidate get candidate => JellyfinImportCandidate(
+    item: JellyfinItem(
+      id: 'item',
+      name: 'Title',
+      path: type == JellyfinImportType.movie
+          ? '/library/Title/video.mkv'
+          : '/library/Title',
+    ),
+    episodePaths: type == JellyfinImportType.series
+        ? ['/library/Title/video.mkv']
+        : const [],
+    ids: [
+      type == JellyfinImportType.movie
+          ? ExternalId.tryParse(ExternalIdProvider.tmdb, 10)!
+          : ExternalId.tryParse(ExternalIdProvider.tvdb, 20)!,
+      ExternalId.tryParse(ExternalIdProvider.imdb, 'tt0000001')!,
+    ],
+  );
+}
+
+Instance _instance(InstanceType type) => Instance(
+  id: type.name,
+  type: type,
+  label: type.label,
+  url: 'https://arr.example.com',
+  apiKey: 'key',
+);
+
+ApiClient _client(_FakeArr server) => ApiClient(
+  baseUrl: 'https://arr.example.com/api/v3',
+  headers: const {'X-Api-Key': 'key'},
+  dio: Dio()..httpClientAdapter = server,
+);
+
+class _FakeArr implements HttpClientAdapter {
+  final _Service service;
+  final Map<String, List<Map<String, dynamic>>> lookupResults = {};
+  final Set<String> refusedTerms = {};
+  final List<String> paths = [];
+  final List<String> lookupTerms = [];
+  final List<Map<String, dynamic>> addedBodies = [];
+  List<Map<String, dynamic>> catalog = const [];
+  bool linkMode = true;
+  bool scanned = false;
+  bool failCommand = false;
+  List<String> visiblePaths = ['/library/Title/video.mkv'];
+  List<String> priorPaths = [];
+  List<String> linkedPaths = ['/library/Title/video.mkv'];
+  final List<Map<String, dynamic>> updatedBodies = [];
+  final List<String> commandNames = [];
+
+  _FakeArr(this.service);
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    paths.add(options.uri.path);
+    if (failCommand && options.uri.path.endsWith('/command')) {
+      return ResponseBody.fromString(
+        '{"message":"mock failure"}',
+        503,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode(_answer(options)),
+      refusedTerms.contains(options.uri.queryParameters['term']) ? 503 : 200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  Object _answer(RequestOptions options) {
+    if (options.uri.path == service.lookupPath) {
+      final term = options.uri.queryParameters['term']!;
+      lookupTerms.add(term);
+      return lookupResults[term] ?? const [];
+    }
+    if (linkMode && options.uri.path.endsWith('/filesystem/mediafiles')) {
+      return visiblePaths.map((p) => {'path': p}).toList();
+    }
+    if (linkMode && options.uri.path.endsWith('/command')) {
+      commandNames.add((options.data as Map)['name'] as String);
+      scanned = true;
+      return {'id': 1};
+    }
+    if (linkMode &&
+        (options.uri.path.endsWith('/moviefile') ||
+            options.uri.path.endsWith('/episodefile'))) {
+      return (scanned ? linkedPaths : priorPaths)
+          .map((p) => {'id': 1, 'path': p, 'size': 100})
+          .toList();
+    }
+    if (linkMode && options.method == 'PUT') {
+      final body = jsonDecode(jsonEncode(options.data)) as Map<String, dynamic>;
+      updatedBodies.add(body);
+      fail('Unexpected update of a pre-existing title');
+    }
+    if (linkMode &&
+        options.method == 'GET' &&
+        options.uri.path.startsWith('${service.path}/')) {
+      final id = int.tryParse(options.uri.path.split('/').last);
+      if (id != null) return catalog.firstWhere((item) => item['id'] == id);
+    }
+    if (options.method == 'POST') {
+      final body = jsonDecode(jsonEncode(options.data)) as Map<String, dynamic>;
+      addedBodies.add(body);
+      final created = {...body, 'id': 1};
+      catalog = [...catalog, created];
+      return created;
+    }
+    return catalog;
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
