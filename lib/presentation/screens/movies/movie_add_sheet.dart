@@ -14,6 +14,7 @@ import '../../shared/widgets/discovery_filter_controls.dart';
 import '../../shared/widgets/media_preview_details.dart';
 import '../../shared/widgets/person_library_sheet.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/operation_feedback.dart';
 import '../../widgets/tags/tag_list.dart';
 import 'providers/movie_lookup_provider.dart';
 import 'providers/movies_provider.dart';
@@ -52,6 +53,8 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
   DiscoverySortOption _sort = DiscoverySortOption.relevance;
   bool _hideExisting = true;
   bool _isSubmitting = false;
+  bool _refreshing = false;
+  String? _submissionTitle;
   String? _loadedDefaultsInstanceId;
 
   @override
@@ -108,6 +111,7 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (_selectedMovie == null ||
         _qualityProfileId == null ||
         _rootFolderPath == null) {
@@ -117,7 +121,12 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _refreshing = false;
+      _submissionTitle = _selectedMovie?.title;
+    });
+    var accepted = false;
 
     try {
       final api = ref.read(radarrApiProvider);
@@ -136,36 +145,40 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
         added: DateTime.now(),
       );
 
-      await api.addMovie(movieToAdd);
-      await _defaultsStore.saveMovie(
-        instance.id,
-        MovieAddDefaults(
-          monitor: _monitor,
-          minimumAvailability: _minimumAvailability,
-          qualityProfileId: _qualityProfileId,
-          rootFolderPath: _rootFolderPath,
-          tags: _selectedTagIds.toList(),
-        ),
+      final defaults = MovieAddDefaults(
+        monitor: _monitor,
+        minimumAvailability: _minimumAvailability,
+        qualityProfileId: _qualityProfileId,
+        rootFolderPath: _rootFolderPath,
+        tags: _selectedTagIds.toList(),
       );
+      await api.addMovie(movieToAdd);
+      accepted = true;
+      if (!mounted) return;
+      setState(() => _refreshing = true);
+      await _defaultsStore.saveMovie(instance.id, defaults);
 
+      if (!mounted) return;
+      ref.invalidate(moviesProvider);
+      await ref.read(moviesProvider.future);
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
-        final container = ProviderScope.containerOf(context);
         final successMessage = context.l10n.moviesAddedSuccessfully;
         _closeSheet();
         messenger.showSnackBar(SnackBar(content: Text(successMessage)));
-        // Reload the library on the next frame, after the pop and the
-        // snackbar have been scheduled.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          container.invalidate(moviesProvider);
-        });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        if (accepted) _closeSheet();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
-              context.l10n.moviesAddFailed(describeError(e, context.l10n)),
+              accepted
+                  ? context.l10n.operationAddedRefreshFailed
+                  : context.l10n.moviesAddFailed(
+                      describeError(e, context.l10n),
+                    ),
             ),
             backgroundColor: Colors.red,
           ),
@@ -192,6 +205,19 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
         setState(() {});
       },
     );
+    if (_isSubmitting) {
+      return PopScope(
+        canPop: false,
+        child: _buildSurface(
+          (_) => OperationFeedback(
+            message: _refreshing
+                ? context.l10n.operationRefreshingCatalog
+                : context.l10n.operationSendingAdd('Radarr'),
+            details: [?_submissionTitle],
+          ),
+        ),
+      );
+    }
     _loadDefaults(ref.watch(currentRadarrInstanceProvider));
     if (_selectedMovie != null && _isConfiguring) {
       return _buildConfigForm();
@@ -431,16 +457,10 @@ class _MovieAddSheetState extends ConsumerState<MovieAddSheet> {
             actions: [
               TextButton(
                 onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        context.l10n.commonAdd,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                child: Text(
+                  context.l10n.commonAdd,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ],
             automaticallyImplyLeading: false,

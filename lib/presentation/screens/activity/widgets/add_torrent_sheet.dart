@@ -7,12 +7,24 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/file_dialog.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
+import '../../../widgets/operation_feedback.dart';
 import '../providers/qbittorrent_provider.dart';
 import 'category_autocomplete_field.dart';
 import 'tags_autocomplete_field.dart';
 
 class AddTorrentSheet extends ConsumerStatefulWidget {
   const AddTorrentSheet({super.key});
+
+  /// Opens the add form with a scrollable idle sheet and explicit close action.
+  /// Prevent route dragging from dismissing an in-flight submission.
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    enableDrag: false,
+    showDragHandle: false,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    builder: (_) => const AddTorrentSheet(),
+  );
 
   @override
   ConsumerState<AddTorrentSheet> createState() => _AddTorrentSheetState();
@@ -27,6 +39,8 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
   bool _startPaused = false;
   PlatformFile? _selectedFile;
   bool _isSubmitting = false;
+  bool _refreshing = false;
+  Object? _submissionError;
   List<String> _selectedTags = [];
 
   @override
@@ -68,7 +82,7 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
   String? _pathOf(PlatformFile file) => kIsWeb ? null : file.path;
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     // Check if at least one source provided
     if (_selectedFile == null && _urlsController.text.trim().isEmpty) {
@@ -76,7 +90,12 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _refreshing = false;
+      _submissionError = null;
+    });
+    var accepted = false;
 
     try {
       final selectedFile = _selectedFile;
@@ -105,24 +124,51 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
         await notifier.addTorrentUrl(request);
       }
 
+      accepted = true;
+      if (!mounted) return;
+      setState(() => _refreshing = true);
+      await ref.read(qbittorrentTorrentsProvider.future);
       if (mounted) {
-        final l10n = context.l10n;
+        final messenger = ScaffoldMessenger.of(context);
+        final message = context.l10n.operationTorrentAccepted;
         Navigator.pop(context);
-        context.showSnackBar(l10n.torrentAdded);
+        messenger.showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (e) {
       if (mounted) {
-        context.showErrorSnackBar(
-          context.l10n.torrentAddFailed(describeError(e, context.l10n)),
-        );
-        setState(() => _isSubmitting = false);
+        if (accepted) {
+          final messenger = ScaffoldMessenger.of(context);
+          final message = context.l10n.operationTorrentRefreshFailed;
+          Navigator.pop(context);
+          messenger.showSnackBar(SnackBar(content: Text(message)));
+        } else {
+          setState(() {
+            _isSubmitting = false;
+            _submissionError = e;
+          });
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Basic validation: either file path or text must not be empty (handled on submit too, but validator helps)
+    // Keep this auto-disposed notifier alive through the request and refresh.
+    ref.watch(qbittorrentTorrentsProvider);
+    if (_isSubmitting) {
+      return PopScope(
+        canPop: false,
+        child: Semantics(
+          identifier: SemanticsIdentifiers.addTorrentSheet,
+          container: true,
+          child: OperationFeedback(
+            message: _refreshing
+                ? context.l10n.operationRefreshingTorrents
+                : context.l10n.operationSendingAdd('qBittorrent'),
+          ),
+        ),
+      );
+    }
 
     return Semantics(
       identifier: SemanticsIdentifiers.addTorrentSheet,
@@ -146,6 +192,19 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
                 ],
               ),
               const Divider(height: 1),
+              if (_submissionError case final error?)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      context.l10n.torrentAddFailed(
+                        describeError(error, context.l10n),
+                      ),
+                      style: TextStyle(color: context.colorScheme.error),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: SingleChildScrollView(
                   controller: scrollController,
@@ -272,15 +331,7 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
 
                         FilledButton(
                           onPressed: _isSubmitting ? null : _submit,
-                          child: _isSubmitting
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(context.l10n.torrentAddTorrent),
+                          child: Text(context.l10n.torrentAddTorrent),
                         ),
                       ],
                     ),

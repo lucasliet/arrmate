@@ -7,6 +7,7 @@ import '../../providers/data_providers.dart';
 import '../../providers/instance_tags_provider.dart';
 import '../../providers/instances_provider.dart';
 import '../../widgets/tags/tag_list.dart';
+import '../../widgets/operation_feedback.dart';
 import 'providers/movie_details_provider.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../l10n/labels.dart';
@@ -30,6 +31,7 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
   late Set<int> _selectedTagIds;
 
   bool _isSaving = false;
+  bool _movingFiles = false;
   Future<(List<QualityProfile>, List<RootFolder>)>? _dataFuture;
   bool _hasSyncedRootFolder = false;
 
@@ -76,11 +78,7 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isSaving = true;
-    });
+    if (_isSaving || !_formKey.currentState!.validate()) return;
 
     try {
       bool rootFolderChanged = false;
@@ -110,6 +108,14 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
         moveFiles = confirmMove ?? false;
       }
 
+      if (!mounted) return;
+      if (ref.read(movieRepositoryProvider) == null) {
+        throw StateError('Radarr is not configured');
+      }
+      setState(() {
+        _movingFiles = moveFiles;
+        _isSaving = true;
+      });
       final updatedMovie = widget.movie.copyWith(
         monitored: _monitored,
         qualityProfileId: _qualityProfileId,
@@ -124,9 +130,15 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
 
       if (mounted) {
         context.pop();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.l10n.moviesUpdated)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              moveFiles
+                  ? context.l10n.operationMoveAccepted
+                  : context.l10n.moviesUpdated,
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -148,6 +160,21 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
     }
   }
 
+  Widget _progress(BuildContext context) => OperationFeedback(
+    message: _movingFiles
+        ? context.l10n.operationSendingMove('Radarr')
+        : context.l10n.operationSaving,
+    details: _movingFiles
+        ? [
+            context.l10n.operationMoveFrom(
+              widget.movie.path ?? widget.movie.rootFolderPath ?? '—',
+            ),
+            context.l10n.operationMoveTo(_rootFolderPath),
+            context.l10n.operationMoveServerNote,
+          ]
+        : const [],
+  );
+
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(movieRepositoryProvider);
@@ -160,23 +187,20 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
       _initDataFuture();
     }
 
-    return Scaffold(
+    final screen = Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSaving,
         title: Text(context.l10n.moviesEditTitle),
         actions: [
           IconButton(
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save),
+            icon: const Icon(Icons.save),
             onPressed: _isSaving ? null : _save,
           ),
         ],
       ),
-      body: repository == null || _dataFuture == null
+      body: _isSaving
+          ? _progress(context)
+          : repository == null || _dataFuture == null
           ? const Center(child: CircularProgressIndicator())
           : FutureBuilder<(List<QualityProfile>, List<RootFolder>)>(
               future: _dataFuture,
@@ -302,5 +326,6 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
               },
             ),
     );
+    return PopScope(canPop: !_isSaving, child: screen);
   }
 }

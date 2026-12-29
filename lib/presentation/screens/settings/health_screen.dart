@@ -28,156 +28,125 @@ class HealthScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
+      body: CustomScrollView(
+        slivers: [
           if (healthAsync.isLoading) ...[
-            Semantics(
-              liveRegion: true,
-              child: LinearProgressIndicator(
-                semanticsLabel: context.l10n.healthProgressChecking,
+            SliverToBoxAdapter(
+              child: Semantics(
+                liveRegion: true,
+                child: LinearProgressIndicator(
+                  semanticsLabel: context.l10n.healthProgressChecking,
+                ),
               ),
             ),
-            for (final entry in progress.entries)
-              ListTile(
-                dense: true,
-                title: Text(entry.key),
-                leading: Icon(
-                  entry.value.contains(HealthProgressStage.failed)
-                      ? Icons.error_outline
-                      : entry.value.contains(HealthProgressStage.completed)
-                      ? Icons.check_circle_outline
-                      : Icons.sync,
-                ),
-                subtitle: Text(
-                  entry.value
-                      .map(
-                        (stage) => switch (stage) {
-                          HealthProgressStage.indexers =>
-                            context.l10n.healthProgressIndexers,
-                          HealthProgressStage.clients =>
-                            context.l10n.healthProgressClients,
-                          HealthProgressStage.starting =>
-                            context.l10n.healthProgressStarting,
-                          HealthProgressStage.waiting =>
-                            context.l10n.healthProgressWaiting,
-                          HealthProgressStage.loading =>
-                            context.l10n.healthProgressLoading,
-                          HealthProgressStage.completed =>
-                            context.l10n.healthProgressCompleted,
-                          HealthProgressStage.failed =>
-                            context.l10n.healthProgressFailed,
-                        },
-                      )
-                      .join(' · '),
-                ),
-              ),
+            SliverList.list(
+              children: [
+                for (final entry in progress.entries)
+                  ListTile(
+                    dense: true,
+                    title: Text(entry.key),
+                    leading: Icon(
+                      entry.value.contains(HealthProgressStage.failed)
+                          ? Icons.error_outline
+                          : entry.value.contains(HealthProgressStage.completed)
+                          ? Icons.check_circle_outline
+                          : Icons.sync,
+                    ),
+                    subtitle: Text(
+                      entry.value
+                          .map(
+                            (stage) => switch (stage) {
+                              HealthProgressStage.indexers =>
+                                context.l10n.healthProgressIndexers,
+                              HealthProgressStage.clients =>
+                                context.l10n.healthProgressClients,
+                              HealthProgressStage.starting =>
+                                context.l10n.healthProgressStarting,
+                              HealthProgressStage.waiting =>
+                                context.l10n.healthProgressWaiting,
+                              HealthProgressStage.loading =>
+                                context.l10n.healthProgressLoading,
+                              HealthProgressStage.completed =>
+                                context.l10n.healthProgressCompleted,
+                              HealthProgressStage.failed =>
+                                context.l10n.healthProgressFailed,
+                            },
+                          )
+                          .join(' · '),
+                    ),
+                  ),
+              ],
+            ),
           ],
           if (healthAsync.isLoading && healthAsync.hasValue)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                context.l10n.healthPreviousResults,
-                style: Theme.of(context).textTheme.titleSmall,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  context.l10n.healthPreviousResults,
+                  style: Theme.of(context).textTheme.titleSmall,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
-          Expanded(
-            child: healthAsync.when(
-              skipLoadingOnRefresh: true,
-              data: (overview) {
-                if (overview.configuredSourceCount == 0) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.dns_outlined, size: 64),
-                        const SizedBox(height: 16),
-                        Text(
-                          context.l10n.settingsNoArrInstancesConfigured,
-                          style: const TextStyle(fontSize: 18),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.l10n.healthNoInstancesSubtitle,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                if (overview.serverChecks.isEmpty &&
-                    overview.connectionFailures.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.check_circle_outline,
-                          size: 64,
-                          color: Colors.green,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          context.l10n.healthNoIssuesTitle,
-                          style: const TextStyle(fontSize: 18),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.l10n.healthNoIssuesSubtitle,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView(
-                  children: [
-                    if (overview.connectionFailures.isNotEmpty) ...[
-                      _SectionHeader(
-                        title: context.l10n.healthConnectionIssues,
-                      ),
-                      for (final failure in overview.connectionFailures)
-                        _ConnectionFailureTile(
-                          failure: failure,
-                          onRetry:
-                              !healthAsync.isLoading &&
-                                  failure.operation ==
-                                      HealthConnectionOperation.loadStatus
-                              ? () => ref
-                                    .read(healthProvider.notifier)
-                                    .retryHealthStatus(failure.service)
-                              : null,
-                        ),
-                    ],
-                    if (overview.serverChecks.isNotEmpty) ...[
-                      _SectionHeader(title: context.l10n.healthServerWarnings),
-                      for (final check in overview.serverChecks)
-                        _ServerHealthCheckTile(check: check),
-                    ],
-                  ],
+          healthAsync.when<Widget>(
+            skipLoadingOnRefresh: true,
+            data: (overview) {
+              if (overview.configuredSourceCount == 0) {
+                return _HealthMessage(
+                  icon: Icons.dns_outlined,
+                  title: context.l10n.settingsNoArrInstancesConfigured,
+                  subtitle: context.l10n.healthNoInstancesSubtitle,
                 );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(context.l10n.healthLoadFailed),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () => ref.invalidate(healthProvider),
-                      icon: const Icon(Icons.refresh),
-                      label: Text(context.l10n.commonRetry),
-                    ),
+              }
+
+              if (overview.serverChecks.isEmpty &&
+                  overview.connectionFailures.isEmpty) {
+                return _HealthMessage(
+                  icon: Icons.check_circle_outline,
+                  color: Colors.green,
+                  title: context.l10n.healthNoIssuesTitle,
+                  subtitle: context.l10n.healthNoIssuesSubtitle,
+                );
+              }
+
+              return SliverList.list(
+                children: [
+                  if (overview.connectionFailures.isNotEmpty) ...[
+                    _SectionHeader(title: context.l10n.healthConnectionIssues),
+                    for (final failure in overview.connectionFailures)
+                      _ConnectionFailureTile(
+                        failure: failure,
+                        onRetry:
+                            !healthAsync.isLoading &&
+                                failure.operation ==
+                                    HealthConnectionOperation.loadStatus
+                            ? () => ref
+                                  .read(healthProvider.notifier)
+                                  .retryHealthStatus(failure.service)
+                            : null,
+                      ),
                   ],
-                ),
+                  if (overview.serverChecks.isNotEmpty) ...[
+                    _SectionHeader(title: context.l10n.healthServerWarnings),
+                    for (final check in overview.serverChecks)
+                      _ServerHealthCheckTile(check: check),
+                  ],
+                ],
+              );
+            },
+            loading: () => const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (err, stack) => _HealthMessage(
+              icon: Icons.error_outline,
+              color: Colors.red,
+              title: context.l10n.healthLoadFailed,
+              action: ElevatedButton.icon(
+                onPressed: () => ref.invalidate(healthProvider),
+                icon: const Icon(Icons.refresh),
+                label: Text(context.l10n.commonRetry),
               ),
             ),
           ),
@@ -185,6 +154,54 @@ class HealthScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Empty and error states fill unused space but scroll when their contents do
+// not fit (for example, landscape with enlarged accessibility text).
+class _HealthMessage extends StatelessWidget {
+  const _HealthMessage({
+    required this.icon,
+    required this.title,
+    this.color,
+    this.subtitle,
+    this.action,
+  });
+
+  final IconData icon;
+  final Color? color;
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => SliverFillRemaining(
+    hasScrollBody: false,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 64, color: color),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18),
+              textAlign: TextAlign.center,
+            ),
+            if (subtitle case final text?) ...[
+              const SizedBox(height: 8),
+              Text(text, textAlign: TextAlign.center),
+            ],
+            if (action case final button?) ...[
+              const SizedBox(height: 16),
+              button,
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _SectionHeader extends StatelessWidget {

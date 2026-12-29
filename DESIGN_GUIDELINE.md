@@ -723,11 +723,15 @@ Padrão de `_CheckTile` para exibir o resultado de uma checagem por endpoint.
 - **Progresso de refresh:** `LinearProgressIndicator` em `Semantics(liveRegion: true)` acima da lista.
 - **Referência:** `lib/presentation/screens/settings/diagnostics_screen.dart`.
 
+### Health — progresso e resultados
+
+- Etapas de checagem, resultados anteriores, avisos e estados vazio/erro compartilham uma única área rolável; nenhum painel de progresso deve impedir o acesso ao resultado em paisagem ou com texto ampliado.
+
 ### System Overview — Disk & Library
 
 Card multi-seção por instância para storage e biblioteca.
 
-- **Disco:** `LinearProgressIndicator` (`minHeight: 6`) por root folder, com `ClipRRect(borderRadius: 2)` e label "Used X (NN%)" + "Y free of Z".
+- **Disco:** `LinearProgressIndicator` (`minHeight: 6`) por root folder, com `ClipRRect(borderRadius: 2)` e label "Used X (NN%)" + "Y free of Z". Preservar a última lista disponível durante refresh; exibir carregamento isolado apenas quando ainda não há resposta.
 - **Biblioteca:** `Wrap` de métricas (filmes/séries/episódios + tamanho) em `_Metric` chips (`surfaceContainerHighest`).
 - **Falhas parciais:** `Container` com fundo `errorContainer` + `Icons.warning_amber_rounded` listando mensagens.
 - **Versão:** badge em `secondaryContainer` no header.
@@ -821,6 +825,8 @@ Escolha o feedback pela natureza do trabalho, não por um tempo arbitrário:
 | Sem dados | `EmptyState` com ícone, mensagem e ação pertinente. |
 
 **Componente de referência:** `lib/presentation/shared/widgets/operation_progress_dialog.dart`.
+
+Folhas modais que aguardam comandos remotos devem bloquear também o arraste de fechamento da rota (não apenas o botão voltar). Use fechamento explícito enquanto o formulário estiver ocioso. O progresso de uma folha compacta deve respeitar seu tamanho natural; falhas de envio permanecem visíveis dentro da folha.
 Informe `labels` somente para itens cuja conclusão é observável; sem labels,
 o componente apresenta a espera pelo servidor. Contabilize falhas como
 tentativas encerradas, mas nunca como sucesso. Mantenha itens não tentados

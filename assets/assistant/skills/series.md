@@ -35,11 +35,11 @@ description: Adicionar/detalhes/episódios/editar/deletar série, discover busca
    - **Quality Profile:** dropdown listando perfis do Sonarr.
    - **Root Folder:** dropdown com pastas destino.
    - **Tags:** chips das tags da instância (aparece só quando o Sonarr tem tags cadastradas). A lista é relida do servidor ao abrir o formulário, então uma tag criada depois do teste de conexão também aparece.
-10. Tocar **"Add"** no canto superior direito (vira spinner enquanto envia).
+10. Tocar **"Add"** no canto superior direito (mostra uma barra indeterminada com o envio da solicitação e, após aceite, a atualização da biblioteca).
 11. Snackbar confirma "Series added successfully" e a lista atualiza.
 
 **Observações:**
-- Série é adicionada ao Sonarr imediatamente.
+- O aceite da inclusão no Sonarr não confirma download dos episódios. Se a atualização da biblioteca falhar após o aceite, atualize a lista antes de tentar novamente.
 - O tipo de série afeta como o Sonarr renomeia e busca episódios.
 - "Season Folder" ON recomendado para organização clara no disco.
 - Se faltar quality profile ou root folder, o app avisa "Please select a series, quality profile, and root folder" e não envia.
@@ -255,11 +255,11 @@ Ao tocar em uma série, abre a tela **SeriesDetailsScreen** com layout em scroll
 
 4. Se você **alterou Root Folder** e há episódios já baixados:
    - Um **diálogo de confirmação** aparece: "Move Files?"
-   - **"Yes":** Move arquivos fisicamente.
+   - **"Yes":** Solicita ao servidor que mova os arquivos.
    - **"No":** Apenas atualiza banco de dados.
 
 5. Tocar **"Save"** (ícone de checkmark ou botão no rodapé).
-   - Snackbar confirma "Series updated successfully".
+   - Exibe progresso indeterminado do envio da movimentação, com origem e destino. O aviso confirma apenas o aceite da solicitação, não o movimento físico; confirme a conclusão no Sonarr.
 
 **Observações:**
 - Tipo de série é importante: mudar de Standard para Anime afeta toda a estrutura de nomeação.

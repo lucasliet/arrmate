@@ -225,12 +225,7 @@ class _QBittorrentTabState extends ConsumerState<QBittorrentTab> {
   }
 
   void _showAddTorrentSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => const AddTorrentSheet(),
-    );
+    AddTorrentSheet.show(context);
   }
 
   void _showTorrentDetails(
