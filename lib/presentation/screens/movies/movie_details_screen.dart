@@ -21,6 +21,7 @@ import '../../shared/widgets/person_library_sheet.dart';
 import '../../shared/widgets/releases_sheet.dart';
 import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../shared/widgets/seeding_warning_dialog.dart';
+import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media/poster_viewer.dart';
 import '../../widgets/poster_network_image.dart';
@@ -448,7 +449,7 @@ class MovieDetailsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          return AlertDialog(
+          return AppAlertDialog(
             title: Text(context.l10n.moviesDeleteMovieTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -536,7 +537,7 @@ class MovieDetailsScreen extends ConsumerWidget {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.commonDeleteFiles),
         content: Text(context.l10n.moviesDeleteFilesConfirm(movie.title)),
         actions: [
@@ -601,7 +602,7 @@ class MovieDetailsScreen extends ConsumerWidget {
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.moviesPurgeTitle),
         content: Text(context.l10n.moviesPurgeConfirm(movie.title)),
         actions: [

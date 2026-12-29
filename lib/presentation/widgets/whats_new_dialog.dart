@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/services/logger_service.dart';
 import '../../core/services/update_service.dart';
+import 'app_alert_dialog.dart';
 
 /// Dialog that presents the changelog of the running version when the user
 /// has not seen it yet, typically right after installing an update.
@@ -40,7 +41,7 @@ class WhatsNewDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    return AlertDialog(
+    return AppAlertDialog(
       icon: const Icon(Icons.new_releases_rounded),
       title: Text(context.l10n.whatsNewTitle(release.version)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),

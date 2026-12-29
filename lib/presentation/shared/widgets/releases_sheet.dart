@@ -7,6 +7,7 @@ import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/l10n/error_messages.dart';
 import 'package:arrmate/presentation/shared/providers/releases_provider.dart';
 import 'package:arrmate/presentation/shared/widgets/filter_sections.dart';
+import 'package:arrmate/presentation/widgets/app_alert_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -109,7 +110,7 @@ class _ReleasesSheetState extends ConsumerState<ReleasesSheet> {
         builder: (dialogContext) {
           final l10n = dialogContext.l10n;
           final theme = Theme.of(dialogContext);
-          return AlertDialog(
+          return AppAlertDialog(
             title: Text(l10n.releasesDownloadTitle),
             content: SingleChildScrollView(
               child: Column(

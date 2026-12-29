@@ -1133,8 +1133,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get instanceSave => 'Salvar instância';
 
   @override
-  String get instanceSetUpLibraryAutoUpdate =>
-      'Configurar atualização automática da biblioteca';
+  String get instanceSetUpLibraryAutoUpdate => 'Ativar atualização automática';
 
   @override
   String instanceSetupFailed(String error) {
@@ -2268,8 +2267,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Quando o servidor Radarr/Sonarr é atualizado';
 
   @override
-  String get notificationSettingsAutoConfigure =>
-      'Configurar instâncias *arr automaticamente';
+  String get notificationSettingsAutoConfigure => 'Configurar automaticamente';
 
   @override
   String get notificationSettingsAutoConfiguring =>
@@ -6771,8 +6769,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get instanceSave => 'Salvar instância';
 
   @override
-  String get instanceSetUpLibraryAutoUpdate =>
-      'Configurar atualização automática da biblioteca';
+  String get instanceSetUpLibraryAutoUpdate => 'Ativar atualização automática';
 
   @override
   String instanceSetupFailed(String error) {
@@ -7906,8 +7903,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Quando o servidor Radarr/Sonarr é atualizado';
 
   @override
-  String get notificationSettingsAutoConfigure =>
-      'Configurar instâncias *arr automaticamente';
+  String get notificationSettingsAutoConfigure => 'Configurar automaticamente';
 
   @override
   String get notificationSettingsAutoConfiguring =>

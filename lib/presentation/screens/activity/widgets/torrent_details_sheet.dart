@@ -11,6 +11,7 @@ import '../../../providers/data_providers.dart';
 import '../../../providers/instances_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../shared/widgets/seeding_warning_dialog.dart';
+import '../../../widgets/app_alert_dialog.dart';
 import '../providers/qbittorrent_provider.dart';
 import '../providers/torrent_file_providers.dart';
 import '../qbittorrent/change_location_sheet.dart';
@@ -416,32 +417,30 @@ class _TorrentDetailsBody extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const ValueKey('torrent-copy-magnet-button'),
-                            onPressed: torrent.magnetUri.isEmpty
-                                ? null
-                                : () => _copyMagnetLink(context),
-                            icon: const Icon(Icons.link),
-                            label: Text(context.l10n.torrentCopyMagnet),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const ValueKey('torrent-export-file-button'),
-                            // The client has no .torrent file to hand over
-                            // until it holds the metadata.
-                            onPressed: torrent.lacksMetadata
-                                ? null
-                                : () => _exportTorrentFile(context, ref),
-                            icon: const Icon(Icons.file_download_outlined),
-                            label: Text(context.l10n.torrentExportFile),
-                          ),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('torrent-copy-magnet-button'),
+                        onPressed: torrent.magnetUri.isEmpty
+                            ? null
+                            : () => _copyMagnetLink(context),
+                        icon: const Icon(Icons.link),
+                        label: Text(context.l10n.torrentCopyMagnet),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('torrent-export-file-button'),
+                        // The client has no .torrent file to hand over
+                        // until it holds the metadata.
+                        onPressed: torrent.lacksMetadata
+                            ? null
+                            : () => _exportTorrentFile(context, ref),
+                        icon: const Icon(Icons.file_download_outlined),
+                        label: Text(context.l10n.torrentExportFile),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     if (torrent.isComplete)
@@ -576,7 +575,7 @@ class _TorrentDetailsBody extends ConsumerWidget {
           return Semantics(
             identifier: SemanticsIdentifiers.torrentRemoveDialog,
             container: true,
-            child: AlertDialog(
+            child: AppAlertDialog(
               title: Text(context.l10n.torrentRemoveTitle),
               content: Column(
                 mainAxisSize: MainAxisSize.min,

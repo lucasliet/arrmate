@@ -1135,7 +1135,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get instanceSetUpLibraryAutoUpdate =>
-      'Configurar actualización automática de la biblioteca';
+      'Activar actualización automática';
 
   @override
   String instanceSetupFailed(String error) {
@@ -2259,8 +2259,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuando se actualiza el servidor de Radarr/Sonarr';
 
   @override
-  String get notificationSettingsAutoConfigure =>
-      'Configurar instancias *arr automáticamente';
+  String get notificationSettingsAutoConfigure => 'Configurar automáticamente';
 
   @override
   String get notificationSettingsAutoConfiguring =>

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/extensions/context_extensions.dart';
 import '../../providers/notifications_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/common_widgets.dart';
 import 'widgets/notification_card.dart';
 
@@ -101,7 +102,7 @@ class NotificationsScreen extends ConsumerWidget {
   void _showClearAllDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.notificationsClearAllTitle),
         content: Text(context.l10n.notificationsClearAllConfirm),
         actions: [

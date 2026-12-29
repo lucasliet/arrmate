@@ -19,6 +19,7 @@ import '../../providers/settings_provider.dart';
 import '../../screens/activity/providers/qbittorrent_provider.dart';
 import '../../screens/movies/providers/movies_provider.dart';
 import '../../screens/series/providers/series_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 import 'seeding_warning_dialog.dart';
 import 'operation_progress_dialog.dart';
 
@@ -1655,7 +1656,7 @@ class BatchActionsHandler {
       builder: (context) => Semantics(
         identifier: SemanticsIdentifiers.batchConfirmDialog,
         container: true,
-        child: AlertDialog(
+        child: AppAlertDialog(
           title: Text(title),
           content: Text(content),
           actions: [
@@ -1689,7 +1690,7 @@ class BatchActionsHandler {
         builder: (context, setState) => Semantics(
           identifier: SemanticsIdentifiers.batchDeleteDialog,
           container: true,
-          child: AlertDialog(
+          child: AppAlertDialog(
             title: Text(title),
             content: Column(
               mainAxisSize: MainAxisSize.min,

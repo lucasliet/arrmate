@@ -144,6 +144,8 @@ void main() {
       Future<void> tapAction(WidgetTester tester, String key) async {
         final button = find.byKey(ValueKey(key));
         await tester.scrollUntilVisible(button, 200);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
         await tester.tap(button);
         await tester.pumpAndSettle();
       }

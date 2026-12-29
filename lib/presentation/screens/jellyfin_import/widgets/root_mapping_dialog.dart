@@ -4,6 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/jellyfin_root_mapping_store.dart';
 import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../domain/models/models.dart';
+import '../../../widgets/app_alert_dialog.dart';
 
 /// Opens the persistent fallback editor. The IDs and selected root are captured
 /// before showing the dialog, so changing another tab cannot affect its scope.
@@ -98,7 +99,7 @@ Future<void> editJellyfinRootMapping(
 
         return PopScope(
           canPop: !saving,
-          child: AlertDialog(
+          child: AppAlertDialog(
             title: Text(l10n.jellyfinImportMapping),
             content: SingleChildScrollView(
               child: Column(
