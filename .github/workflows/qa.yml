@@ -42,7 +42,7 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName,title,body,closingIssuesReferences > "$RUNNER_TEMP/qa-plan/metadata.json"
           jq -e --arg sha "$HEAD_SHA" '.state == "OPEN" and .headRefOid == $sha and .baseRefName == "main"' "$RUNNER_TEMP/qa-plan/metadata.json" >/dev/null
-          jq -r '.closingIssuesReferences[]? | select(.repository.nameWithOwner == env.GITHUB_REPOSITORY) | .number' "$RUNNER_TEMP/qa-plan/metadata.json" | while read -r n; do
+          python3 tool/qa/qa.py linked-issues "$RUNNER_TEMP/qa-plan/metadata.json" "$GITHUB_REPOSITORY" | while read -r n; do
             gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json number,title,body >> "$RUNNER_TEMP/qa-plan/metadata.json"
           done
           python3 tool/qa/qa.py context "$GITHUB_WORKSPACE" "$BASE_SHA" "$HEAD_SHA" "$RUNNER_TEMP/qa-plan/metadata.json" "$RUNNER_TEMP/qa-plan/prompt.txt"

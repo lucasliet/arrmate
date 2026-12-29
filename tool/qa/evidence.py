@@ -17,8 +17,8 @@ TOKEN_PATTERNS = (
     re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,}|sk-(?:ant-)?[A-Za-z0-9_-]{12,}|AKIA[A-Z0-9]{16})\b'),
     re.compile(r'\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b'),
     re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----'),
-    re.compile(r'(?i)(\b(?:bearer|basic)\s+)(?!\[REDACTED\])([A-Za-z0-9_+/=.\-]{8,})'),
-    re.compile(r'(?i)(\b(?:[A-Za-z0-9_.-]*?(?:api[_-]?key|access[_-]?key|authorization|token|password|passwd|secret|cookie|session[_-]?id)[A-Za-z0-9_.-]*)["\']?\s*[:=]\s*["\']?)(?!\[REDACTED\])([^\s"\',;<>}\]]{4,})'),
+    re.compile(r'(?i)(\b(?:bearer|basic(?!\s+information\b))\s+)(?!\[REDACTED\])([A-Za-z0-9_+/=.\-]{8,})'),
+    re.compile(r'(?i)(\b(?:[A-Za-z0-9_.-]*?(?:api[ _-]?key|access[_-]?key|authorization|token|password|passwd|secret|cookie|session[_-]?id)[A-Za-z0-9_.-]*)(?:\\?["\'])?\s*[:=]\s*(?:\\?["\'])?)(?!\[REDACTED\])((?:[^\s"\',;<>}\\\]]|\\(?!["\'])){4,})'),
     re.compile(r'(?i)(https?://)([^\s/@:]+:[^\s/@]+)@'),
 )
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')

@@ -2,10 +2,10 @@ name: QA workflow validation
 on:
   pull_request:
     branches: [main]
-    paths: ['tool/qa/**', '.github/workflows/qa*.yml']
+    paths: ['tool/qa/**', 'tool/e2e/**', '.github/workflows/qa*.yml']
   push:
     branches: [main]
-    paths: ['tool/qa/**', '.github/workflows/qa*.yml']
+    paths: ['tool/qa/**', 'tool/e2e/**', '.github/workflows/qa*.yml']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,12 @@ jobs:
           python-version: '3.12'
       - run: |
           python3 -m pip install --only-binary=:all: Pillow==13.0.0 PyYAML==6.0.3
+          sudo apt-get update -q
+          sudo apt-get install -y tesseract-ocr
+      - name: Validate QA workflow syntax and shell scripts
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/qa.yml .github/workflows/qa-validation.yml
+          shellcheck tool/qa/execute.sh tool/qa/publish.sh
       - name: Validate QA helpers
         run: |
           python3 -m unittest discover -s tool/qa -p '*_test.py' -v

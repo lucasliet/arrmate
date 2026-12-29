@@ -32,7 +32,17 @@ if [ "$build" -eq 0 ]; then
   fi
   run bash -c 'python3 tool/e2e/mock/server.py > /evidence/media-lab-server.log 2>&1 & pid=$!; trap "kill $pid 2>/dev/null || true" EXIT; for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:7878/ping >/dev/null; then exec_check=1; break; fi; sleep 1; done; test "${exec_check:-0}" = 1 && sh tool/e2e/smoke.sh' > "$evidence/media-lab.log" 2>&1
   api=$?
-  run flutter build linux --debug --no-pub -t lib/main_agent.dart --dart-define=ARRMATE_AGENT_API=true > "$evidence/linux-build.log" 2>&1
+  # Flutter's Linux debug CMake directory is build/linux/<arch>/debug.
+  # Seed only the fixed, trusted dependency; no CMake/PR code runs online.
+  run bash -euc '
+    case "$(uname -m)" in
+      x86_64) arch=x64 ;;
+      aarch64) arch=arm64 ;;
+      *) echo "Unsupported Linux architecture" >&2; exit 1 ;;
+    esac
+    install -D /opt/qa-deps/mimalloc-2.1.2.tar.gz "build/linux/$arch/debug/mimalloc-2.1.2.tar.gz"
+    exec flutter build linux --debug --no-pub -t lib/main_agent.dart --dart-define=ARRMATE_AGENT_API=true
+  ' > "$evidence/linux-build.log" 2>&1
   linux_build=$?
   if [ "$linux_build" -eq 0 ]; then
     run python3 tool/e2e/agent_smoke.py --skip-build --report /evidence/linux-smoke.json --app-log /evidence/linux-app.log --mock-log /evidence/linux-mock.log > "$evidence/linux-smoke.log" 2>&1

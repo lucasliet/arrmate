@@ -60,12 +60,22 @@ def prepare(plan_path, work):
     if target.parent.is_symlink() or target.exists() or target.is_symlink():
         raise ValueError('Unsafe generated-test destination')
     target.mkdir()
+    (target / 'qa_fonts.dart').write_bytes(Path(__file__).with_name('qa_fonts.dart').read_bytes())
     for t in tests:
         (target / t['name']).write_text(t['source'])
 
 
 def machine_results(path):
-    events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    """Read test-machine JSONL and ignore Flutter's separate daemon events."""
+    events = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        # flutter test --machine also emits daemon notifications as JSON arrays.
+        # They are not test-runner events and must not affect the verdict.
+        if isinstance(event, dict):
+            events.append(event)
     tests = {e['test']['id']: e['test'] for e in events if e.get('type') == 'testStart'}
     suites = {e['suite']['id']: e['suite']['path'] for e in events if e.get('type') == 'suite'}
     totals = {'passed': 0, 'failed': 0, 'skipped': 0}
@@ -73,12 +83,15 @@ def machine_results(path):
     for e in events:
         if e.get('type') != 'testDone' or e.get('hidden'):
             continue
-        t = tests.get(e['testID'], {})
-        path = Path(suites.get(t.get('suiteID'), 'unknown')).name
+        t = tests[e['testID']]
+        path = Path(suites[t['suiteID']]).name
         key = 'skipped' if e.get('skipped') else 'passed' if e.get('result') == 'success' else 'failed'
         totals[key] += 1
         files.setdefault(path, {'passed': 0, 'failed': 0, 'skipped': 0})[key] += 1
-    return totals, files, any(e.get('type') == 'done' and e.get('success') is True for e in events)
+    completed = [e['success'] for e in events if e.get('type') == 'done']
+    if any(type(success) is not bool for success in completed):
+        raise ValueError('Invalid test-machine completion event')
+    return totals, files, all(completed) if completed else None
 
 
 def summarize(plan_path, evidence, analyze, test, smoke, api, build=0):
@@ -86,25 +99,35 @@ def summarize(plan_path, evidence, analyze, test, smoke, api, build=0):
     cases, counts = [], {'passed': 0, 'failed': 0, 'skipped': 0}
     reason = 'Missing or incomplete generated tests'
     gaps = []
+    executed_failure = any(c not in (0, 125) for c in (build, analyze, test, smoke, api))
     try:
         plan = json.loads(plan_path.read_text())
-        gaps = plan.get('unverified', [])
+        if isinstance(plan, dict) and isinstance(plan.get('unverified'), list) and all(isinstance(gap, str) for gap in plan['unverified']):
+            gaps = plan['unverified']
         generated = validate_plan(plan)
-        counts, files, complete = machine_results(evidence / 'tests.jsonl')
-        for t in generated:
-            result = files.get(t['name'], {})
-            screenshots = [s for s in t['screenshots'] if valid_png(evidence / s)]
-            status = ('FAIL' if result.get('failed') else 'PASS' if result.get('passed') and not result.get('skipped') and len(screenshots) == len(t['screenshots']) else 'BLOCKED')
-            cases.append({'scenario': t['scenario'], 'kind': t['kind'], 'status': status, 'screenshots': screenshots})
-        if counts['failed'] or any(c not in (0, 125) for c in (build, analyze, smoke, api)) or any(c['status'] == 'FAIL' for c in cases):
-            verdict, reason = 'FAIL', 'One or more executed checks failed'
-        elif test == smoke == api == analyze == build == 0 and complete and not plan['unverified'] and all(c['status'] == 'PASS' for c in cases):
-            verdict, reason = 'PASS', 'Acceptance and regression checks passed using mocks'
-        else:
-            reason = 'Incomplete run, skipped checks, missing evidence or unverified acceptance criteria'
     except (OSError, ValueError, KeyError, TypeError):
-        if any(c not in (0, 125) for c in (build, analyze, smoke, api)):
-            verdict, reason = 'FAIL', 'An executed baseline check failed'
+        generated = []
+    if generated and test != 125:
+        try:
+            counts, files, complete = machine_results(evidence / 'tests.jsonl')
+        except (OSError, ValueError, KeyError, TypeError):
+            # The generated command ran, so malformed/missing machine output
+            # is an executed failure, not a missing or skipped QA plan.
+            verdict, reason = 'FAIL', 'Invalid or missing test-machine output'
+        else:
+            for t in generated:
+                result = files.get(t['name'], {})
+                screenshots = [s for s in t['screenshots'] if valid_png(evidence / s)]
+                status = ('FAIL' if result.get('failed') else 'PASS' if result.get('passed') and not result.get('skipped') and len(screenshots) == len(t['screenshots']) else 'BLOCKED')
+                cases.append({'scenario': t['scenario'], 'kind': t['kind'], 'status': status, 'screenshots': screenshots})
+            if executed_failure or counts['failed'] or complete is False or any(c['status'] == 'FAIL' for c in cases):
+                verdict, reason = 'FAIL', 'One or more executed checks failed'
+            elif test == smoke == api == analyze == build == 0 and complete is True and not gaps and all(c['status'] == 'PASS' for c in cases):
+                verdict, reason = 'PASS', 'Acceptance and regression checks passed using mocks'
+            else:
+                reason = 'Incomplete run, skipped checks, missing evidence or unverified acceptance criteria'
+    elif executed_failure:
+        verdict, reason = 'FAIL', 'An executed check failed'
     result = {'status': verdict, 'reason': reason, 'counts': counts, 'cases': cases,
               'unverified': gaps, 'checks': {'build_runner': build, 'analyze': analyze, 'generated': test, 'linux_smoke': smoke, 'media_lab': api}}
     (evidence / 'summary.json').write_text(json.dumps(result, indent=2) + '\n')
@@ -113,6 +136,22 @@ def summarize(plan_path, evidence, analyze, test, smoke, api, build=0):
 
 def valid_png(path):
     return path.is_file() and not path.is_symlink() and path.stat().st_size <= 10 * 1024 * 1024 and path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+
+
+def linked_issue_numbers(metadata, repository):
+    """Return only explicitly linked issues in the authorized repository."""
+    seen = set()
+    for issue in metadata.get('closingIssuesReferences') or []:
+        repo = issue.get('repository') or {}
+        # gh returns repository.owner.login and repository.name, not
+        # necessarily the GraphQL repository.nameWithOwner field.
+        owner = (repo.get('owner') or {}).get('login')
+        name = repo.get('name')
+        full_name = f'{owner}/{name}' if owner and name else repo.get('nameWithOwner')
+        number = issue.get('number')
+        if isinstance(full_name, str) and full_name.lower() == repository.lower() and type(number) is int and number > 0 and number not in seen:
+            seen.add(number)
+            yield number
 
 
 def context(repo, base, head, metadata, out):
@@ -155,6 +194,7 @@ def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='mode', required=True)
     sub.add_parser('schema')
+    i = sub.add_parser('linked-issues'); i.add_argument('metadata', type=Path); i.add_argument('repository')
     v = sub.add_parser('validate'); v.add_argument('plan', type=Path)
     v = sub.add_parser('prepare'); v.add_argument('plan', type=Path); v.add_argument('work', type=Path)
     v = sub.add_parser('context'); v.add_argument('repo', type=Path); v.add_argument('base'); v.add_argument('head'); v.add_argument('metadata', type=Path); v.add_argument('out', type=Path)
@@ -164,6 +204,8 @@ def main():
     v.add_argument('--build', type=int, default=0)
     a = p.parse_args()
     if a.mode == 'schema': print(json.dumps(SCHEMA))
+    elif a.mode == 'linked-issues':
+        for number in linked_issue_numbers(json.loads(a.metadata.read_text()), a.repository): print(number)
     elif a.mode == 'validate': validate_plan(json.loads(a.plan.read_text()))
     elif a.mode == 'prepare': prepare(a.plan, a.work)
     elif a.mode == 'context': context(a.repo, a.base, a.head, a.metadata, a.out)

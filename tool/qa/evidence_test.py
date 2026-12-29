@@ -1,11 +1,12 @@
 """Regression checks for evidence publication and repository restrictions."""
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from PIL import Image, PngImagePlugin
+from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 import yaml
 import evidence
 import publish
@@ -20,6 +21,29 @@ class EvidenceSafetyTests(unittest.TestCase):
         for value in (fixture, 'abcdefghijk', 'mock-secret-123', 'name:pass', 'synthetic-value-xyz'):
             self.assertNotIn(value, clean)
         self.assertEqual(clean, evidence.redact(clean))
+
+    def test_escaped_json_and_ocr_style_key_labels(self):
+        payload = json.dumps({'message': json.dumps({'apiKey': 'fixture-only-value'})})
+        redacted = evidence.redact(payload)
+        self.assertNotIn('fixture-only-value', redacted)
+        self.assertEqual(json.loads(json.loads(redacted)['message'])['apiKey'], '[REDACTED]')
+        self.assertEqual(evidence.redact('API Key: fixture-only-value'), 'API Key: [REDACTED]')
+        self.assertEqual(evidence.redact('Basic information'), 'Basic information')
+        self.assertEqual(evidence.redact(redacted), redacted)
+
+    @unittest.skipUnless(shutil.which('tesseract'), 'Tesseract unavailable')
+    def test_real_ocr_accepts_safe_image_and_withholds_key_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            font = ImageFont.load_default(size=48)
+            for name, label in [('safe', 'Basic information'),
+                                ('unsafe', 'API Key: fixture-secret-12345')]:
+                image = Image.new('RGB', (1000, 200), 'white')
+                ImageDraw.Draw(image).text((30, 60), label, font=font, fill='black')
+                image.save(d/f'{name}.png')
+            self.assertTrue(evidence.clean_png_chunks(evidence.canonical_image(d/'safe.png')))
+            with self.assertRaises(ValueError):
+                evidence.canonical_image(d/'unsafe.png')
 
     def test_metadata_removed_pixels_preserved_and_duplicate_eliminated(self):
         with tempfile.TemporaryDirectory() as tmp:

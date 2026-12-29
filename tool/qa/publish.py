@@ -41,7 +41,8 @@ def validate(path, allow_missing_summary=False):
 
 def text(value):
     # Escape user/model strings; no mentions, HTML, links or table injection.
-    return escape(str(value)[:240]).replace('@', '&#64;').replace('|', '&#124;').replace('\n', ' ').replace('\r', ' ').replace('[', '&#91;').replace(']', '&#93;').replace('`', '&#96;')
+    safe = re.sub(r'(?i)\b(https?|ftp)://', r'\1[:]//', str(value)[:240])
+    return escape(safe).replace('@', '&#64;').replace('|', '&#124;').replace('\n', ' ').replace('\r', ' ').replace('[', '&#91;').replace(']', '&#93;').replace('`', '&#96;')
 
 
 def report(path, sha, link, execute_ok, prefix=""):

@@ -46,7 +46,7 @@ class PlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); (root/'test').mkdir(); p=root/'plan.json'; p.write_text(json.dumps(plan()))
             qa.prepare(p,root)
-            self.assertEqual(sorted(x.name for x in (root/'test/qa_generated').iterdir()), ['baseline_test.dart','feature_test.dart'])
+            self.assertEqual(sorted(x.name for x in (root/'test/qa_generated').iterdir()), ['baseline_test.dart','feature_test.dart','qa_fonts.dart'])
             with self.assertRaises(ValueError): qa.prepare(p,root)
 
 
@@ -71,6 +71,54 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(self.evaluate(p={'tests':[],'unverified':['no provider']}),'BLOCKED')
 
 
+    def test_flutter_daemon_array_events_do_not_break_results(self):
+        mixed = [[{'event': 'test.startedProcess', 'params': {'testID': 'mock'}}],
+                 *events(), [{'event': 'test.finishedProcess'}]]
+        self.assertEqual(self.evaluate(results=mixed), 'PASS')
+        self.assertEqual(self.evaluate(results=[mixed[0], *events(failure=True)], rc=(0, 1, 0, 0)), 'FAIL')
+
+    def test_nonzero_test_exit_or_failed_done_never_passes(self):
+        self.assertEqual(self.evaluate(results=events(), rc=(0, 1, 0, 0)), 'FAIL')
+        self.assertEqual(self.evaluate(results=events()[:-1]+[{'type':'done','success':False}]), 'FAIL')
+
+    def test_invalid_machine_stream_is_an_executed_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            p = d / 'plan.json'
+            p.write_text(json.dumps(plan()))
+            for contents in ('not JSON', '{"type":"testDone","testID":123}', '{"type":"done","success":"yes"}'):
+                with self.subTest(contents=contents):
+                    (d / 'tests.jsonl').write_text(contents)
+                    self.assertEqual(qa.summarize(p, d, 0, 1, 0, 0), 'FAIL')
+                    result = json.loads((d/'summary.json').read_text())
+                    self.assertEqual(result['reason'], 'Invalid or missing test-machine output')
+            (d/'tests.jsonl').unlink()
+            self.assertEqual(qa.summarize(p, d, 0, 0, 0, 0), 'FAIL')
+            self.assertEqual(qa.summarize(p, d, 0, 125, 0, 0), 'BLOCKED')
+
+
+class LinkedIssueTests(unittest.TestCase):
+    def test_gh_rest_shape_and_cross_repo_filter(self):
+        metadata = {'closingIssuesReferences': [
+            {'number': 2, 'repository': {'name': 'arrmate', 'owner': {'login': 'lucasliet'}}},
+            {'number': 3, 'repository': {'nameWithOwner': 'LucasLiet/ArrMate'}},
+            {'number': 4, 'repository': {'name': 'arrmate', 'owner': {'login': 'other'}}},
+            {'number': 5, 'repository': {'name': 'another', 'owner': {'login': 'lucasliet'}}},
+            {'number': 2, 'repository': {'name': 'arrmate', 'owner': {'login': 'lucasliet'}}},
+            {'number': '7; echo', 'repository': {'nameWithOwner': 'lucasliet/arrmate'}},
+            {'number': 0, 'repository': {'nameWithOwner': 'lucasliet/arrmate'}},
+            {'number': 6, 'repository': {}},
+        ]}
+        self.assertEqual(list(qa.linked_issue_numbers(metadata, 'lucasliet/arrmate')), [2, 3])
+        self.assertEqual(list(qa.linked_issue_numbers({}, 'lucasliet/arrmate')), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'metadata.json'
+            path.write_text(json.dumps(metadata))
+            result = subprocess.run(['python3', str(Path(qa.__file__)), 'linked-issues', str(path), 'lucasliet/arrmate'],
+                                    text=True, capture_output=True, check=True)
+            self.assertEqual(result.stdout.splitlines(), ['2', '3'])
+
+
 class EvidenceTests(unittest.TestCase):
     def test_rejects_symlinks_and_executable_files(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -81,9 +129,10 @@ class EvidenceTests(unittest.TestCase):
 
     def test_report_does_not_trust_pass_on_failed_job(self):
         with tempfile.TemporaryDirectory() as tmp:
-            d=Path(tmp); (d/'summary.json').write_text(json.dumps({'status':'PASS','cases':[{'scenario':'@all | <script>','kind':'acceptance','status':'PASS'}]}))
+            d=Path(tmp); (d/'summary.json').write_text(json.dumps({'status':'PASS','cases':[{'scenario':'@all | <script> https://example.invalid/unsafe','kind':'acceptance','status':'PASS'}]}))
             report,status=publish.report(d,'a'*40,'https://github.com/example/project/tree/abc',False)
             self.assertEqual(status,'BLOCKED'); self.assertNotIn('@all',report); self.assertNotIn('<script>',report)
+            self.assertNotIn('https://example.invalid/unsafe', report)
             self.assertIn('<!-- arrmate-qa:',report)
 
 class PublisherGateTests(unittest.TestCase):
