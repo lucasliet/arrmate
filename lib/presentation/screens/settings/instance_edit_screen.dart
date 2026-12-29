@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/services/jellyfin_connect_setup_service.dart';
@@ -17,6 +18,7 @@ import '../../providers/instances_provider.dart';
 import '../../providers/jellyfin_session_state_provider.dart';
 import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../tour/app_tour_keys.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Screen for creating, editing, and deleting Radarr/Sonarr/qBittorrent/
 /// Jellyfin instances.
@@ -774,28 +776,33 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
           children: [
             SegmentedButton<InstanceType>(
               key: tourKeys.instanceTypeSelectorKey,
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(
                   value: InstanceType.radarr,
-                  label: Text('Radarr'),
-                  icon: Icon(Icons.movie),
+                  label: _TypeSegmentLabel(Icons.movie, 'Radarr'),
                 ),
                 ButtonSegment(
                   value: InstanceType.sonarr,
-                  label: Text('Sonarr'),
-                  icon: Icon(Icons.tv),
+                  label: _TypeSegmentLabel(Icons.tv, 'Sonarr'),
                 ),
                 ButtonSegment(
                   value: InstanceType.qbittorrent,
-                  label: Text('qBittorrent'),
-                  icon: Icon(Icons.download),
+                  label: _TypeSegmentLabel(Icons.download, 'qBittorrent'),
                 ),
                 ButtonSegment(
                   value: InstanceType.jellyfin,
-                  label: Text('Jellyfin'),
-                  icon: Icon(Icons.dns),
+                  label: _TypeSegmentLabel(Icons.dns, 'Jellyfin'),
                 ),
               ],
+              style: SegmentedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: paddingXs,
+                  vertical: paddingSm,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.standard,
+              ),
               selected: {_type},
               onSelectionChanged: (Set<InstanceType> newSelection) {
                 setState(() {
@@ -982,8 +989,8 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceEvenly,
                     children: [
                       TextButton.icon(
                         onPressed: _addHeaderDialog,
@@ -1055,7 +1062,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     await showDialog(
       context: context,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceAddHeader),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1108,7 +1115,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     await showDialog(
       context: context,
       useRootNavigator: true,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceBasicAuthTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1207,7 +1214,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
   void _confirmDelete() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.instanceDeleteTitle),
         content: Text(
           _type == InstanceType.jellyfin
@@ -1317,4 +1324,27 @@ bool _isSensitiveInstanceHeader(String name) {
       lower.contains('secret') ||
       lower.contains('key') ||
       lower.contains('password');
+}
+
+/// Service icon above its name, so that four services fit a phone width.
+class _TypeSegmentLabel extends StatelessWidget {
+  final IconData icon;
+  final String name;
+
+  const _TypeSegmentLabel(this.icon, this.name);
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon),
+          const SizedBox(height: paddingXs),
+          Text(name, style: Theme.of(context).textTheme.labelMedium),
+        ],
+      ),
+    );
+  }
 }

@@ -6,6 +6,7 @@ import '../../../../domain/models/models.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/instance_tags_provider.dart';
 import '../../providers/instances_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/tags/tag_list.dart';
 import '../../widgets/operation_feedback.dart';
 import 'providers/movie_details_provider.dart';
@@ -90,7 +91,7 @@ class _MovieEditScreenState extends ConsumerState<MovieEditScreen> {
       if (rootFolderChanged && widget.movie.isDownloaded) {
         final confirmMove = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppAlertDialog(
             title: Text(context.l10n.moviesMoveFilesTitle),
             content: Text(context.l10n.moviesMoveFilesConfirm(_rootFolderPath)),
             actions: [

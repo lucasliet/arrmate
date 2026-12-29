@@ -13,6 +13,7 @@ import 'package:arrmate/presentation/shared/widgets/media_torrents_section.dart'
 import '../../../../core/services/playback_launch_service.dart';
 import '../../../l10n/labels.dart';
 import '../../../providers/instances_provider.dart';
+import '../../../widgets/app_alert_dialog.dart';
 import '../providers/movie_details_provider.dart';
 import '../providers/movie_metadata_provider.dart';
 
@@ -242,7 +243,7 @@ class MovieMetadataSection extends ConsumerWidget {
   Future<bool?> _confirmDelete(BuildContext context) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.moviesDeleteFileTitle),
         content: Text(context.l10n.moviesDeleteFileConfirm),
         actions: [

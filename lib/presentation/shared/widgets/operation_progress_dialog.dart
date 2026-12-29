@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Status of an item attempted by an operation.
 enum OperationItemState { pending, verifying, running, succeeded, failed }
@@ -142,22 +142,13 @@ class OperationProgressDialog {
       final completed = succeeded + failed;
       return PopScope(
         canPop: _result != null,
-        child: AlertDialog(
+        child: AppAlertDialog(
           title: Text(title),
           scrollable: true,
-          actionsOverflowAlignment: OverflowBarAlignment.center,
-          actionsOverflowDirection: VerticalDirection.up,
-          actionsOverflowButtonSpacing: paddingSm,
           actions: [
             if (_result != null && _retryAvailable && failed > 0) ...[
               TextButton(onPressed: close, child: Text(l10n.commonClose)),
               FilledButton(
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: paddingMd,
-                    vertical: paddingSm,
-                  ),
-                ),
                 onPressed: () {
                   if (_route.isCurrent) _navigator.pop(true);
                 },

@@ -6,6 +6,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/backup_service.dart';
 import '../../l10n/core_labels.dart';
 import '../../providers/backup_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Settings screen for backup and restore of app data.
 ///
@@ -433,7 +434,7 @@ class BackupScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         key: const Key('backupRestoreConfirmDialog'),
         title: Text(dialogContext.l10n.backupRestoreConfirmTitle),
         content: Column(

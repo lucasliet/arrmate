@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../providers/cache_maintenance_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 /// Displays system diagnostics, server status, and app maintenance controls.
 class SystemManagementScreen extends ConsumerWidget {
@@ -133,7 +134,7 @@ class SystemManagementScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: Text(dialogContext.l10n.systemResetConfirmTitle),
         content: Text(dialogContext.l10n.systemResetConfirmBody),
         actions: [
@@ -171,7 +172,7 @@ class SystemManagementScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return AppAlertDialog(
           title: Text(context.l10n.systemMinimumSeedingDays),
           content: Column(
             mainAxisSize: MainAxisSize.min,

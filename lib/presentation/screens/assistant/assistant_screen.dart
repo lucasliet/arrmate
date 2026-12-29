@@ -14,6 +14,7 @@ import '../../adaptive/content_layout.dart';
 import '../../l10n/core_labels.dart';
 import '../../l10n/error_messages.dart';
 import '../../providers/assistant_provider.dart';
+import '../../widgets/app_alert_dialog.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -649,7 +650,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   ) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(context.l10n.assistantDeleteModelTitle),
         content: Text(context.l10n.assistantDeleteModelContent(model.label)),
         actions: [
@@ -697,7 +698,7 @@ class _DownloadProgressDialogState
 
     return PopScope(
       canPop: state.localizedError(context.l10n) != null,
-      child: AlertDialog(
+      child: AppAlertDialog(
         title: Text(
           context.l10n.assistantDownloadingModel,
           style: theme.textTheme.titleLarge?.copyWith(

@@ -741,7 +741,7 @@ Card multi-seção por instância para storage e biblioteca.
 
 Popup de changelog pós-atualização.
 
-- **Base:** `AlertDialog` com `Icons.new_releases_rounded`.
+- **Base:** `AppAlertDialog` com `Icons.new_releases_rounded` (ver [Botões](#botões)).
 - **barrierDismissible:** `false` (não fecha tocando fora).
 - **insetPadding:** `EdgeInsets.symmetric(horizontal: 16, vertical: 24)` — mesma largura de conteúdo dos cards do Version History (`ListView` com padding 16). O `UpdateDialog` usa o mesmo valor para os dois modais de changelog ficarem alinhados.
 - **Actions:** `TextButton` "Dismiss" + `FilledButton` "View All Versions" (navega para `/settings/version-history`).
@@ -785,6 +785,18 @@ Barra horizontal rolável de filtros do calendário.
 - ✅ Border radius: `BorderRadius.circular(radiusMd)`
 - ✅ Background: `theme.colorScheme.surfaceContainer` ou `surfaceContainerHighest`
 - ✅ Wrap content com `InkWell` para tap effect
+
+### Botões
+
+O alvo é uma tela de **360 px** de largura, em **todos** os idiomas do app. Inglês costuma ser o mais curto: confira pt e es antes de aprovar um texto.
+
+- ✅ O texto do botão ocupa **uma linha só**. Se não couber, encurte o texto (verbo + objeto) ou dê mais largura ao botão; nunca deixe uma palavra partir ao meio
+- ✅ Dois botões lado a lado (`Row` com `Expanded`) apenas quando os dois textos cabem em meia tela; caso contrário, um por linha com largura total
+- ✅ Botões de largura livre no mesmo grupo: `Wrap` com `spacing`/`runSpacing`, nunca `Row`, para descer de linha em vez de estourar
+- ✅ `SegmentedButton` com três ou mais opções nomeadas: ícone acima do nome, `showSelectedIcon: false`, `tapTargetSize: MaterialTapTargetSize.shrinkWrap` e `visualDensity: VisualDensity.standard`, senão a borda corta o ícone (pior no desktop)
+- ✅ Diálogo com duas ou mais ações: use `AppAlertDialog` (`lib/presentation/widgets/app_alert_dialog.dart`), não `AlertDialog`. Lado a lado quando cabem; empilhadas, ficam centralizadas, com `paddingSm` entre elas e a principal em cima
+- ✅ Ordem de `actions`: da menos para a mais importante, com **uma** ação principal em `FilledButton` e a de sair em `TextButton`
+- ✅ Tela ou diálogo com botões novos entra em `_surfaces` no teste `test/presentation/button_layout_test.dart`, que reprova texto quebrado ou estouro em 360 px em cada idioma, e `AlertDialog` com mais de uma ação
 
 ### Bottom Sheets
 
