@@ -5333,6 +5333,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get operationTargetChanged =>
       'O servidor original mudou. Os itens restantes não foram enviados.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'O item original não está mais no catálogo; nada foi repetido.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10664,4 +10668,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get operationTargetChanged =>
       'O servidor original mudou. Os itens restantes não foram enviados.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'O item original não está mais no catálogo; nada foi repetido.';
 }

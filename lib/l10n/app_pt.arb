@@ -1333,5 +1333,6 @@
   "operationVerifying": "Verificando o estado atual do servidor…",
   "operationConfirmedFileDeletes": "Exclusões de arquivos confirmadas: {count}. Solicitações anteriores com falha podem ter removido outros arquivos; verifique o servidor.",
   "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
-  "operationTargetChanged": "O servidor original mudou. Os itens restantes não foram enviados."
+  "operationTargetChanged": "O servidor original mudou. Os itens restantes não foram enviados.",
+  "operationRetryCatalogAbsent": "O item original não está mais no catálogo; nada foi repetido."
 }

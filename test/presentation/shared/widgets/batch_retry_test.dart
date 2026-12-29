@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:arrmate/domain/models/models.dart';
+import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/domain/repositories/movie_repository.dart';
 import 'package:arrmate/domain/repositories/series_repository.dart';
 import 'package:arrmate/presentation/providers/data_providers.dart';
@@ -68,6 +69,13 @@ void main() {
       'new-file',
       'exclusion',
       'initial-target-change',
+      'catalog-absent',
+      'catalog-absent-after-confirm',
+      'catalog-still-present',
+      'catalog-readded',
+      'catalog-read-failed',
+      'catalog-generic-error',
+      'catalog-target-changed',
     ]) {
       testWidgets('${movies ? 'Movies' : 'Series'} retry $scenario', (
         tester,
@@ -78,6 +86,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final mr = _MovieRepo();
         final sr = _SeriesRepo();
+        final instances = _Instances();
         final ms = TourMockData.movies().take(3).toList();
         final ss = TourMockData.series().take(3).toList();
         final writes = <int>[];
@@ -105,6 +114,49 @@ void main() {
         final verificationGate = Completer<void>();
         var secondFailed = false;
         var failedId = 2;
+        var notFoundSeen = false;
+        var verificationReads = 0;
+        final catalogScenario = scenario.startsWith('catalog-');
+        void checkItem(int id) {
+          if (!secondFailed || !catalogScenario || id != failedId) return;
+          if (scenario == 'catalog-absent-after-confirm' &&
+              freshReads.length == 1) {
+            return;
+          }
+          if (scenario == 'catalog-generic-error') {
+            throw StateError('404 fixture proxy error');
+          }
+          notFoundSeen = true;
+          throw const NotFoundError();
+        }
+
+        List<T> currentCatalog<T>(
+          List<T> items,
+          int Function(T) id,
+          T Function(T) readded,
+        ) {
+          if (!notFoundSeen) return List.of(items);
+          verificationReads++;
+          if (scenario == 'catalog-read-failed') throw const ConnectionError();
+          if (scenario == 'catalog-target-changed') {
+            instances.replace(
+              (movies ? _radarr : _sonarr).copyWith(
+                url: 'http://changed.invalid',
+              ),
+            );
+          }
+          if (scenario == 'catalog-still-present') return List.of(items);
+          if (scenario == 'catalog-readded') {
+            return [
+              for (final item in items)
+                id(item) == failedId ? readded(item) : item,
+            ];
+          }
+          return items
+              .where((item) => id(item) != failedId && id(item) != writes.first)
+              .toList();
+        }
+
         Future<void> write(int id) async {
           writes.add(id);
           if (id == failedId && !secondFailed) {
@@ -114,11 +166,24 @@ void main() {
           if (id == failedId) await retryGate.future;
         }
 
-        when(mr.getMovies).thenAnswer((_) async => ms);
-        when(sr.getSeries).thenAnswer((_) async => ss);
+        when(mr.getMovies).thenAnswer(
+          (_) async => currentCatalog(
+            ms,
+            (item) => item.id,
+            (item) => item.copyWith(guid: 99),
+          ),
+        );
+        when(sr.getSeries).thenAnswer(
+          (_) async => currentCatalog(
+            ss,
+            (item) => item.id,
+            (item) => item.copyWith(guid: 99),
+          ),
+        );
         when(() => mr.getMovie(any())).thenAnswer((inv) async {
           final id = inv.positionalArguments.first as int;
           freshReads.add(id);
+          checkItem(id);
           return ms
               .firstWhere((item) => item.id == id)
               .copyWith(monitored: scenario != 'already-applied');
@@ -126,6 +191,7 @@ void main() {
         when(() => sr.getSeriesById(any())).thenAnswer((inv) async {
           final id = inv.positionalArguments.first as int;
           freshReads.add(id);
+          checkItem(id);
           return ss
               .firstWhere((item) => item.id == id)
               .copyWith(monitored: scenario != 'already-applied');
@@ -191,7 +257,6 @@ void main() {
           singleFileWrites.add(inv.positionalArguments.first as int);
           await retryGate.future;
         });
-        final instances = _Instances();
         await tester.pumpWidget(
           RepaintBoundary(
             key: retryEvidenceCapture,
@@ -237,12 +302,13 @@ void main() {
         await tester.tap(cards.at(2));
         await tester.pumpAndSettle();
         if ([
-          'delete',
-          'delete-files',
-          'new-file',
-          'exclusion',
-          'initial-target-change',
-        ].contains(scenario)) {
+              'delete',
+              'delete-files',
+              'new-file',
+              'exclusion',
+              'initial-target-change',
+            ].contains(scenario) ||
+            catalogScenario) {
           await tester.tap(find.text('Delete'));
           await tester.pumpAndSettle();
           await tester.tap(
@@ -324,6 +390,50 @@ void main() {
           verificationGate.complete();
         }
         await tester.pumpAndSettle();
+        if (catalogScenario) {
+          if (scenario == 'catalog-absent-after-confirm') {
+            expect(find.text('Confirm'), findsOneWidget);
+            await tester.tap(find.text('Confirm'));
+            await tester.pumpAndSettle();
+          }
+          expect(writes, [firstId, failedId]);
+          expect(singleFileWrites, isEmpty);
+          expect(freshReads, everyElement(failedId));
+          if (scenario == 'catalog-generic-error') {
+            expect(verificationReads, 0);
+          } else {
+            expect(verificationReads, greaterThanOrEqualTo(1));
+          }
+          final absent = [
+            'catalog-absent',
+            'catalog-absent-after-confirm',
+          ].contains(scenario);
+          expect(
+            find.text(
+              absent
+                  ? 'The original item is no longer in the catalog; nothing was retried.'
+                  : 'The original target or items changed, or their state could not be verified. Nothing was retried.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Retry failed items'), findsNothing);
+          if (absent) {
+            final remainingCards = find.byType(movies ? MovieCard : SeriesCard);
+            final remainingIds = remainingCards
+                .evaluate()
+                .map(
+                  (element) => movies
+                      ? (element.widget as MovieCard).movie.id
+                      : (element.widget as SeriesCard).series.id,
+                )
+                .toList();
+            expect(remainingIds, hasLength(1));
+            expect(remainingIds, isNot(contains(failedId)));
+            expect(remainingIds, isNot(contains(firstId)));
+          }
+          await captureRetryEvidence(tester, '$prefix-verification-result');
+          return;
+        }
         if ([
           'already-applied',
           'instance-changed',

@@ -3242,5 +3242,6 @@
   "operationVerifying": "Checking current server state…",
   "operationConfirmedFileDeletes": "Confirmed file deletions: {count}. Earlier failed requests may have removed additional files; check the server.",
   "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
-  "operationTargetChanged": "The original server changed. Remaining items were not sent."
+  "operationTargetChanged": "The original server changed. Remaining items were not sent.",
+  "operationRetryCatalogAbsent": "The original item is no longer in the catalog; nothing was retried."
 }

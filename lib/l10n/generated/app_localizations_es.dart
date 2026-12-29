@@ -5253,4 +5253,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get operationTargetChanged =>
       'El servidor original cambió. Los elementos restantes no se enviaron.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'El elemento original ya no está en el catálogo; no se reintentó nada.';
 }

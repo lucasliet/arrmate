@@ -29,7 +29,7 @@ when the failed item can be revalidated:
   update the fresh entity with the same requested flag.
 - Catalog-only deletion without import exclusion: same original instance and
   catalog identity, with renewed confirmation and another read immediately
-  before deletion. A missing or changed entity requires verification.
+  before deletion. A typed item-endpoint 404 is confirmed against a fresh successful catalog read of the same server; if both the original catalog ID and external ID are absent, report the item is already absent without resending. If the read fails or the title was re-added, block retry.
 - Movie/series file deletion: snapshot identities before the first attempt;
   re-read the failed title and remaining file records, reconfirm, and delete
   only original file IDs still present. An acknowledged deletion is never

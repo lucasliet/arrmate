@@ -5162,4 +5162,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get operationTargetChanged =>
       'The original server changed. Remaining items were not sent.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'The original item is no longer in the catalog; nothing was retried.';
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/semantics_identifiers.dart';
 import '../../../core/extensions/context_extensions.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/services/purge_service.dart';
 import '../../../core/utils/torrent_deletion_rules.dart';
 import '../../../domain/models/models.dart';
@@ -147,10 +148,10 @@ class BatchActionsHandler {
       if (!retry || failed == null || !context.mounted) {
         return BatchActionResult(message: message, refreshCatalog: count > 0);
       }
+      bool sameTarget() =>
+          origin == _ref.read(currentRadarrInstanceProvider) &&
+          repository == _ref.read(movieRepositoryProvider);
       try {
-        bool sameTarget() =>
-            origin == _ref.read(currentRadarrInstanceProvider) &&
-            repository == _ref.read(movieRepositoryProvider);
         if (!sameTarget()) {
           return BatchActionResult(
             message: l10n.operationRetryBlocked,
@@ -202,6 +203,24 @@ class BatchActionsHandler {
           );
         }
         targets = [failed];
+      } on NotFoundError {
+        // An item-endpoint 404 alone is not proof of removal (for example, a
+        // proxy may return 404). Confirm against a fresh, successful catalog
+        // read on the same target, also checking for re-added external IDs.
+        if (!context.mounted) return null;
+        return _confirmCatalogAbsence(
+          context,
+          navigator,
+          l10n,
+          sameTarget: sameTarget,
+          refresh: () => _ref.invalidate(moviesProvider),
+          isAbsent: () async {
+            final catalog = await repository.getMovies();
+            return !catalog.any(
+              (item) => item.id == failed || item.tmdbId == original[failed],
+            );
+          },
+        );
       } catch (_) {
         return BatchActionResult(
           message: l10n.operationRetryBlocked,
@@ -599,10 +618,10 @@ class BatchActionsHandler {
       if (!retry || failed == null || !context.mounted) {
         return BatchActionResult(message: message, refreshCatalog: count > 0);
       }
+      bool sameTarget() =>
+          origin == _ref.read(currentSonarrInstanceProvider) &&
+          repository == _ref.read(seriesRepositoryProvider);
       try {
-        bool sameTarget() =>
-            origin == _ref.read(currentSonarrInstanceProvider) &&
-            repository == _ref.read(seriesRepositoryProvider);
         if (!sameTarget()) {
           return BatchActionResult(
             message: l10n.operationRetryBlocked,
@@ -654,6 +673,24 @@ class BatchActionsHandler {
           );
         }
         targets = [failed];
+      } on NotFoundError {
+        // An item-endpoint 404 alone is not proof of removal (for example, a
+        // proxy may return 404). Confirm against a fresh, successful catalog
+        // read on the same target, also checking for re-added external IDs.
+        if (!context.mounted) return null;
+        return _confirmCatalogAbsence(
+          context,
+          navigator,
+          l10n,
+          sameTarget: sameTarget,
+          refresh: () => _ref.invalidate(seriesProvider),
+          isAbsent: () async {
+            final catalog = await repository.getSeries();
+            return !catalog.any(
+              (item) => item.id == failed || item.tvdbId == original[failed],
+            );
+          },
+        );
       } catch (_) {
         return BatchActionResult(
           message: l10n.operationRetryBlocked,
@@ -1228,6 +1265,40 @@ class BatchActionsHandler {
       }
     }
     return null;
+  }
+
+  Future<BatchActionResult?> _confirmCatalogAbsence(
+    BuildContext context,
+    NavigatorState navigator,
+    AppLocalizations l10n, {
+    required bool Function() sameTarget,
+    required VoidCallback refresh,
+    required Future<bool> Function() isAbsent,
+  }) async {
+    if (!context.mounted) return null;
+    try {
+      if (sameTarget()) {
+        final absent = await _verifyTarget(navigator, l10n, isAbsent);
+        if (!context.mounted) return null;
+        if (sameTarget()) {
+          // The initial action invalidated the list before the readback; its
+          // cached item may still be visible. Refresh from the verified target.
+          refresh();
+        }
+        if (absent && sameTarget()) {
+          return BatchActionResult(
+            message: l10n.operationRetryCatalogAbsent,
+            refreshCatalog: true,
+          );
+        }
+      }
+    } catch (_) {
+      // A failed catalog read is not evidence that the item disappeared.
+    }
+    return BatchActionResult(
+      message: l10n.operationRetryBlocked,
+      refreshCatalog: true,
+    );
   }
 
   Future<T> _verifyTarget<T>(

@@ -8098,6 +8098,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original server changed. Remaining items were not sent.'**
   String get operationTargetChanged;
+
+  /// No description provided for @operationRetryCatalogAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'The original item is no longer in the catalog; nothing was retried.'**
+  String get operationRetryCatalogAbsent;
 }
 
 class _AppLocalizationsDelegate
