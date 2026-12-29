@@ -8056,6 +8056,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not attempted'**
   String get operationNotAttempted;
+
+  /// No description provided for @jellyfinImportInvalidPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.'**
+  String get jellyfinImportInvalidPath;
+
+  /// No description provided for @jellyfinImportMultipleVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.'**
+  String get jellyfinImportMultipleVersions;
+
+  /// No description provided for @jellyfinImportInaccessible.
+  ///
+  /// In en, this message translates to:
+  /// **'Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.'**
+  String get jellyfinImportInaccessible;
+
+  /// No description provided for @jellyfinImportConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicting title or path. Existing titles were not modified.'**
+  String get jellyfinImportConflict;
+
+  /// No description provided for @jellyfinImportUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.'**
+  String get jellyfinImportUnverified;
+
+  /// No description provided for @jellyfinImportMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Root mapping'**
+  String get jellyfinImportMapping;
+
+  /// No description provided for @jellyfinImportMappingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Import checks file paths automatically. Configure a mapping only when different server mounts prevent automatic matching.'**
+  String get jellyfinImportMappingHint;
+
+  /// No description provided for @jellyfinImportMappingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin library root'**
+  String get jellyfinImportMappingSource;
+
+  /// No description provided for @jellyfinImportMappingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} mapped root'**
+  String jellyfinImportMappingTarget(String service);
+
+  /// No description provided for @jellyfinImportMappingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or save the root mapping. Try again before importing.'**
+  String get jellyfinImportMappingError;
+
+  /// No description provided for @jellyfinImportMappingExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Path reported by Jellyfin'**
+  String get jellyfinImportMappingExample;
+
+  /// No description provided for @jellyfinImportMappingCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved mapping is invalid. Replace it with valid roots or delete it before retrying.'**
+  String get jellyfinImportMappingCorrupt;
+
+  /// No description provided for @jellyfinImportDestinationRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} destination root'**
+  String jellyfinImportDestinationRoot(String service);
+
+  /// No description provided for @jellyfinImportSelectedDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected {service} root: {root}'**
+  String jellyfinImportSelectedDestination(String service, String root);
+
+  /// No description provided for @jellyfinImportDetectedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected from Jellyfin library settings. Edit if needed.'**
+  String get jellyfinImportDetectedSource;
+
+  /// No description provided for @jellyfinImportUnknownSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin library root could not be verified. Enter the root prefix, not the individual title path.'**
+  String get jellyfinImportUnknownSource;
+
+  /// No description provided for @jellyfinImportSavedSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Jellyfin root. Edit if needed.'**
+  String get jellyfinImportSavedSource;
+
+  /// No description provided for @jellyfinImportCheckingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Jellyfin settings. You can enter the root manually.'**
+  String get jellyfinImportCheckingSource;
 }
 
 class _AppLocalizationsDelegate
