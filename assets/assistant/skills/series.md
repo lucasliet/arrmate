@@ -307,7 +307,7 @@ Use o **Purge** quando quiser remover completamente uma série **e** liberar o e
    - Botões: "Cancel" e "Purge" (botão vermelho).
 5. Tocar **"Purge"** para confirmar.
 6. Se algum torrent tiver semeado **menos** que os "Minimum seeding days" configurados, aparece o diálogo **"Torrents still seeding"** listando esses torrents, com as opções "Cancel" (aborta tudo), "Keep seeding" (remove a série e os arquivos, mas mantém esses torrents) e "Delete all" (apaga tudo). Ver `system.md` → "Proteção de torrents".
-7. Um **indicador de progresso** (spinner circular) aparece centralizado enquanto o fluxo completo roda — não feche o app durante a operação.
+7. Um diálogo com o título da operação e barra indeterminada informa que aguarda o servidor; a API não expõe percentual do trabalho interno. Aguarde o resultado.
 8. Snackbar confirma `Series purged.` seguido de um resumo multi-linha:
    - `Queue items: N` — itens removidos da fila do Sonarr.
    - `Media files: N` — arquivos de mídia que a série tinha (contados antes da remoção no Sonarr).
@@ -348,7 +348,7 @@ Use esta opção quando quiser **liberar espaço em disco** mas continuar acompa
    - Mensagem: `Delete all files for "[Título da série]"? This removes every episode file from disk; the series stays in Sonarr.`
    - Botões: "Cancel" e "Delete" (botão vermelho).
 5. Tocar **"Delete"** para confirmar.
-6. Um **indicador de progresso** (spinner circular) aparece centralizado enquanto o app apaga os arquivos — não feche o app durante essa operação.
+6. Um diálogo com barra indeterminada informa que aguarda a exclusão no servidor; a API não fornece progresso por arquivo.
 7. Snackbar confirma:
    - `Deleted N file(s)` (com a contagem real de arquivos apagados), ou
    - `No files to delete` (se não havia arquivos).
@@ -374,7 +374,7 @@ Use esta opção quando quiser remover completamente uma temporada específica, 
 6. Se algum torrent tiver semeado menos que os "Minimum seeding days", aparece o diálogo **"Torrents still seeding"** com as opções "Cancel", "Keep seeding" e "Delete all".
 7. Se algum torrent da temporada for um **pack de várias temporadas** (ex.: série completa ou S01-S03), aparece o diálogo **"Multi-season pack found"** para cada um, com os detalhes do torrent e as opções **Keep torrent**/**Delete torrent**. Apagar o pack remove também o download das outras temporadas; os não aprovados continuam no qBittorrent.
 8. Se houver candidatos cross-seed, o app abre uma sequência de diálogos para aprovação individual (**Delete**/**Keep**) de cada duplicata. Cópias cross-seed de um pack que você manteve não são perguntadas e também ficam, porque costumam compartilhar os mesmos dados em disco.
-9. **Indicador de progresso** (spinner) aparece durante a execução completa.
+9. Um diálogo com barra indeterminada informa que aguarda o servidor enquanto o purge é executado.
 10. Snackbar confirma o purge com resumo da quantidade de arquivos e de torrents removidos (as cópias cross-seed aprovadas entram na conta). Em seguida a série, as temporadas e a lista de torrents são recarregadas.
 
 **Observações:**
@@ -399,7 +399,7 @@ Use esta opção quando quiser **apagar todos os arquivos de uma temporada espec
    - Mensagem: `Delete all files for "[Título da série] - Season [N]"? This removes every episode file in this season from disk.`
    - Botões: "Cancel" e "Delete" (botão vermelho).
 5. Tocar **"Delete"** para confirmar.
-6. **Indicador de progresso** (spinner) aparece enquanto os arquivos são apagados.
+6. Um diálogo com barra indeterminada informa que aguarda a exclusão no servidor.
 7. Snackbar confirma `Deleted N file(s)`.
 
 **Observações:**

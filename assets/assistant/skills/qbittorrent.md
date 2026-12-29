@@ -182,7 +182,7 @@ A aba Torrents mostra **todos os torrents do qBittorrent** configurado:
      - **Mapeamento automático** aparece (ex: "Season 2, Episode 5" para séries).
    - **Botão "Import"** (azul, topo-direito): importa arquivos selecionados.
 
-8. Tocar **"Import"** para confirmar.
+8. Tocar **"Import"** para confirmar. Um diálogo de progresso indeterminado mostra que aguarda a resposta do servidor, que processa os arquivos em uma única chamada sem contagem observável.
 9. Snackbar confirma **"X file(s) imported successfully"**.
 10. Sheets fecham e você volta à lista de torrents.
 

@@ -808,9 +808,37 @@ Barra horizontal rolável de filtros do calendário.
 
 ### Loading & Error States
 
-- ✅ Loading: `LoadingIndicator()`
-- ✅ Erro: `ErrorDisplay()` com `onRetry`
-- ✅ Empty: `EmptyState()` com ícone e mensagem
+Escolha o feedback pela natureza do trabalho, não por um tempo arbitrário:
+
+| Situação | Padrão |
+| --- | --- |
+| Carregamento curto de dados, busca ou pôster | `LoadingIndicator` com mensagem quando útil; shimmer/placeholder para conteúdo previsível. |
+| Atualização de dados já carregados | Preserve a tela e os dados anteriores; indicador discreto, erro/retry sem apagar o conteúdo. |
+| Operação explícita longa, destrutiva, em lote ou com várias etapas | Use `OperationProgressDialog` ou progresso inline equivalente, com título, etapa atual e resultado. Nunca deixe somente um spinner. |
+| Total mensurável (itens, etapas ou bytes) | Barra determinada pelo trabalho efetivamente observado, com contagem e estados individuais quando houver itens. |
+| Servidor executa um comando opaco | Barra indeterminada com mensagem explícita de espera. Não invente porcentagem, ETA ou conclusão de trabalho remoto a partir de um ACK. |
+| Erro, sucesso parcial ou cancelamento | Resumo claro do que terminou, falhou e não foi tentado. Retry apenas quando seguro; não repetir automaticamente operações destrutivas. |
+| Sem dados | `EmptyState` com ícone, mensagem e ação pertinente. |
+
+**Componente de referência:** `lib/presentation/shared/widgets/operation_progress_dialog.dart`.
+Informe `labels` somente para itens cuja conclusão é observável; sem labels,
+o componente apresenta a espera pelo servidor. Contabilize falhas como
+tentativas encerradas, mas nunca como sucesso. Mantenha itens não tentados
+distintos, preservando confirmação, prevenção de duplo envio e segurança de
+navegação. Ao encerrar, mantenha o resultado por item até o usuário fechar
+quando houver resultados contados; para chamadas opacas, apresente a
+confirmação ou o erro existente após a espera.
+
+**Acessibilidade:** texto e estados não dependem apenas de cor; use tema,
+localização, contagem legível e espaço para mensagens longas em telas pequenas.
+Um botão de fechar/cancelar não deve prometer cancelar trabalho que já foi
+aceito pelo servidor. Para fluxos demorados com dados parciais, mostre resultados
+conforme chegam e possibilite sair quando isso for seguro.
+
+**QA:** valide cada entrada alterada, não só o componente compartilhado.
+Capture o estado em andamento e o desfecho nas jornadas afetadas usando dados
+fictícios, incluindo atrasos, falhas e casos parciais representativos. Não
+confunda testes de widget com homologação de servidor/dispositivo real.
 
 ### Riverpod Patterns
 
