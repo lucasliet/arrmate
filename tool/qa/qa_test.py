@@ -32,6 +32,53 @@ class PlanTests(unittest.TestCase):
         p=plan(); p['tests'][1]['kind']='acceptance'
         with self.assertRaises(ValueError): qa.validate_plan(p)
 
+    def test_schema_and_validator_agree_on_scenario_and_kind(self):
+        schema = qa.SCHEMA['properties']['tests']['items']['properties']
+        self.assertEqual(schema['scenario']['type'], 'string')
+        self.assertIn(f'1–{qa.MAX_SCENARIO_LENGTH} characters', schema['scenario']['description'])
+        self.assertEqual(schema['kind'], {'type': 'string', 'enum': ['acceptance', 'regression']})
+        p = plan()
+        for label in ('A', 'é' * qa.MAX_SCENARIO_LENGTH):
+            p['tests'][0]['scenario'] = label
+            self.assertEqual(qa.validate_plan(p), p['tests'])
+        for value, field, message in [
+            ('', 'scenario', 'expected 1–240 characters'),
+            ('x' * 241, 'scenario', 'expected 1–240 characters'),
+            (42, 'scenario', 'expected string'),
+            ('Acceptance', 'kind', 'expected acceptance or regression'),
+            (['regression'], 'kind', 'expected acceptance or regression'),
+            ('é' * 15001, 'source', 'expected 1–30000 UTF-8 bytes'),
+            ('\ud800', 'source', 'invalid UTF-8'),
+        ]:
+            with self.subTest(field=field, message=message):
+                p = plan()
+                p['tests'][1][field] = value
+                with self.assertRaises(ValueError) as error:
+                    qa.validate_plan(p)
+                self.assertEqual(str(error.exception), f'tests[1].{field}: {message}')
+
+    def test_validator_cli_never_echoes_rejected_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'plan.json'
+            for bad_json, expected in [
+                ('{"secret-marker": ', 'unreadable or invalid JSON'),
+                (json.dumps({'tests': [], 'unverified': [], 'secret-marker': 'value'}), 'Invalid plan'),
+            ]:
+                with self.subTest(expected=expected):
+                    path.write_text(bad_json)
+                    result = subprocess.run(['python3', str(Path(qa.__file__)), 'validate', str(path)],
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, '')
+                    self.assertEqual(result.stderr, f'QA plan rejected: {expected}\n')
+                    self.assertNotIn('secret-marker', result.stderr)
+
+    def test_requires_two_distinct_kinds_not_merely_two_files(self):
+        p = plan()
+        p['tests'] = p['tests'][:1]
+        with self.assertRaisesRegex(ValueError, 'Expected 2–12 generated test files'):
+            qa.validate_plan(p)
+
     def test_rejects_unsafe_duplicate_paths(self):
         for name in ['../escape_test.dart','/tmp/escape_test.dart','baseline_test.dart','foo.sh']:
             p=plan(); p['tests'][0]['name']=name

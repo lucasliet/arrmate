@@ -4,12 +4,22 @@ set -euo pipefail
 
 generate() {
   local model=$1
-  claude -p --model "$model" --output-format json --json-schema "$(cat schema.json)" \
+  # Log only fixed failure descriptions and trusted validator diagnostics. CLI
+  # stderr and jq errors may contain provider/PR data.
+  if ! claude -p --model "$model" --output-format json --json-schema "$(cat schema.json)" \
     --tools '' --setting-sources '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
-    --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json &&
-    jq -e --slurpfile gaps prompt.gaps.json 'select(.is_error != true) | .structured_output | .unverified += $gaps[0]' result.json > plan.json &&
-    python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json &&
-    log_effective_models
+    --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json 2>/dev/null; then
+    echo "QA planner failed: provider CLI returned an error" >&2
+    return 1
+  fi
+  if ! jq -e --slurpfile gaps prompt.gaps.json '
+    select(type == "object" and .is_error != true) | .structured_output
+    | select(type == "object" and (.unverified | type == "array"))
+    | .unverified += $gaps[0]' result.json > plan.json 2>/dev/null; then
+    echo "QA planner failed: missing or malformed structured output" >&2
+    return 1
+  fi
+  python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json && log_effective_models
 }
 
 # Claude CLI's result metadata identifies the actual models used, including
@@ -17,7 +27,7 @@ generate() {
 log_effective_models() {
   local models
   models=$(jq -r '(.modelUsage // {} | if type == "object" then keys[] else empty end)
-    | select(test("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"))' result.json) || models=''
+    | select(test("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"))' result.json 2>/dev/null) || models=''
   if [ -n "$models" ]; then
     printf 'QA planner effective model(s): %s\n' "$models"
   else
