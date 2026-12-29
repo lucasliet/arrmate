@@ -1,5 +1,8 @@
 """Unit tests for the QA trust boundary and truthful verdicts."""
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -82,6 +85,27 @@ class EvidenceTests(unittest.TestCase):
             report,status=publish.report(d,'a'*40,'https://github.com/example/project/tree/abc',False)
             self.assertEqual(status,'BLOCKED'); self.assertNotIn('@all',report); self.assertNotIn('<script>',report)
             self.assertIn('<!-- arrmate-qa:',report)
+
+class PublisherGateTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('jq'), 'jq unavailable')
+    def test_stale_is_noop_but_api_error_is_not(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            evidence = d / 'evidence'; evidence.mkdir()
+            (evidence / 'summary.json').write_text('{}')
+            gh = d / 'gh'
+            gh.write_text('#!/bin/sh\ncase "$QA_MOCK" in\n  error) exit 42 ;;\n  malformed) echo \'{}\' ;;\n  stale) echo \'{"state":"CLOSED","headRefOid":"old","baseRefName":"main"}\' ;;\n  *) exit 99 ;;\nesac\n')
+            gh.chmod(0o755)
+            script = Path(__file__).with_name('publish.sh')
+            for mode, rc in [('error', 1), ('malformed', 1), ('stale', 0)]:
+                with self.subTest(mode=mode):
+                    env = {**os.environ, 'PATH': str(d) + ':' + os.environ['PATH'],
+                           'QA_MOCK': mode, 'PR_NUMBER': '84', 'HEAD_SHA': 'new',
+                           'GITHUB_REPOSITORY': 'example/project', 'EXECUTE_RESULT': 'success'}
+                    result = subprocess.run(['bash', str(script), str(evidence)], env=env,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, rc, result.stderr)
+                    self.assertEqual('PR no longer current' in result.stdout, mode == 'stale')
 
 
 if __name__ == '__main__': unittest.main()

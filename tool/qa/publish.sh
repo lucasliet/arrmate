@@ -10,13 +10,24 @@ if ! python3 "$trusted/publish.py" validate "$source_dir"; then
   printf '%s\n' '{"status":"BLOCKED","counts":{},"cases":[],"checks":{}}' > "$source_dir/summary.json"
   EXECUTE_RESULT=failure
 fi
-live() {
-  gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName |
-    jq -e --arg sha "$HEAD_SHA" '.state == "OPEN" and .headRefOid == $sha and .baseRefName == "main"' >/dev/null
+require_current_pr() {
+  local snapshot current
+  # Fail on a transport, permission or malformed-response error. A confirmed
+  # stale/closed PR is the only successful no-op.
+  snapshot=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state,headRefOid,baseRefName) || exit 1
+  current=$(jq -r --arg sha "$HEAD_SHA" '
+    if (.state | type) != "string" or (.headRefOid | type) != "string" or (.baseRefName | type) != "string" then
+      error("Invalid PR metadata")
+    else (.state == "OPEN" and .headRefOid == $sha and .baseRefName == "main") end' <<< "$snapshot") || exit 1
+  case "$current" in
+    true) return 0 ;;
+    false) echo 'PR no longer current; not publishing'; exit 0 ;;
+    *) exit 1 ;;
+  esac
 }
-if ! live; then echo 'PR no longer current; not publishing'; exit 0; fi
+require_current_pr
 marker="<!-- arrmate-qa:$HEAD_SHA -->"
-# Only the workflow bot's own exact marker suppresses duplicate reports.
+# Update only the workflow bot's own exact marker on a same-HEAD rerun.
 comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" | jq -r --arg marker "$marker" '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker))) | .id' | tail -n 1)
 gh auth setup-git
 storage=$(mktemp -d)
@@ -39,14 +50,14 @@ for attempt in 1 2 3; do
   if ! git -C "$storage" diff --cached --quiet; then
     git -C "$storage" -c commit.gpgsign=false commit -m "qa: evidence for PR #$PR_NUMBER at ${HEAD_SHA:0:12}"
   fi
-  live || exit 0
+  require_current_pr
   if git -C "$storage" push origin HEAD:refs/heads/qa-evidence; then break; fi
   [ "$attempt" -lt 3 ] || exit 1
 done
 sha=$(git -C "$storage" rev-parse HEAD)
 link="https://github.com/$GITHUB_REPOSITORY/tree/$sha/$dest"
 status=$(python3 "$trusted/publish.py" report "$source_dir" "$HEAD_SHA" "$link" "$EXECUTE_RESULT" "$storage/report.md")
-live || exit 0
+require_current_pr
 if [ -n "$comment_id" ]; then
   gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F "body=@$storage/report.md" >/dev/null
 else
