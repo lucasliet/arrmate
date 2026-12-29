@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
 import '../../../providers/instances_provider.dart';
@@ -12,6 +13,7 @@ import '../providers/jellyfin_import_provider.dart';
 import '../providers/jellyfin_import_state.dart';
 import 'import_item_title.dart';
 import 'import_options_card.dart';
+import 'root_mapping_dialog.dart';
 
 /// Lets the user choose the items and the settings of an import.
 class ImportSelectionView extends ConsumerStatefulWidget {
@@ -63,6 +65,10 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
   Widget build(BuildContext context) {
     ref.listen(
       currentInstanceProvider(_type.target).select((instance) => instance?.id),
+      (_, _) => _resetOptions(),
+    );
+    ref.listen(
+      currentJellyfinInstanceProvider.select((instance) => instance?.id),
       (_, _) => _resetOptions(),
     );
     final state = ref.watch(jellyfinImportProvider(_type));
@@ -216,6 +222,49 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
           onRootFolderChanged: (path) => setState(() => _rootFolderPath = path),
           onMonitoredChanged: (value) => setState(() => _monitored = value),
         ),
+        if (rootFolderPath != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.folder_open),
+              label: Text(l10n.jellyfinImportMapping),
+              onPressed: () {
+                final source = ref.read(currentJellyfinInstanceProvider);
+                final target = ref.read(currentInstanceProvider(_type.target));
+                if (source != null && target != null) {
+                  final state = ref.read(jellyfinImportProvider(_type));
+                  final items = state.candidates
+                      .where(
+                        (c) =>
+                            state.selectedIds.isEmpty ||
+                            state.selectedIds.contains(c.id),
+                      )
+                      .toList();
+                  final service = ref.read(
+                    jellyfinImportServiceProvider(source),
+                  );
+                  editJellyfinRootMapping(
+                    context,
+                    source,
+                    target,
+                    rootFolderPath,
+                    sourceExample: items
+                        .map(
+                          (c) =>
+                              c.item.path ??
+                              c.item.mediaSources.firstOrNull?.path,
+                        )
+                        .nonNulls
+                        .firstOrNull,
+                    discoverSourceRoot: () async => knownJellyfinImportRoot(
+                      items,
+                      await service.getImportLibraryRoots(),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
         if (missingProfiles || missingFolders)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -316,7 +365,7 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
       key: ValueKey(candidate.id),
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(importItemTitle(candidate.item)),
-      subtitle: Text(candidate.ids.map((id) => id.label).join(' · ')),
+      subtitle: Text([...candidate.ids.map((id) => id.label)].join(' · ')),
       value: state.selectedIds.contains(candidate.id),
       onChanged: (_) => _notifier.toggle(candidate.id),
     );

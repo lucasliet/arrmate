@@ -5137,6 +5137,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operationNotAttempted => 'Not attempted';
 
   @override
+  String get jellyfinImportInvalidPath =>
+      'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.';
+
+  @override
+  String get jellyfinImportMultipleVersions =>
+      'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflicting title or path. Existing titles were not modified.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.';
+
+  @override
+  String get jellyfinImportMapping => 'Root mapping';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Optional. Import checks file paths automatically. Configure a mapping only when different server mounts prevent automatic matching.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Jellyfin library root';
+
+  @override
+  String jellyfinImportMappingTarget(String service) {
+    return '$service mapped root';
+  }
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Could not read or save the root mapping. Try again before importing.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Path reported by Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'The saved mapping is invalid. Replace it with valid roots or delete it before retrying.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return '$service destination root';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Selected $service root: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detected from Jellyfin library settings. Edit if needed.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Jellyfin library root could not be verified. Enter the root prefix, not the individual title path.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Saved Jellyfin root. Edit if needed.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Checking Jellyfin settings. You can enter the root manually.';
+
+  @override
   String get releasesSearchingIndexers => 'Searching indexers for releases…';
 
   @override
