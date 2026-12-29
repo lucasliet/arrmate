@@ -1843,6 +1843,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSystemDefault => 'Predeterminado del sistema';
 
   @override
+  String logsAccessBanner(String time) {
+    return 'Acceso MCP abierto hasta las $time';
+  }
+
+  @override
+  String get logsAccessBannerClose => 'Cerrar';
+
+  @override
   String get logsAccessButton => 'Acceso MCP';
 
   @override
@@ -1894,7 +1902,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Solo lectura. La app oculta las claves y contraseñas que reconoce, pero los títulos y las rutas de archivos son visibles. Cualquier dispositivo de la red puede conectarse, así que usa una de confianza.';
+      'Solo lectura, y solo para quien tenga la dirección, que cambia en cada apertura. La app oculta las claves y contraseñas que reconoce, pero los títulos y las rutas de archivos son visibles. La conexión no está cifrada, así que usa una red de confianza.';
 
   @override
   String get logsAccessTitle => 'Acceso MCP a los registros';

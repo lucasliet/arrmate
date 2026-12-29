@@ -1846,6 +1846,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
+  String logsAccessBanner(String time) {
+    return 'Acesso MCP aberto até $time';
+  }
+
+  @override
+  String get logsAccessBannerClose => 'Encerrar';
+
+  @override
   String get logsAccessButton => 'Acesso MCP';
 
   @override
@@ -1897,7 +1905,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
+      'Só leitura, e só para quem tiver o endereço, que muda a cada abertura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';
@@ -7482,6 +7490,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
+  String logsAccessBanner(String time) {
+    return 'Acesso MCP aberto até $time';
+  }
+
+  @override
+  String get logsAccessBannerClose => 'Encerrar';
+
+  @override
   String get logsAccessButton => 'Acesso MCP';
 
   @override
@@ -7533,7 +7549,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
+      'Só leitura, e só para quem tiver o endereço, que muda a cada abertura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';

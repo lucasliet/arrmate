@@ -131,10 +131,12 @@ and **qBittorrent** (for downloads).
   - **Log Access (MCP)**: The Logs screen opens, for 30 minutes and only on
     request, a read-only MCP server (`mcp_dart`, Streamable HTTP) on the local
     network address of the device, so a debugging agent can list, read and
-    search the app, Radarr and Sonarr logs. There is no token on purpose:
-    the address is typed by hand from the phone, so it is only
-    `http://<ip>:7007` (another port when that one is taken). Requests from web
-    pages, other hosts and after the time limit are refused.
+    search the app, Radarr and Sonarr logs. The address is typed by hand
+    from the phone, so the only credential is a random 6-character code in the
+    path, new in each opening: `http://<ip>:7007/<code>` (another port when that
+    one is taken). Requests without the code, from web pages, for other hosts
+    and after the time limit are refused. `LogAccessBanner` shows in every
+    screen of the shell that the access is open and closes it.
     Results go through `LogAccessRedactor`, and searches match the masked text.
     It keeps running while the user navigates the app, holds the screen on, and
     closes on expiry or when the device leaves the network. A suspended app

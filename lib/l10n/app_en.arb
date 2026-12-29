@@ -1135,6 +1135,15 @@
   "languagePromptSubtitle": "You can change it later in Settings.",
   "languagePromptTitle": "Choose your language",
   "languageSystemDefault": "System default",
+  "logsAccessBanner": "MCP access open until {time}",
+  "@logsAccessBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "logsAccessBannerClose": "Close",
   "logsAccessButton": "MCP access",
   "logsAccessButtonOpen": "MCP until {time}",
   "@logsAccessButtonOpen": {
@@ -1169,7 +1178,7 @@
       }
     }
   },
-  "logsAccessPrivacy": "Read-only. Keys and passwords the app recognizes are masked; titles and file paths are not. Any device on the network can connect, so use one you trust.",
+  "logsAccessPrivacy": "Read-only, and only for whoever has the address, which changes each time you open the access. Keys and passwords the app recognizes are masked; titles and file paths are not. The connection is not encrypted, so use a network you trust.",
   "logsAccessTitle": "MCP access to logs",
   "logsAccessTypeAddress": "Give this address to your agent as an HTTP MCP server. It needs no other setting.",
   "logsAllCopied": "All logs copied to clipboard",

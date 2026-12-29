@@ -3125,6 +3125,18 @@ abstract class AppLocalizations {
   /// **'System default'**
   String get languageSystemDefault;
 
+  /// No description provided for @logsAccessBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP access open until {time}'**
+  String logsAccessBanner(String time);
+
+  /// No description provided for @logsAccessBannerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get logsAccessBannerClose;
+
   /// No description provided for @logsAccessButton.
   ///
   /// In en, this message translates to:
@@ -3206,7 +3218,7 @@ abstract class AppLocalizations {
   /// No description provided for @logsAccessPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Read-only. Keys and passwords the app recognizes are masked; titles and file paths are not. Any device on the network can connect, so use one you trust.'**
+  /// **'Read-only, and only for whoever has the address, which changes each time you open the access. Keys and passwords the app recognizes are masked; titles and file paths are not. The connection is not encrypted, so use a network you trust.'**
   String get logsAccessPrivacy;
 
   /// No description provided for @logsAccessTitle.

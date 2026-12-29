@@ -60,12 +60,12 @@ Abre por **30 minutos** um servidor MCP no próprio aparelho, para um agente (Cl
 
 **Passo a passo:**
 1. Toque em **"MCP access"** e depois em **"Open access"**.
-2. Passe para o agente do computador o endereço que aparece, como `http://192.168.0.12:7007`, dizendo que é um servidor MCP HTTP. Não há token para configurar, e o endereço costuma ser o mesmo na próxima vez. **"Copy address"** copia o endereço.
-3. Use o app normalmente: o acesso continua aberto fora da tela de Logs, e o botão mostra até que horas ("MCP until 17:30").
+2. Passe para o agente do computador o endereço que aparece, como `http://192.168.0.12:7007/k7m2qx`, dizendo que é um servidor MCP HTTP. Os 6 caracteres do fim são o código de acesso e mudam a cada abertura; não há mais nada para configurar. **"Copy address"** copia o endereço.
+3. Use o app normalmente: o acesso continua aberto fora da tela de Logs, e uma faixa no topo das telas mostra até que horas, com o botão **"Close"** para encerrar.
 4. Para encerrar antes, abra o botão de novo e toque em **"Close access"**.
 
 **Observações:**
-- **Só leitura.** Qualquer aparelho da mesma rede consegue conectar enquanto o acesso estiver aberto.
+- **Só leitura.** Só conecta quem tiver o endereço completo, com o código, e enquanto o acesso estiver aberto.
 - O app oculta os endereços, chaves e senhas que reconhece nos logs. Títulos e caminhos de arquivos aparecem.
 - Use só em rede de confiança: a conexão é HTTP, sem criptografia.
 - O aparelho precisa estar em Wi-Fi ou Ethernet. Trocar de rede encerra o acesso.

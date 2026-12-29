@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -16,9 +17,9 @@ Future<List<NetworkInterface>> _listInterfaces() =>
 /// [LogAccessServer] speaking MCP over Streamable HTTP.
 ///
 /// It listens only on the local network address, never on every interface, and
-/// refuses requests sent by web pages. There is no token, and the port is the
-/// same whenever it is free, so the address is short enough to type by hand and
-/// stays valid in the client from one opening to the next.
+/// refuses requests sent by web pages. The path is a random code that changes in
+/// each opening, so only who was given the address can connect, and it is short
+/// enough to type by hand.
 class PlatformLogAccessServer implements LogAccessServer {
   /// Creates the server; [interfaces] and [clock] exist for tests.
   PlatformLogAccessServer(
@@ -29,6 +30,8 @@ class PlatformLogAccessServer implements LogAccessServer {
        _clock = clock;
 
   static const _preferredPort = 7007;
+  static const _codeLength = 6;
+  static const _codeAlphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   static const _probeTimeout = Duration(seconds: 2);
   static const _defaultPageSize = 50;
   static const _maxPageSize = 200;
@@ -52,10 +55,11 @@ class PlatformLogAccessServer implements LogAccessServer {
     _expiresAt = expiresAt;
     final address = localNetworkAddress(await _interfaces());
     if (address == null) throw const NoLocalNetworkException();
+    final path = '/${_createCode()}';
     try {
-      return await _listen(address, _preferredPort);
+      return await _listen(address, _preferredPort, path);
     } on SocketException {
-      return _listen(address, 0);
+      return _listen(address, 0, path);
     }
   }
 
@@ -75,7 +79,7 @@ class PlatformLogAccessServer implements LogAccessServer {
     if (endpoint == null || await _isReachable(endpoint)) return;
     if (_endpoint != endpoint) return;
     await _server?.stop();
-    await _listen(endpoint.host, endpoint.port);
+    await _listen(endpoint.host, endpoint.port, endpoint.path);
   }
 
   @override
@@ -87,13 +91,21 @@ class PlatformLogAccessServer implements LogAccessServer {
     await server?.stop();
   }
 
-  Future<Uri> _listen(String host, int port) async {
+  static String _createCode() {
+    final random = Random.secure();
+    return [
+      for (var index = 0; index < _codeLength; index++)
+        _codeAlphabet[random.nextInt(_codeAlphabet.length)],
+    ].join();
+  }
+
+  Future<Uri> _listen(String host, int port, String path) async {
     silenceMcpLogs();
     final server = StreamableMcpServer(
       serverFactory: (_) => _createMcpServer(),
       host: host,
       port: port,
-      path: '/',
+      path: path,
       enableJsonResponse: true,
       allowedHosts: {host},
       allowedOrigins: {'http://$host'},
@@ -105,7 +117,12 @@ class PlatformLogAccessServer implements LogAccessServer {
       throw StateError('Log access closed while opening');
     }
     _server = server;
-    return _endpoint = Uri(scheme: 'http', host: host, port: server.boundPort);
+    return _endpoint = Uri(
+      scheme: 'http',
+      host: host,
+      port: server.boundPort,
+      path: path,
+    );
   }
 
   Future<bool> _isReachable(Uri endpoint) async {

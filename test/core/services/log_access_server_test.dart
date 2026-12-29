@@ -129,11 +129,28 @@ void main() {
       expect(_text(result), isNot(contains('internal detail')));
     });
 
-    test('should use the same address in each opening', () async {
+    test('should require the code of the address', () async {
+      final endpoint = await open();
+
+      expect(endpoint.path, matches(RegExp(r'^/[a-z2-9]{6}$')));
+      for (final path in ['', '/', '/mcp', '/aaaaaa', '${endpoint.path}/']) {
+        expect(
+          await _post(endpoint.replace(path: path)),
+          HttpStatus.notFound,
+          reason: path,
+        );
+      }
+    });
+
+    test('should change only the code in each opening', () async {
       final first = await open();
       await server.close();
 
-      expect(await open(), first);
+      final second = await open();
+
+      expect(second.origin, first.origin);
+      expect(second.path, isNot(first.path));
+      expect(await _post(first), HttpStatus.notFound);
     });
 
     test('should use another port when the usual one is taken', () async {
