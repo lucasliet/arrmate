@@ -8098,6 +8098,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starting health check…'**
   String get healthProgressStarting;
+
+  /// No description provided for @healthProgressChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking server health…'**
+  String get healthProgressChecking;
+
+  /// No description provided for @healthProgressWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for server checks…'**
+  String get healthProgressWaiting;
+
+  /// No description provided for @healthPreviousResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous health results'**
+  String get healthPreviousResults;
+
+  /// No description provided for @healthRetryStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry status for {service}'**
+  String healthRetryStatus(String service);
 }
 
 class _AppLocalizationsDelegate

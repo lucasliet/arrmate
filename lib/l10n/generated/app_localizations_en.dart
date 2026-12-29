@@ -5156,4 +5156,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthProgressStarting => 'Starting health check…';
+
+  @override
+  String get healthProgressChecking => 'Checking server health…';
+
+  @override
+  String get healthProgressWaiting => 'Waiting for server checks…';
+
+  @override
+  String get healthPreviousResults => 'Previous health results';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Retry status for $service';
+  }
 }

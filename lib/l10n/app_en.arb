@@ -3241,5 +3241,10 @@
   "healthProgressCompleted": "Status received",
   "healthProgressFailed": "Request failed",
   "diagnosticsPreviousResults": "Previous results",
-  "healthProgressStarting": "Starting health check…"
+  "healthProgressStarting": "Starting health check…",
+  "healthProgressChecking": "Checking server health…",
+  "healthProgressWaiting": "Waiting for server checks…",
+  "healthPreviousResults": "Previous health results",
+  "healthRetryStatus": "Retry status for {service}",
+  "@healthRetryStatus": {"placeholders": {"service": {"type": "String"}}}
 }

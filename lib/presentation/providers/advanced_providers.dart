@@ -216,6 +216,9 @@ enum HealthProgressStage {
   /// Requesting the server to run new health checks.
   starting,
 
+  /// Waiting briefly after the server accepts the command.
+  waiting,
+
   /// Reading the server-reported health status.
   loading,
 
@@ -286,10 +289,7 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
     return HealthOverview(
       configuredSourceCount: requests.length,
       serverChecks: [for (final result in results) ...result.serverChecks],
-      connectionFailures: [
-        for (final result in results)
-          if (result.failure != null) result.failure!,
-      ],
+      connectionFailures: [for (final result in results) ?result.failure],
     );
   }
 
@@ -326,59 +326,132 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   /// Indexers and download clients reported as failing are tested first: the
   /// health check alone keeps them in backoff even after they answer again.
   Future<void> runHealthChecks() async {
+    if (state.isLoading) return;
     final generation = ++_generation;
     final movieRepo = ref.read(movieRepositoryProvider);
     final seriesRepo = ref.read(seriesRepositoryProvider);
 
-    state = AsyncLoading<HealthOverview>().copyWithPrevious(state);
+    state = const AsyncLoading<HealthOverview>().copyWithPrevious(state);
     ref.read(healthProgressProvider.notifier).state = const {};
-    final requests = <Future<HealthConnectionFailure?>>[];
-    if (movieRepo != null) {
-      requests.add(
-        _runSource(
-          service: 'Radarr',
-          generation: generation,
-          actions: (
-            testAllIndexers: movieRepo.testAllIndexers,
-            testAllDownloadClients: movieRepo.testAllDownloadClients,
-            startHealthCheck: movieRepo.healthCheck,
-          ),
-        ),
-      );
-    }
-    if (seriesRepo != null) {
-      requests.add(
-        _runSource(
-          service: 'Sonarr',
-          generation: generation,
-          actions: (
-            testAllIndexers: seriesRepo.testAllIndexers,
-            testAllDownloadClients: seriesRepo.testAllDownloadClients,
-            startHealthCheck: seriesRepo.healthCheck,
-          ),
-        ),
-      );
-    }
+    final requests =
+        <
+          Future<
+            ({List<HealthCheck> checks, List<HealthConnectionFailure> failures})
+          >
+        >[
+          if (movieRepo != null)
+            _runAndReload(
+              service: 'Radarr',
+              generation: generation,
+              load: movieRepo.getHealth,
+              actions: (
+                testAllIndexers: movieRepo.testAllIndexers,
+                testAllDownloadClients: movieRepo.testAllDownloadClients,
+                startHealthCheck: movieRepo.healthCheck,
+              ),
+            ),
+          if (seriesRepo != null)
+            _runAndReload(
+              service: 'Sonarr',
+              generation: generation,
+              load: seriesRepo.getHealth,
+              actions: (
+                testAllIndexers: seriesRepo.testAllIndexers,
+                testAllDownloadClients: seriesRepo.testAllDownloadClients,
+                startHealthCheck: seriesRepo.healthCheck,
+              ),
+            ),
+        ];
 
-    final runFailures = await Future.wait(requests);
+    final results = await Future.wait(requests);
     if (generation != _generation) return;
-
-    if (requests.isNotEmpty) {
-      await Future.delayed(const Duration(seconds: 2));
-    }
-    if (generation != _generation) return;
-
-    final overview = await _fetchHealth(movieRepo, seriesRepo, generation);
-    if (generation != _generation) return;
-
     state = AsyncData(
       HealthOverview(
-        configuredSourceCount: overview.configuredSourceCount,
-        serverChecks: overview.serverChecks,
-        connectionFailures: [
-          for (final failure in runFailures) ?failure,
-          ...overview.connectionFailures,
+        configuredSourceCount: results.length,
+        serverChecks: [for (final result in results) ...result.checks],
+        connectionFailures: [for (final result in results) ...result.failures],
+      ),
+    );
+  }
+
+  Future<({List<HealthCheck> checks, List<HealthConnectionFailure> failures})>
+  _runAndReload({
+    required String service,
+    required int generation,
+    required Future<List<HealthCheck>> Function() load,
+    required _HealthCheckActions actions,
+  }) async {
+    final runFailure = await _runSource(
+      service: service,
+      actions: actions,
+      generation: generation,
+    );
+    if (generation != _generation) {
+      return (checks: <HealthCheck>[], failures: <HealthConnectionFailure>[]);
+    }
+    // Preserve the existing delay even on an ambiguous command failure:
+    // the server may have accepted the command before the transport failed.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (generation != _generation) {
+      return (checks: <HealthCheck>[], failures: <HealthConnectionFailure>[]);
+    }
+    final result = await _fetchSource(
+      service: service,
+      load: load,
+      generation: generation,
+    );
+    if (runFailure != null) {
+      _setProgress(service, {HealthProgressStage.failed}, generation);
+    }
+    return (
+      checks: result.serverChecks,
+      failures: [?runFailure, ?result.failure],
+    );
+  }
+
+  /// Re-reads status only for a service whose previous status request failed.
+  /// An ambiguous command failure is not automatically resubmitted.
+  Future<void> retryHealthStatus(String service) async {
+    final previous = state.valueOrNull;
+    if (state.isLoading ||
+        previous == null ||
+        !previous.connectionFailures.any(
+          (failure) =>
+              failure.service == service &&
+              failure.operation == HealthConnectionOperation.loadStatus,
+        )) {
+      return;
+    }
+    final load = switch (service) {
+      'Radarr' => ref.read(movieRepositoryProvider)?.getHealth,
+      'Sonarr' => ref.read(seriesRepositoryProvider)?.getHealth,
+      _ => null,
+    };
+    if (load == null) return;
+    final generation = ++_generation;
+    state = const AsyncLoading<HealthOverview>().copyWithPrevious(state);
+    ref.read(healthProgressProvider.notifier).state = const {};
+    final result = await _fetchSource(
+      service: service,
+      load: load,
+      generation: generation,
+    );
+    if (generation != _generation) return;
+    final failures = [
+      for (final failure in previous.connectionFailures)
+        if (failure.service != service ||
+            failure.operation != HealthConnectionOperation.loadStatus)
+          failure,
+      ?result.failure,
+    ];
+    state = AsyncData(
+      HealthOverview(
+        configuredSourceCount: previous.configuredSourceCount,
+        serverChecks: [
+          for (final name in ['Radarr', 'Sonarr'])
+            ...?_lastChecksByService[name],
         ],
+        connectionFailures: failures,
       ),
     );
   }
@@ -390,9 +463,10 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   }) async {
     try {
       await _retestFailingProviders(service, actions, generation);
+      if (generation != _generation) return null;
       _setProgress(service, {HealthProgressStage.starting}, generation);
       await actions.startHealthCheck();
-      _setProgress(service, {HealthProgressStage.loading}, generation);
+      _setProgress(service, {HealthProgressStage.waiting}, generation);
       return null;
     } catch (error, stackTrace) {
       _setProgress(service, {HealthProgressStage.failed}, generation);
@@ -420,7 +494,7 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
       if (checks.any((check) => check.reportsDownloadClientFailure))
         HealthProgressStage.clients,
     };
-    _setProgress(service, stages, generation);
+    if (stages.isNotEmpty) _setProgress(service, stages, generation);
     Future<void> test(
       HealthProgressStage stage,
       String name,
@@ -428,7 +502,7 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
     ) async {
       await _retest(service, name, operation);
       stages.remove(stage);
-      _setProgress(service, {...stages}, generation);
+      if (stages.isNotEmpty) _setProgress(service, {...stages}, generation);
     }
 
     await Future.wait([

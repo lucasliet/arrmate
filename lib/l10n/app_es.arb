@@ -1332,5 +1332,9 @@
   "healthProgressCompleted": "Estado recibido",
   "healthProgressFailed": "Error en la solicitud",
   "diagnosticsPreviousResults": "Resultados anteriores",
-  "healthProgressStarting": "Iniciando comprobación…"
+  "healthProgressStarting": "Iniciando comprobación…",
+  "healthProgressChecking": "Comprobando salud de los servidores…",
+  "healthProgressWaiting": "Esperando comprobaciones del servidor…",
+  "healthPreviousResults": "Resultados de salud anteriores",
+  "healthRetryStatus": "Volver a consultar el estado de {service}"
 }

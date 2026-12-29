@@ -31,7 +31,12 @@ class HealthScreen extends ConsumerWidget {
       body: Column(
         children: [
           if (healthAsync.isLoading) ...[
-            const LinearProgressIndicator(),
+            Semantics(
+              liveRegion: true,
+              child: LinearProgressIndicator(
+                semanticsLabel: context.l10n.healthProgressChecking,
+              ),
+            ),
             for (final entry in progress.entries)
               ListTile(
                 dense: true,
@@ -53,6 +58,8 @@ class HealthScreen extends ConsumerWidget {
                             context.l10n.healthProgressClients,
                           HealthProgressStage.starting =>
                             context.l10n.healthProgressStarting,
+                          HealthProgressStage.waiting =>
+                            context.l10n.healthProgressWaiting,
                           HealthProgressStage.loading =>
                             context.l10n.healthProgressLoading,
                           HealthProgressStage.completed =>
@@ -65,6 +72,14 @@ class HealthScreen extends ConsumerWidget {
                 ),
               ),
           ],
+          if (healthAsync.isLoading && healthAsync.hasValue)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                context.l10n.healthPreviousResults,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
           Expanded(
             child: healthAsync.when(
               skipLoadingOnRefresh: true,
@@ -123,7 +138,17 @@ class HealthScreen extends ConsumerWidget {
                         title: context.l10n.healthConnectionIssues,
                       ),
                       for (final failure in overview.connectionFailures)
-                        _ConnectionFailureTile(failure: failure),
+                        _ConnectionFailureTile(
+                          failure: failure,
+                          onRetry:
+                              !healthAsync.isLoading &&
+                                  failure.operation ==
+                                      HealthConnectionOperation.loadStatus
+                              ? () => ref
+                                    .read(healthProvider.notifier)
+                                    .retryHealthStatus(failure.service)
+                              : null,
+                        ),
                     ],
                     if (overview.serverChecks.isNotEmpty) ...[
                       _SectionHeader(title: context.l10n.healthServerWarnings),
@@ -177,9 +202,10 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _ConnectionFailureTile extends StatelessWidget {
-  const _ConnectionFailureTile({required this.failure});
+  const _ConnectionFailureTile({required this.failure, this.onRetry});
 
   final HealthConnectionFailure failure;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -195,6 +221,13 @@ class _ConnectionFailureTile extends StatelessWidget {
             ? context.l10n.healthConnectionFailed(failure.service)
             : context.l10n.healthCheckCouldNotStart(failure.service),
       ),
+      trailing: isLoadFailure
+          ? IconButton(
+              tooltip: context.l10n.healthRetryStatus(failure.service),
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+            )
+          : null,
       subtitle: Text(
         isLoadFailure
             ? context.l10n.healthLoadFailureSubtitle
