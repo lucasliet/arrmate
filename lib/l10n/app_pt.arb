@@ -324,6 +324,8 @@
   "jellyfinImportCandidateCount": "{count, plural, =0{0 itens podem ser importados} =1{1 item pode ser importado} other{{count} itens podem ser importados}}",
   "jellyfinImportDone": "Concluir",
   "jellyfinImportEmptySubtitle": "O {service} já tem todos os itens com ID compatível.",
+  "jellyfinImportEmptyLibraryMovies": "Nenhum filme foi encontrado no Jellyfin.",
+  "jellyfinImportEmptyLibrarySeries": "Nenhuma série foi encontrada no Jellyfin.",
   "jellyfinImportEmptyTitle": "Nada para importar",
   "jellyfinImportExcludedCount": "{count, plural, =0{0 itens de fora} =1{1 item de fora} other{{count} itens de fora}}",
   "jellyfinImportExcludedDuplicate": "Repetido: outro item do Jellyfin tem o mesmo ID",

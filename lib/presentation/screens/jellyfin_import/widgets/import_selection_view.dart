@@ -131,7 +131,7 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
                       _buildCandidate(state, state.candidates[index]),
                 ),
               ] else if (state.isScanComplete)
-                SliverToBoxAdapter(child: _buildEmpty(context)),
+                SliverToBoxAdapter(child: _buildEmpty(context, state)),
             ],
           ),
         ),
@@ -322,12 +322,23 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
     );
   }
 
-  Widget _buildEmpty(BuildContext context) {
+  Widget _buildEmpty(BuildContext context, JellyfinImportState state) {
     return EmptyState(
       icon: Icons.check_circle_outline,
       title: context.l10n.jellyfinImportEmptyTitle,
-      subtitle: context.l10n.jellyfinImportEmptySubtitle(_serviceName),
+      subtitle: _describeEmpty(context, state),
     );
+  }
+
+  String _describeEmpty(BuildContext context, JellyfinImportState state) {
+    final l10n = context.l10n;
+    if (state.scannedCount > 0) {
+      return l10n.jellyfinImportEmptySubtitle(_serviceName);
+    }
+    return switch (_type) {
+      JellyfinImportType.movie => l10n.jellyfinImportEmptyLibraryMovies,
+      JellyfinImportType.series => l10n.jellyfinImportEmptyLibrarySeries,
+    };
   }
 
   Widget _buildExcludedHeader(BuildContext context, JellyfinImportState state) {

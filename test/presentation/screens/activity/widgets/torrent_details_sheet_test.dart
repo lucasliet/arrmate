@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import '../../../../helpers/contrast.dart';
 import '../../../../helpers/localized_app.dart';
 
 class MockQBittorrentService extends Mock implements QBittorrentService {}
@@ -54,6 +55,34 @@ void main() {
       );
       expect(find.text('Seed Time'), findsOneWidget);
       expect(find.text('3d 4h'), findsOneWidget);
+    });
+
+    testWidgets('should keep the Pause button readable in every app theme', (
+      tester,
+    ) async {
+      for (final theme in appThemes) {
+        await _pump(
+          tester,
+          _torrent(status: TorrentStatus.downloading, state: 'downloading'),
+          theme: theme,
+        );
+        final button = find.widgetWithText(FilledButton, 'Pause');
+        await tester.scrollUntilVisible(button, 200);
+        final label = find.descendant(
+          of: button,
+          matching: find.byType(RichText),
+        );
+        final style = tester.widget<FilledButton>(button).style!;
+
+        expect(
+          contrastRatio(
+            tester.widget<RichText>(label.last).text.style!.color!,
+            style.backgroundColor!.resolve({})!,
+          ),
+          greaterThanOrEqualTo(minimumTextContrast),
+          reason: '$theme',
+        );
+      }
     });
 
     testWidgets('should open the trackers sheet from the details actions', (
@@ -501,11 +530,13 @@ Future<void> _pump(
   WidgetTester tester,
   Torrent torrent, {
   List<Override> overrides = const [],
+  ThemeData? theme,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
       child: MaterialApp(
+        theme: theme,
         localizationsDelegates: testLocalizationsDelegates,
         supportedLocales: testSupportedLocales,
         locale: testLocale,

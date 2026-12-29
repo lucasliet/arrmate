@@ -18,6 +18,7 @@ import '../qbittorrent/torrent_files_sheet.dart';
 import '../qbittorrent/torrent_peers_sheet.dart';
 import '../qbittorrent/torrent_trackers_sheet.dart';
 import 'torrent_import_target_sheet.dart';
+import 'torrent_status_badge.dart';
 import '../../../l10n/labels.dart';
 
 class TorrentDetailsSheet extends ConsumerWidget {
@@ -125,7 +126,13 @@ class _TorrentDetailsBody extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        _buildStatusBadge(context),
+                        TorrentStatusBadge(
+                          status: torrent.status,
+                          colors: torrentStatusColors(
+                            _getStatusColor(context),
+                            context.colorScheme.surface,
+                          ),
+                        ),
                         const Spacer(),
                         IconButton(
                           icon: const Icon(Icons.close),
@@ -349,6 +356,7 @@ class _TorrentDetailsBody extends ConsumerWidget {
                                   label: Text(context.l10n.torrentPause),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: Colors.orange,
+                                    foregroundColor: Colors.black,
                                   ),
                                 ),
                         ),
@@ -935,24 +943,6 @@ class _TorrentDetailsBody extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(BuildContext context) {
-    Color color = _getStatusColor(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        torrent.status.localizedLabel(context.l10n).toUpperCase(),
-        style: context.textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.bold,
-        ),
       ),
     );
   }

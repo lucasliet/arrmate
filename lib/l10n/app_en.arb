@@ -777,6 +777,8 @@
       }
     }
   },
+  "jellyfinImportEmptyLibraryMovies": "No movies were found in Jellyfin.",
+  "jellyfinImportEmptyLibrarySeries": "No series were found in Jellyfin.",
   "jellyfinImportEmptyTitle": "Nothing to import",
   "jellyfinImportExcludedCount": "{count, plural, =1{1 item left out} other{{count} items left out}}",
   "@jellyfinImportExcludedCount": {
@@ -2149,7 +2151,7 @@
     }
   },
   "seriesSeasonActions": "Season actions",
-  "seriesSeasonCount": "{count, plural, other{{count} Seasons}}",
+  "seriesSeasonCount": "{count, plural, =1{1 Season} other{{count} Seasons}}",
   "@seriesSeasonCount": {
     "placeholders": {
       "count": {

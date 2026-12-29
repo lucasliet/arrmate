@@ -2045,6 +2045,18 @@ abstract class AppLocalizations {
   /// **'{service} already has every item with a compatible ID.'**
   String jellyfinImportEmptySubtitle(String service);
 
+  /// No description provided for @jellyfinImportEmptyLibraryMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'No movies were found in Jellyfin.'**
+  String get jellyfinImportEmptyLibraryMovies;
+
+  /// No description provided for @jellyfinImportEmptyLibrarySeries.
+  ///
+  /// In en, this message translates to:
+  /// **'No series were found in Jellyfin.'**
+  String get jellyfinImportEmptyLibrarySeries;
+
   /// No description provided for @jellyfinImportEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -5558,7 +5570,7 @@ abstract class AppLocalizations {
   /// No description provided for @seriesSeasonCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, other{{count} Seasons}}'**
+  /// **'{count, plural, =1{1 Season} other{{count} Seasons}}'**
   String seriesSeasonCount(int count);
 
   /// No description provided for @seriesSeasonFolder.
