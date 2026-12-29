@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "reason": "Acceptance and regression checks passed using mocks",
+  "counts": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "scenario": "Mock health status acceptance",
+      "kind": "acceptance",
+      "status": "PASS",
+      "screenshots": [
+        "qa_health_failure.png"
+      ]
+    },
+    {
+      "scenario": "Mock health status regression",
+      "kind": "regression",
+      "status": "PASS",
+      "screenshots": [
+        "qa_health_success.png"
+      ]
+    }
+  ],
+  "unverified": [],
+  "checks": {
+    "build_runner": 0,
+    "analyze": 0,
+    "generated": 0,
+    "linux_smoke": 0,
+    "media_lab": 0
+  }
+}
