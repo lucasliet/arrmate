@@ -292,7 +292,7 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     manifest.folder,
   )).map(normalizedImportPath).toSet();
   if (!available.containsAll(manifest.files) ||
-      available.any((file) => file != null && !manifest.files.contains(file))) {
+      available.any((file) => file == null || !manifest.files.contains(file))) {
     throw JellyfinLinkFailure.inaccessible;
   }
   final T media;

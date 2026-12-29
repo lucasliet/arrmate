@@ -16,6 +16,24 @@ String? normalizedImportPath(String? value) {
   return path;
 }
 
+/// Returns the sole distinct physical path of a movie or episode.
+///
+/// A repeated path is normal in Jellyfin's item and media-source metadata.
+/// Multiple different files cannot be verified as one Radarr movie file or
+/// one Sonarr episode file, so reject them before adding anything.
+String singleImportMediaPath(JellyfinItem item) {
+  final rawPaths = [
+    if (item.path != null) item.path!,
+    ...item.mediaSources.map((source) => source.path).nonNulls,
+  ];
+  final paths = rawPaths.map(normalizedImportPath).toSet();
+  if (paths.isEmpty || paths.contains(null)) {
+    throw JellyfinLinkFailure.invalidPath;
+  }
+  if (paths.length != 1) throw JellyfinLinkFailure.multipleVersions;
+  return paths.single!;
+}
+
 /// True if two folders are equal or either contains the other.
 bool importPathsOverlap(String a, String b) {
   // Windows paths are case-insensitive even when the app runs on a POSIX host.
@@ -61,16 +79,8 @@ class JellyfinImportPaths {
     final mapped = <String>{};
     final String folder;
     if (type == JellyfinImportType.movie) {
-      final sources = [
-        if (item.path != null) item.path!,
-        ...item.mediaSources.map((s) => s.path).nonNulls,
-      ];
-      if (sources.isEmpty) invalid();
-      mapped.addAll(sources.map(map));
-      folder = mapped.first.substring(0, mapped.first.lastIndexOf('/'));
-      if (mapped.any((f) => f.substring(0, f.lastIndexOf('/')) != folder)) {
-        invalid();
-      }
+      mapped.add(map(singleImportMediaPath(item)));
+      folder = mapped.single.substring(0, mapped.single.lastIndexOf('/'));
     } else {
       folder = map(item.path);
       mapped.addAll(candidate.episodePaths.map(map));

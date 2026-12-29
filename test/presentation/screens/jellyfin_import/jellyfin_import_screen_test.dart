@@ -121,6 +121,20 @@ void main() {
         );
       });
 
+      testWidgets('explains why multiple file versions cannot be imported', (
+        tester,
+      ) async {
+        final catalog = FakeCatalog()
+          ..failures[1] = JellyfinLinkFailure.multipleVersions;
+        await _pump(tester, type, _library(1), catalog);
+        await _import(tester);
+        expect(find.text('1 item failed'), findsOneWidget);
+        expect(
+          find.textContaining('Multiple file versions were found'),
+          findsOneWidget,
+        );
+      });
+
       testWidgets('should show the failure reason and retry it', (
         tester,
       ) async {

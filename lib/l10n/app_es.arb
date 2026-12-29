@@ -1329,6 +1329,7 @@
   "jellyfinImportSourceRoot": "Carpeta raíz de Jellyfin (opcional)",
   "jellyfinImportSourceRootHint": "Déjala vacía si los servidores usan las mismas rutas. Si no, indica la raíz de Jellyfin correspondiente al destino.",
   "jellyfinImportInvalidPath": "Ruta de origen ausente, ambigua o fuera de la raíz asignada. Comprueba la asignación.",
+  "jellyfinImportMultipleVersions": "Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.",
   "jellyfinImportInaccessible": "El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.",
   "jellyfinImportConflict": "Conflicto de título o ruta. Los títulos existentes no se modificaron.",
   "jellyfinImportUnverified": "El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.",

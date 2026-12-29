@@ -5319,6 +5319,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
 
   @override
+  String get jellyfinImportMultipleVersions =>
+      'Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.';
+
+  @override
   String get jellyfinImportInaccessible =>
       'O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.';
 
@@ -10647,6 +10651,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportInvalidPath =>
       'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
+
+  @override
+  String get jellyfinImportMultipleVersions =>
+      'Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.';
 
   @override
   String get jellyfinImportInaccessible =>

@@ -5148,6 +5148,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.';
 
   @override
+  String get jellyfinImportMultipleVersions =>
+      'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.';
+
+  @override
   String get jellyfinImportInaccessible =>
       'Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.';
 

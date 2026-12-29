@@ -7,6 +7,7 @@ import '../../../../core/services/jellyfin_import_target.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../../core/services/media_add_defaults_store.dart';
 import '../../../../core/utils/jellyfin_import_classifier.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../data/api/jellyfin_service.dart';
 import '../../../../domain/models/models.dart';
 import '../../../providers/data_providers.dart';
@@ -319,19 +320,21 @@ class JellyfinImportNotifier
           jellyfinImportServiceProvider(state.run!.source),
         );
         final episodes = await service.getImportEpisodes(item.id);
-        if (episodes.any(
-          (episode) =>
-              episode.path == null &&
-              episode.mediaSources.every((source) => source.path == null),
-        )) {
-          throw JellyfinLinkFailure.invalidPath;
+        final paths = <String>[];
+        final episodeFiles = <(int, int), String>{};
+        for (final episode in episodes) {
+          final path = singleImportMediaPath(episode);
+          final season = episode.parentIndexNumber;
+          final number = episode.indexNumber;
+          if (season != null && number != null) {
+            final previous = episodeFiles.putIfAbsent((
+              season,
+              number,
+            ), () => path);
+            if (previous != path) throw JellyfinLinkFailure.multipleVersions;
+          }
+          paths.add(path);
         }
-        final paths = <String>[
-          for (final episode in episodes) ...[
-            if (episode.path != null) episode.path!,
-            ...episode.mediaSources.map((source) => source.path).nonNulls,
-          ],
-        ];
         item = JellyfinImportCandidate(
           item: item.item,
           ids: item.ids,

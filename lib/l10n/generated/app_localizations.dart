@@ -8075,6 +8075,12 @@ abstract class AppLocalizations {
   /// **'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.'**
   String get jellyfinImportInvalidPath;
 
+  /// No description provided for @jellyfinImportMultipleVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.'**
+  String get jellyfinImportMultipleVersions;
+
   /// No description provided for @jellyfinImportInaccessible.
   ///
   /// In en, this message translates to:

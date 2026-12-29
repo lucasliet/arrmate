@@ -121,7 +121,7 @@ do not apply to native requests.
   button offers search or import. Done returns to the corresponding library.
   Verify existing file links after scanning;
   optionally map Jellyfin paths to the target's root without moving the
-  original files. Existing catalog entries are excluded. Ambiguous roots and unexpected video files are rejected rather than guessed.
+  original files. Existing catalog entries are excluded. Ambiguous roots, unexpected or invalid video paths, and multiple file versions of a movie or episode are rejected before adding the title.
 - **Manual Import**: Match and import files from the queue with file selection
   and quality mapping.
 - **Files & Metadata**: View detailed file information (quality, codecs, size)

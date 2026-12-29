@@ -5239,6 +5239,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ruta de origen ausente, ambigua o fuera de la raíz asignada. Comprueba la asignación.';
 
   @override
+  String get jellyfinImportMultipleVersions =>
+      'Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.';
+
+  @override
   String get jellyfinImportInaccessible =>
       'El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.';
 

@@ -76,6 +76,13 @@ class FakeJellyfin implements JellyfinService {
   /// Start index whose request fails once.
   int? failsAt;
 
+  /// Episode listings used for file-linking tests.
+  List<JellyfinItem> episodes = [];
+
+  @override
+  Future<List<JellyfinItem>> getImportEpisodes(String seriesId) async =>
+      episodes;
+
   /// Start index of every request.
   final List<int> requestedIndexes = [];
 

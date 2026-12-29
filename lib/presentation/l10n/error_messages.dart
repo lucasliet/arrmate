@@ -35,6 +35,8 @@ String describeError(Object error, AppLocalizations l10n) {
   if (error is JellyfinLinkFailure) {
     return switch (error) {
       JellyfinLinkFailure.invalidPath => l10n.jellyfinImportInvalidPath,
+      JellyfinLinkFailure.multipleVersions =>
+        l10n.jellyfinImportMultipleVersions,
       JellyfinLinkFailure.inaccessible => l10n.jellyfinImportInaccessible,
       JellyfinLinkFailure.conflictingPath => l10n.jellyfinImportConflict,
       JellyfinLinkFailure.unverified => l10n.jellyfinImportUnverified,

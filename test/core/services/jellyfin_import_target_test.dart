@@ -80,6 +80,81 @@ void main() {
         );
         expect(fake.addedBodies, isEmpty);
       });
+      test('rejects an unnormalizable extra file before any writes', () async {
+        final fake = server()
+          ..visiblePaths = [
+            '/library/Title/video.mkv',
+            r'/library/Title\extra.mkv',
+          ];
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.inaccessible),
+        );
+        expect(fake.addedBodies, isEmpty);
+        expect(fake.updatedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
+      });
+      if (type == JellyfinImportType.movie) {
+        test(
+          'rejects multiple movie versions before any writes',
+          () async {
+            final fake = server()
+              ..visiblePaths = [
+                '/library/Title/video.mkv',
+                '/library/Title/video-4k.mkv',
+              ];
+            final c = JellyfinImportCandidate(
+              item: const JellyfinItem(
+                id: 'movie',
+                path: '/jellyfin/Title/video.mkv',
+                mediaSources: [
+                  JellyfinMediaSource(
+                    id: 'hd',
+                    path: '/jellyfin/Title/video.mkv',
+                  ),
+                  JellyfinMediaSource(
+                    id: '4k',
+                    path: '/jellyfin/Title/video-4k.mkv',
+                  ),
+                ],
+              ),
+              ids: service.candidate.ids,
+            );
+            await expectLater(
+              target(fake).add(c, options),
+              throwsA(JellyfinLinkFailure.multipleVersions),
+            );
+            expect(fake.paths, isEmpty);
+            expect(fake.addedBodies, isEmpty);
+            expect(fake.commandNames, isEmpty);
+          },
+          timeout: const Timeout(Duration(seconds: 45)),
+        );
+        test(
+          'deduplicates a movie path repeated by its media source',
+          () async {
+            final fake = server();
+            final c = JellyfinImportCandidate(
+              item: const JellyfinItem(
+                id: 'movie',
+                path: '/jellyfin/Title/video.mkv',
+                mediaSources: [
+                  JellyfinMediaSource(
+                    id: 'hd',
+                    path: '/jellyfin/Title/video.mkv',
+                  ),
+                ],
+              ),
+              ids: service.candidate.ids,
+            );
+            expect(
+              await target(fake).add(c, options),
+              JellyfinImportOutcome.added,
+            );
+            expect(fake.addedBodies, hasLength(1));
+          },
+        );
+      }
       test('excludes existing empty titles without any writes', () async {
         final fake = server()
           ..catalog = [

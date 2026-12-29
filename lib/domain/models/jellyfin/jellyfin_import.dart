@@ -196,6 +196,7 @@ class JellyfinImportNotFoundException implements Exception {
 /// The server could not safely associate all source files.
 enum JellyfinLinkFailure implements Exception {
   invalidPath,
+  multipleVersions,
   inaccessible,
   conflictingPath,
   unverified,
