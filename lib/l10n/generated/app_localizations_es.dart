@@ -1894,7 +1894,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Solo lectura, con claves y contraseñas ocultas. Los títulos y las rutas de archivos son visibles. Cualquier dispositivo de la red puede conectarse, así que usa una de confianza.';
+      'Solo lectura. La app oculta las claves y contraseñas que reconoce, pero los títulos y las rutas de archivos son visibles. Cualquier dispositivo de la red puede conectarse, así que usa una de confianza.';
 
   @override
   String get logsAccessTitle => 'Acceso MCP a los registros';

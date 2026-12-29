@@ -66,7 +66,7 @@ Abre por **30 minutos** um servidor MCP no próprio aparelho, para um agente (Cl
 
 **Observações:**
 - **Só leitura.** Qualquer aparelho da mesma rede consegue conectar enquanto o acesso estiver aberto.
-- Endereços, chaves e senhas saem mascarados. Títulos e caminhos de arquivos aparecem.
+- O app oculta os endereços, chaves e senhas que reconhece nos logs. Títulos e caminhos de arquivos aparecem.
 - Use só em rede de confiança: a conexão é HTTP, sem criptografia.
 - O aparelho precisa estar em Wi-Fi ou Ethernet. Trocar de rede encerra o acesso.
 - A tela fica ligada enquanto o acesso está aberto. Com o app em segundo plano ou a tela bloqueada, o sistema pode suspender o servidor; ao voltar para o app ele é retomado, se ainda estiver no prazo.

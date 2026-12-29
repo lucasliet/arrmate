@@ -5,6 +5,7 @@ import 'package:mcp_dart/mcp_dart.dart';
 
 import 'log_access_reader.dart';
 import 'log_access_server.dart';
+import 'logger_service.dart';
 
 /// Lists the network interfaces of the device.
 typedef NetworkInterfaceLister = Future<List<NetworkInterface>> Function();
@@ -241,6 +242,12 @@ class PlatformLogAccessServer implements LogAccessServer {
       return CallToolResult(
         isError: true,
         content: [TextContent(text: error.message)],
+      );
+    } catch (error, stackTrace) {
+      logger.error('[LogAccess] Could not answer', error, stackTrace);
+      return const CallToolResult(
+        isError: true,
+        content: [TextContent(text: 'The logs could not be read.')],
       );
     }
   }

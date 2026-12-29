@@ -1169,7 +1169,7 @@
       }
     }
   },
-  "logsAccessPrivacy": "Read-only, with keys and passwords masked. Titles and file paths are visible. Any device on the network can connect, so use one you trust.",
+  "logsAccessPrivacy": "Read-only. Keys and passwords the app recognizes are masked; titles and file paths are not. Any device on the network can connect, so use one you trust.",
   "logsAccessTitle": "MCP access to logs",
   "logsAccessTypeAddress": "Give this address to your agent as an HTTP MCP server. It needs no other setting.",
   "logsAllCopied": "All logs copied to clipboard",

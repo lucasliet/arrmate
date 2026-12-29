@@ -101,6 +101,34 @@ void main() {
   }
 
   group('LogAccessServer protection', () {
+    test('should not send details of an unexpected error', () async {
+      final failing = PlatformLogAccessServer(
+        LogAccessReader(
+          sources: () => throw StateError('internal detail'),
+          redactor: () => LogAccessRedactor(const []),
+        ),
+        interfaces: () async => interfaces,
+        clock: () => now,
+      );
+      addTearDown(failing.close);
+      final client = McpClient(
+        const Implementation(name: 'test', version: '1.0.0'),
+      );
+      addTearDown(client.close);
+      await client.connect(
+        StreamableHttpClientTransport(
+          await failing.open(expiresAt: now.add(const Duration(minutes: 1))),
+        ),
+      );
+
+      final result = await client.callTool(
+        const CallToolRequest(name: 'list_log_sources'),
+      );
+
+      expect(result.isError, isTrue);
+      expect(_text(result), isNot(contains('internal detail')));
+    });
+
     test('should use the same address in each opening', () async {
       final first = await open();
       await server.close();

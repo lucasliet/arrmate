@@ -1898,7 +1898,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
+      'Só leitura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';
@@ -7536,7 +7536,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
+      'Só leitura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';

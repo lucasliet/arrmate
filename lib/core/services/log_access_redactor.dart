@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../utils/sensitive_data_redactor.dart';
 
 /// Masks secrets in log text before it leaves the device through the log
@@ -19,7 +21,7 @@ class LogAccessRedactor {
            if (host.contains('.')) host,
        ],
        _knownSecrets = {
-         for (final secret in knownSecrets)
+         for (final secret in knownSecrets.expand(_withDecodedPassword))
            if (secret.length >= _minimumSecretLength) ...[
              secret,
              Uri.encodeComponent(secret),
@@ -33,6 +35,11 @@ class LogAccessRedactor {
   static const _secretName =
       r'(?:[\w-]*(?:api[-_]?key|token|password|passwd|passkey|rsskey|authkey'
       r'|secret|cookie|authorization)|auth|sid)';
+
+  static final _basicCredentials = RegExp(
+    r'^basic\s+(\S+)$',
+    caseSensitive: false,
+  );
 
   static final _quotedField = RegExp(
     '(\\\\?["\']$_secretName\\\\?["\']\\s*[:=]\\s*\\\\?["\'])[^"\'\\\\]+',
@@ -122,6 +129,23 @@ class LogAccessRedactor {
     input,
     (text, secret) => text.replaceAll(secret, _mask),
   );
+
+  /// Adds the password carried by a Basic `Authorization` [secret], which a
+  /// server may log in clear text.
+  static Iterable<String> _withDecodedPassword(String secret) {
+    final encoded = _basicCredentials.firstMatch(secret)?.group(1);
+    if (encoded == null) return [secret];
+    try {
+      final credentials = utf8.decode(base64.decode(encoded));
+      return [
+        secret,
+        encoded,
+        credentials.substring(credentials.indexOf(':') + 1),
+      ];
+    } on FormatException {
+      return [secret, encoded];
+    }
+  }
 
   static String _maskValue(Match match) => '${match.group(1)}$_mask';
 

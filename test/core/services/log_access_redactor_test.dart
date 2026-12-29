@@ -5,7 +5,7 @@ void main() {
   const hexKey = '0123456789abcdef0123456789abcdef';
   const infoHash = 'ABCDEF0123456789ABCDEF0123456789ABCDEF01';
   final redactor = LogAccessRedactor(
-    const ['my secret/value', 'abc'],
+    const ['my secret/value', 'abc', 'Basic YWRtaW46Z3JlZW5ob3VzZQ=='],
     knownHosts: const ['media.example.org', 'radarr'],
   );
 
@@ -39,6 +39,7 @@ void main() {
       ),
       'configured secrets': ('sent my secret/value today', 'secret/value'),
       'encoded configured secrets': ('k=my%20secret%2Fvalue', 'secret%2Fvalue'),
+      'configured passwords': ('Login greenhouse rejected', 'greenhouse'),
       'configured hosts': ('No route to media.example.org', 'example.org'),
       'hosts with a port': ('Refused (sonarr.home.lan:8989)', 'home.lan'),
       'private addresses': ('Failed http://192.168.0.9:7878/x', '192.168.0.9'),

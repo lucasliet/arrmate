@@ -1866,7 +1866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Read-only, with keys and passwords masked. Titles and file paths are visible. Any device on the network can connect, so use one you trust.';
+      'Read-only. Keys and passwords the app recognizes are masked; titles and file paths are not. Any device on the network can connect, so use one you trust.';
 
   @override
   String get logsAccessTitle => 'MCP access to logs';
