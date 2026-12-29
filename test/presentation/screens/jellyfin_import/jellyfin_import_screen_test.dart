@@ -353,6 +353,24 @@ void main() {
         );
       });
 
+      if (type == JellyfinImportType.series) {
+        testWidgets('explains a series without files and offers no mapping', (
+          tester,
+        ) async {
+          final catalog = FakeCatalog()
+            ..failures[1] = JellyfinLinkFailure.noMediaFiles;
+          await _pump(tester, type, _library(1), catalog);
+          await _import(tester);
+          expect(find.text('1 item failed'), findsOneWidget);
+          expect(
+            find.textContaining('Jellyfin has no episode files'),
+            findsOneWidget,
+          );
+          expect(find.text('Root mapping'), findsNothing);
+          expect(find.text('Retry failed items'), findsOneWidget);
+        });
+      }
+
       testWidgets('should show the failure reason and retry it', (
         tester,
       ) async {
