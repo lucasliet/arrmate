@@ -15,6 +15,7 @@ import 'package:arrmate/presentation/screens/series/series_edit_screen.dart';
 import 'package:arrmate/presentation/shared/providers/formatted_options_provider.dart';
 import 'package:arrmate/presentation/shared/providers/media_preview_details_provider.dart';
 import 'package:arrmate/presentation/theme/app_theme.dart';
+import 'package:arrmate/presentation/widgets/operation_feedback.dart';
 import 'package:arrmate/presentation/tour/tour_mock_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/localized_app.dart';
+import '../../../helpers/progress_evidence.dart';
 
 class _Radarr extends Mock implements RadarrApi {}
 
@@ -46,9 +48,12 @@ const _folders = [
 Future<void> _open(
   WidgetTester tester,
   Widget page,
-  List<Override> overrides,
-) async {
-  await tester.binding.setSurfaceSize(const Size(820, 1000));
+  List<Override> overrides, {
+  void Function(BuildContext)? openModal,
+}) async {
+  await tester.binding.setSurfaceSize(
+    openModal != null ? const Size(390, 844) : const Size(820, 1000),
+  );
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final router = GoRouter(
     routes: [
@@ -56,7 +61,13 @@ Future<void> _open(
         path: '/',
         builder: (context, _) => Scaffold(
           body: TextButton(
-            onPressed: () => context.push('/operation'),
+            onPressed: () {
+              if (openModal != null) {
+                openModal(context);
+              } else {
+                context.push('/operation');
+              }
+            },
             child: const Text('Open'),
           ),
         ),
@@ -316,14 +327,27 @@ void main() {
         when(
           () => service.setTorrentLocation(['synthetic'], '/destination'),
         ).thenAnswer((_) => pending.future);
-        await _open(tester, ChangeLocationSheet(torrent: torrent), [
-          qbittorrentServiceProvider.overrideWithValue(service),
-        ]);
+        await prepareProgressEvidence(tester);
+        final evidence = 'move-${fails ? 'reject' : 'accept'}';
+        await _open(
+          tester,
+          const SizedBox(),
+          [qbittorrentServiceProvider.overrideWithValue(service)],
+          openModal: (context) => ChangeLocationSheet.show(context, torrent),
+        );
+        await captureProgress(tester, '$evidence-before');
         await tester.enterText(find.byType(TextFormField), '/destination');
         await tester.tap(find.text('Move'));
         await _phase(tester, 'Sending move request to qBittorrent…');
         expect(find.text('From: /source'), findsOneWidget);
         expect(find.text('Destination: /destination'), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(OperationFeedback)).height,
+          lessThan(400),
+        );
+        await tester.drag(find.byType(OperationFeedback), const Offset(0, 650));
+        await _phase(tester, 'Sending move request to qBittorrent…');
+        await captureProgress(tester, '$evidence-drag-blocked');
         if (fails) {
           pending.completeError(StateError('mock rejected'));
         } else {
@@ -339,6 +363,7 @@ void main() {
           findsOneWidget,
         );
         expect(fails ? find.text('Move') : find.text('Open'), findsOneWidget);
+        await captureProgress(tester, '$evidence-result');
         verify(
           () => service.setTorrentLocation(['synthetic'], '/destination'),
         ).called(1);
@@ -362,10 +387,13 @@ void main() {
       when(
         () => service.addTorrentUrl(any()),
       ).thenAnswer((_) => pending.future);
-      await _open(tester, const AddTorrentSheet(), [
+      await prepareProgressEvidence(tester);
+      final evidence = 'add-${fails ? 'reject' : 'accept'}';
+      await _open(tester, const SizedBox(), [
         qbittorrentServiceProvider.overrideWithValue(service),
         currentQBittorrentInstanceProvider.overrideWithValue(null),
-      ]);
+      ], openModal: AddTorrentSheet.show);
+      await captureProgress(tester, '$evidence-before');
       await tester.enterText(
         find.byType(TextFormField).first,
         'https://example.invalid/file.torrent',
@@ -374,6 +402,9 @@ void main() {
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await _phase(tester, 'Sending add request to qBittorrent…');
+      await tester.drag(find.byType(OperationFeedback), const Offset(0, 650));
+      await _phase(tester, 'Sending add request to qBittorrent…');
+      await captureProgress(tester, '$evidence-drag-blocked');
       if (fails) {
         pending.completeError(StateError('mock rejected'));
         await tester.pumpAndSettle();
@@ -381,6 +412,9 @@ void main() {
       } else {
         pending.complete();
         await _phase(tester, 'Request accepted. Refreshing the torrent list…');
+        await tester.drag(find.byType(OperationFeedback), const Offset(0, 650));
+        await _phase(tester, 'Request accepted. Refreshing the torrent list…');
+        await captureProgress(tester, '$evidence-refresh-drag-blocked');
         refresh.complete([torrent]);
         await tester.pumpAndSettle();
         expect(
@@ -390,6 +424,7 @@ void main() {
           findsOneWidget,
         );
       }
+      await captureProgress(tester, '$evidence-result');
       verify(() => service.addTorrentUrl(any())).called(1);
       await tester.pumpWidget(const SizedBox());
     });

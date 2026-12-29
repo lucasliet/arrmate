@@ -15,6 +15,17 @@ import 'tags_autocomplete_field.dart';
 class AddTorrentSheet extends ConsumerStatefulWidget {
   const AddTorrentSheet({super.key});
 
+  /// Opens the add form with a scrollable idle sheet and explicit close action.
+  /// Prevent route dragging from dismissing an in-flight submission.
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    enableDrag: false,
+    showDragHandle: false,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    builder: (_) => const AddTorrentSheet(),
+  );
+
   @override
   ConsumerState<AddTorrentSheet> createState() => _AddTorrentSheetState();
 }
@@ -29,6 +40,7 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
   PlatformFile? _selectedFile;
   bool _isSubmitting = false;
   bool _refreshing = false;
+  Object? _submissionError;
   List<String> _selectedTags = [];
 
   @override
@@ -81,6 +93,7 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
     setState(() {
       _isSubmitting = true;
       _refreshing = false;
+      _submissionError = null;
     });
     var accepted = false;
 
@@ -129,10 +142,10 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
           Navigator.pop(context);
           messenger.showSnackBar(SnackBar(content: Text(message)));
         } else {
-          context.showErrorSnackBar(
-            context.l10n.torrentAddFailed(describeError(e, context.l10n)),
-          );
-          setState(() => _isSubmitting = false);
+          setState(() {
+            _isSubmitting = false;
+            _submissionError = e;
+          });
         }
       }
     }
@@ -179,6 +192,19 @@ class _AddTorrentSheetState extends ConsumerState<AddTorrentSheet> {
                 ],
               ),
               const Divider(height: 1),
+              if (_submissionError case final error?)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      context.l10n.torrentAddFailed(
+                        describeError(error, context.l10n),
+                      ),
+                      style: TextStyle(color: context.colorScheme.error),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: SingleChildScrollView(
                   controller: scrollController,

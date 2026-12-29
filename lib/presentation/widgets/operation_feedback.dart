@@ -8,17 +8,22 @@ class OperationFeedback extends StatelessWidget {
   /// Optional contextual information such as source and destination.
   final List<String> details;
 
+  /// Shrink-wrap the progress contents inside a compact modal sheet.
+  final bool compact;
+
   /// Creates a progress view; the operation does not expose cancellation.
   const OperationFeedback({
     super.key,
     required this.message,
     this.details = const [],
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).scaffoldBackgroundColor,
     child: Center(
+      heightFactor: compact ? 1 : null,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(

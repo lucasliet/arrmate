@@ -397,13 +397,7 @@ class _TorrentDetailsBody extends ConsumerWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (_) =>
-                                    ChangeLocationSheet(torrent: torrent),
-                              );
+                              ChangeLocationSheet.show(context, torrent);
                             },
                             icon: const Icon(Icons.drive_file_move_outline),
                             label: Text(context.l10n.torrentMove),

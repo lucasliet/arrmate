@@ -13,6 +13,18 @@ class ChangeLocationSheet extends ConsumerStatefulWidget {
 
   const ChangeLocationSheet({super.key, required this.torrent});
 
+  /// Opens the move form. Explicit Cancel remains available while idle;
+  /// route dragging is disabled so an in-flight request cannot lose its result.
+  static Future<void> show(BuildContext context, Torrent torrent) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        enableDrag: false,
+        showDragHandle: false,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ChangeLocationSheet(torrent: torrent),
+      );
+
   @override
   ConsumerState<ChangeLocationSheet> createState() =>
       _ChangeLocationSheetState();
@@ -22,6 +34,7 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
   late TextEditingController _controller;
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
+  Object? _submissionError;
 
   @override
   void initState() {
@@ -38,7 +51,10 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
   Future<void> _submit() async {
     if (_isSubmitting) return;
     if (_formKey.currentState!.validate()) {
-      setState(() => _isSubmitting = true);
+      setState(() {
+        _isSubmitting = true;
+        _submissionError = null;
+      });
       try {
         await ref.read(torrentActionProvider.notifier).setTorrentLocation([
           widget.torrent.hash,
@@ -53,15 +69,10 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                context.l10n.torrentMoveFailed(describeError(e, context.l10n)),
-              ),
-              backgroundColor: Colors.red,
-            ),
-          );
-          setState(() => _isSubmitting = false);
+          setState(() {
+            _isSubmitting = false;
+            _submissionError = e;
+          });
         }
       }
     }
@@ -74,6 +85,7 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
       return PopScope(
         canPop: false,
         child: OperationFeedback(
+          compact: true,
           message: context.l10n.operationSendingMove('qBittorrent'),
           details: [
             context.l10n.operationMoveFrom(widget.torrent.savePath),
@@ -129,6 +141,18 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
                 },
               ),
             ),
+            if (_submissionError case final error?) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.l10n.torrentMoveFailed(
+                    describeError(error, context.l10n),
+                  ),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
