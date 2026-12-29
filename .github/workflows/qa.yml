@@ -1,0 +1,154 @@
+name: Acceptance QA
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: acceptance-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+jobs:
+  plan:
+    name: Plan acceptance and regression cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect PR context without checking out PR code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa-plan" "$RUNNER_TEMP/qa-output"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json title,body,closingIssuesReferences > "$RUNNER_TEMP/qa-plan/metadata.json"
+          jq -r '.closingIssuesReferences[]? | select(.repository.nameWithOwner == env.GITHUB_REPOSITORY) | .number' "$RUNNER_TEMP/qa-plan/metadata.json" | while read -r n; do
+            gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json number,title,body >> "$RUNNER_TEMP/qa-plan/metadata.json"
+          done
+          python3 tool/qa/qa.py context "$GITHUB_WORKSPACE" "$BASE_SHA" "$HEAD_SHA" "$RUNNER_TEMP/qa-plan/metadata.json" "$RUNNER_TEMP/qa-plan/prompt.txt"
+          python3 tool/qa/qa.py schema > "$RUNNER_TEMP/qa-plan/schema.json"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install QA planner
+        working-directory: ${{ runner.temp }}
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Generate tests without filesystem or shell tools
+        working-directory: ${{ runner.temp }}/qa-plan
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
+        run: |
+          set -euo pipefail
+          generate() {
+            claude -p --model "$1" --output-format json --json-schema "$(cat schema.json)" \
+              --tools '' --setting-sources '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+              --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json &&
+              jq -e 'select(.is_error != true) | .structured_output' result.json > plan.json &&
+              python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json
+          }
+          if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && generate sonnet; then
+            cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
+          elif [ -n "$ZAI_API_KEY" ] && ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic ANTHROPIC_API_KEY="$ZAI_API_KEY" CLAUDE_CODE_OAUTH_TOKEN='' generate glm-5.3; then
+            cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
+          else
+            printf '%s\n' '{"tests":[],"unverified":["QA planner unavailable"]}' > "$RUNNER_TEMP/qa-output/plan.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-plan
+          path: ${{ runner.temp }}/qa-output/plan.json
+          if-no-files-found: error
+          retention-days: 7
+
+  execute:
+    name: Run isolated mocked QA
+    needs: plan
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: qa-plan
+          path: ${{ runner.temp }}/qa-input
+      - name: Prepare exact PR source as data
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qa-work" "$RUNNER_TEMP/evidence"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          # Never execute scripts from the PR on the host, or extract links.
+          if git ls-tree -r "$HEAD_SHA" | grep -E '^(120000|160000) '; then exit 1; fi
+          git archive "$HEAD_SHA" | tar -x -C "$RUNNER_TEMP/qa-work"
+      - name: Build isolated runner from trusted base
+        run: docker build -f tool/qa/Dockerfile --build-arg FLUTTER_VERSION=3.41.2 --build-arg QA_UID="$(id -u)" --build-arg QA_GID="$(id -g)" -t arrmate-qa tool/qa
+      - name: Execute acceptance and regression tests
+        run: bash tool/qa/execute.sh "$RUNNER_TEMP/qa-work" "$RUNNER_TEMP/qa-input/plan.json" "$RUNNER_TEMP/evidence"
+      - name: Validate evidence before upload
+        id: safe_evidence
+        if: always() && !cancelled()
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          python3 tool/qa/publish.py validate "$RUNNER_TEMP/evidence" --allow-missing-summary
+          if [ ! -f "$RUNNER_TEMP/evidence/summary.json" ]; then
+            echo '{"status":"BLOCKED","counts":{},"cases":[],"checks":{}}' > "$RUNNER_TEMP/evidence/summary.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.safe_evidence.outcome == 'success'
+        with:
+          name: acceptance-qa-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish QA verdict
+    needs: [plan, execute]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BASE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: acceptance-qa-evidence
+          path: ${{ runner.temp }}/evidence
+      - name: Publish vetted evidence and separate QA comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUTE_RESULT: ${{ needs.execute.result }}
+        run: bash tool/qa/publish.sh "$RUNNER_TEMP/evidence"
