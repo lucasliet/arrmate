@@ -10,6 +10,7 @@ class OperationProgressLedger {
   /// Original labels in selection order; they never shrink on retry.
   final List<String> labels;
   List<OperationItemState> _states;
+  bool _hasPresentedResult = false;
 
   /// Creates the ledger for the original selection.
   OperationProgressLedger(List<String> labels)
@@ -41,12 +42,14 @@ class OperationProgressDialog {
 
   /// Opens a progress dialog; provide labels only for individually observed
   /// operations (not for a batch processed internally by a remote server).
+  /// Supply a ledger instead of labels to resume an explicit retry.
   static OperationProgressDialog show(
     NavigatorState navigator, {
     required String title,
     List<String> labels = const [],
     OperationProgressLedger? ledger,
   }) {
+    assert(ledger == null || labels.isEmpty);
     final progress = OperationProgressDialog._(
       navigator,
       title,
@@ -95,6 +98,7 @@ class OperationProgressDialog {
       return false;
     }
     _result = message;
+    _ledger._hasPresentedResult = true;
     _retryAvailable = retryFailed;
     _manualVerification = manualVerification;
     _ledger._states = [
@@ -186,9 +190,9 @@ class OperationProgressDialog {
                         final (icon, label, color) = switch (state) {
                           OperationItemState.pending => (
                             Icons.schedule,
-                            _result == null
-                                ? l10n.operationPending
-                                : l10n.operationNotAttempted,
+                            _ledger._hasPresentedResult
+                                ? l10n.operationNotAttempted
+                                : l10n.operationPending,
                             colors.onSurfaceVariant,
                           ),
                           OperationItemState.verifying => (

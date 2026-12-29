@@ -603,6 +603,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(find.text('1 of 3 processed'), findsOneWidget);
+        expect(find.text('Not attempted'), findsOneWidget);
         await captureRetryEvidence(tester, '$prefix-running');
         retryGate.complete();
         await tester.pumpAndSettle();
