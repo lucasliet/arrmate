@@ -97,7 +97,7 @@ class PublisherGateTests(unittest.TestCase):
             gh.write_text('#!/bin/sh\ncase "$QA_MOCK" in\n  error) exit 42 ;;\n  malformed) echo \'{}\' ;;\n  stale) echo \'{"state":"CLOSED","headRefOid":"old","baseRefName":"main"}\' ;;\n  *) exit 99 ;;\nesac\n')
             gh.chmod(0o755)
             script = Path(__file__).with_name('publish.sh')
-            for mode, rc in [('error', 1), ('malformed', 1), ('stale', 0)]:
+            for mode, rc in [('error', 1), ('malformed', 1), ('stale', 1)]:
                 with self.subTest(mode=mode):
                     env = {**os.environ, 'PATH': str(d) + ':' + os.environ['PATH'],
                            'QA_MOCK': mode, 'PR_NUMBER': '84', 'HEAD_SHA': 'new',

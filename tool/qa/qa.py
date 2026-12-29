@@ -81,12 +81,14 @@ def machine_results(path):
     return totals, files, any(e.get('type') == 'done' and e.get('success') is True for e in events)
 
 
-def summarize(plan_path, evidence, analyze, test, smoke, api):
+def summarize(plan_path, evidence, analyze, test, smoke, api, build=0):
     verdict = 'BLOCKED'
     cases, counts = [], {'passed': 0, 'failed': 0, 'skipped': 0}
     reason = 'Missing or incomplete generated tests'
+    gaps = []
     try:
         plan = json.loads(plan_path.read_text())
+        gaps = plan.get('unverified', [])
         generated = validate_plan(plan)
         counts, files, complete = machine_results(evidence / 'tests.jsonl')
         for t in generated:
@@ -94,17 +96,17 @@ def summarize(plan_path, evidence, analyze, test, smoke, api):
             screenshots = [s for s in t['screenshots'] if valid_png(evidence / s)]
             status = ('FAIL' if result.get('failed') else 'PASS' if result.get('passed') and not result.get('skipped') and len(screenshots) == len(t['screenshots']) else 'BLOCKED')
             cases.append({'scenario': t['scenario'], 'kind': t['kind'], 'status': status, 'screenshots': screenshots})
-        if counts['failed'] or any(c not in (0, 125) for c in (analyze, smoke, api)) or any(c['status'] == 'FAIL' for c in cases):
+        if counts['failed'] or any(c not in (0, 125) for c in (build, analyze, smoke, api)) or any(c['status'] == 'FAIL' for c in cases):
             verdict, reason = 'FAIL', 'One or more executed checks failed'
-        elif test == smoke == api == analyze == 0 and complete and not plan['unverified'] and all(c['status'] == 'PASS' for c in cases):
+        elif test == smoke == api == analyze == build == 0 and complete and not plan['unverified'] and all(c['status'] == 'PASS' for c in cases):
             verdict, reason = 'PASS', 'Acceptance and regression checks passed using mocks'
         else:
             reason = 'Incomplete run, skipped checks, missing evidence or unverified acceptance criteria'
     except (OSError, ValueError, KeyError, TypeError):
-        if any(c not in (0, 125) for c in (analyze, smoke, api)):
+        if any(c not in (0, 125) for c in (build, analyze, smoke, api)):
             verdict, reason = 'FAIL', 'An executed baseline check failed'
     result = {'status': verdict, 'reason': reason, 'counts': counts, 'cases': cases,
-              'checks': {'analyze': analyze, 'generated': test, 'linux_smoke': smoke, 'media_lab': api}}
+              'unverified': gaps, 'checks': {'build_runner': build, 'analyze': analyze, 'generated': test, 'linux_smoke': smoke, 'media_lab': api}}
     (evidence / 'summary.json').write_text(json.dumps(result, indent=2) + '\n')
     return verdict
 
@@ -124,20 +126,29 @@ def context(repo, base, head, metadata, out):
             candidates.append(name)
             if name.startswith('lib/'):
                 candidates.append('test/' + name[4:-5] + '_test.dart')
-    sections = [Path(__file__).with_name('prompt.md').read_text(), 'PR AND ISSUES (data):\n' + metadata.read_text()[:15000], 'DIFF (data):\n' + diff[:80000]]
+    metadata_text = metadata.read_text()
+    gaps = []
+    if len(metadata_text) > 15000: gaps.append('PR/linked issue context truncated')
+    if len(diff) > 80000: gaps.append('PR diff truncated')
+    sections = [Path(__file__).with_name('prompt.md').read_text(), 'PR AND ISSUES (data):\n' + metadata_text[:15000], 'DIFF (data):\n' + diff[:80000]]
     budget = 100000
     for name in dict.fromkeys(candidates):
         if not re.fullmatch(r'[A-Za-z0-9_./-]+', name) or '..' in name.split('/'):
             continue
         try:
-            content = git('show', f'{head}:{name}')[:18000]
+            content = git('show', f'{head}:{name}')
         except subprocess.CalledProcessError:
             continue
-        if budget <= 0:
-            break
-        sections.append(f'FILE {name} (data):\n' + content[:budget])
-        budget -= len(content)
+        limit = min(18000, max(0, budget))
+        if name in paths and len(content) > limit:
+            gaps.append(f'Changed file context truncated: {name}')
+        if limit:
+            excerpt = content[:limit]
+            sections.append(f'FILE {name} (data):\n' + excerpt)
+            budget -= len(excerpt)
+    if gaps: sections.append('CONTEXT GAPS (must remain unverified):\n' + '\n'.join(gaps))
     out.write_text('\n\n'.join(sections))
+    out.with_suffix('.gaps.json').write_text(json.dumps(gaps))
 
 
 def main():
@@ -150,12 +161,13 @@ def main():
     v = sub.add_parser('summarize'); v.add_argument('plan', type=Path); v.add_argument('evidence', type=Path)
     for name in ('analyze', 'test', 'smoke', 'api'):
         v.add_argument(name, type=int)
+    v.add_argument('--build', type=int, default=0)
     a = p.parse_args()
     if a.mode == 'schema': print(json.dumps(SCHEMA))
     elif a.mode == 'validate': validate_plan(json.loads(a.plan.read_text()))
     elif a.mode == 'prepare': prepare(a.plan, a.work)
     elif a.mode == 'context': context(a.repo, a.base, a.head, a.metadata, a.out)
-    elif a.mode == 'summarize': raise SystemExit(0 if summarize(a.plan, a.evidence, a.analyze, a.test, a.smoke, a.api) == 'PASS' else 1)
+    elif a.mode == 'summarize': raise SystemExit(0 if summarize(a.plan, a.evidence, a.analyze, a.test, a.smoke, a.api, a.build) == 'PASS' else 1)
 
 
 if __name__ == '__main__':

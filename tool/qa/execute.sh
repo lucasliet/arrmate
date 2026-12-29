@@ -15,7 +15,7 @@ if python3 "$trusted/qa.py" prepare "$plan" "$work"; then prepared=1; fi
 args=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024
       -v "$work:/work" -v "$render:/evidence" -v arrmate-qa-cache:/qa-cache)
 if ! docker run "${args[@]}" arrmate-qa flutter pub get > "$evidence/dependencies.log" 2>&1; then
-  python3 "$trusted/qa.py" summarize "$plan" "$evidence" 125 125 125 125 || true
+  python3 "$trusted/qa.py" summarize "$plan" "$evidence" 125 125 125 125 --build 125 || true
   exit 1
 fi
 run() { docker run "${args[@]}" --network none arrmate-qa "$@"; }
@@ -52,4 +52,4 @@ for f in "$render"/*; do
   esac
 done
 python3 "$trusted/publish.py" validate "$evidence" --allow-missing-summary
-python3 "$trusted/qa.py" summarize "$plan" "$evidence" "$analyze" "$generated" "$smoke" "$api"
+python3 "$trusted/qa.py" summarize "$plan" "$evidence" "$analyze" "$generated" "$smoke" "$api" --build "$build"
