@@ -619,7 +619,9 @@ class _RepairCatalog extends FakeCatalog {
   _RepairCatalog() : super({1});
 
   @override
-  late final target = JellyfinImportTarget<int>(
+  JellyfinImportTarget<int> get target => _repairTarget;
+
+  late final _repairTarget = JellyfinImportTarget<int>(
     loadCatalog: () async => tmdbIds.toList(),
     lookup: (term) async => [int.parse(term.split(':').last)],
     idsOf: (id) => {ExternalId.tryParse(ExternalIdProvider.tmdb, id)!},

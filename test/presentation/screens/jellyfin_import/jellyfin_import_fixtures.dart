@@ -131,7 +131,9 @@ class FakeCatalog {
   FakeCatalog([Set<int>? tmdbIds]) : tmdbIds = tmdbIds ?? {};
 
   /// Import target backed by this catalog.
-  late final target = JellyfinImportTarget<int>(
+  JellyfinImportTarget<int> get target => _target;
+
+  late final _target = JellyfinImportTarget<int>(
     loadCatalog: () async => tmdbIds.toList(),
     lookup: (term) async => [int.parse(term.split(':').last)],
     idsOf: (id) => {ExternalId.tryParse(ExternalIdProvider.tmdb, id)!},
