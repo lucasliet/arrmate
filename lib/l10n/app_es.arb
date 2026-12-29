@@ -1325,5 +1325,17 @@
   "operationRunning": "Procesando",
   "operationSucceeded": "Completado",
   "operationFailed": "Error",
-  "operationNotAttempted": "No intentado"
+  "operationNotAttempted": "No intentado",
+  "operationSendingAdd": "Enviando solicitud de adición a {service}…",
+  "operationRefreshingCatalog": "Solicitud aceptada. Actualizando la biblioteca…",
+  "operationRefreshingTorrents": "Solicitud aceptada. Actualizando la lista de torrents…",
+  "operationSendingMove": "Enviando solicitud de traslado a {service}…",
+  "operationSaving": "Guardando ajustes…",
+  "operationMoveFrom": "Origen: {path}",
+  "operationMoveTo": "Destino: {path}",
+  "operationMoveServerNote": "El servidor mueve los archivos. Aquí no se confirma la finalización física.",
+  "operationMoveAccepted": "Solicitud de traslado aceptada. Comprueba el servidor para confirmar la finalización.",
+  "operationAddedRefreshFailed": "Título añadido, pero no se pudo actualizar la biblioteca. Actualízala antes de reintentar.",
+  "operationTorrentAccepted": "Solicitud de torrent aceptada. Consulta la lista para ver el estado de descarga.",
+  "operationTorrentRefreshFailed": "Solicitud de torrent aceptada, pero no se pudo actualizar la lista. Actualízala antes de reintentar."
 }

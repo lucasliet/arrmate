@@ -3234,5 +3234,45 @@
   "operationRunning": "Processing",
   "operationSucceeded": "Completed",
   "operationFailed": "Failed",
-  "operationNotAttempted": "Not attempted"
+  "operationNotAttempted": "Not attempted",
+  "operationSendingAdd": "Sending add request to {service}…",
+  "@operationSendingAdd": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "operationRefreshingCatalog": "Request accepted. Refreshing the library…",
+  "operationRefreshingTorrents": "Request accepted. Refreshing the torrent list…",
+  "operationSendingMove": "Sending move request to {service}…",
+  "@operationSendingMove": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "operationSaving": "Saving settings…",
+  "operationMoveFrom": "From: {path}",
+  "@operationMoveFrom": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "operationMoveTo": "Destination: {path}",
+  "@operationMoveTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "operationMoveServerNote": "The server handles file movement. Physical completion is not confirmed here.",
+  "operationMoveAccepted": "Move request accepted. Check the server for completion.",
+  "operationAddedRefreshFailed": "Title added, but the library could not be refreshed. Refresh it before retrying.",
+  "operationTorrentAccepted": "Torrent request accepted. Check the torrent list for download status.",
+  "operationTorrentRefreshFailed": "Torrent request accepted, but the list could not be refreshed. Refresh it before retrying."
 }

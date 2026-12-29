@@ -33,11 +33,11 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
    - **Quality Profile:** dropdown listando perfis de qualidade do Radarr (ex: "1080p", "4K").
    - **Root Folder:** dropdown com pastas destino do Radarr (ex: "/movies", "/media/movies").
    - **Tags:** chips das tags da instância (aparece só quando o Radarr tem tags cadastradas). A lista é relida do servidor ao abrir o formulário, então uma tag criada depois do teste de conexão também aparece.
-10. Tocar **"Add"** no canto superior direito (vira spinner enquanto envia).
+10. Tocar **"Add"** no canto superior direito (mostra uma barra indeterminada com o envio da solicitação e, após aceite, a atualização da biblioteca).
 11. Snackbar confirma "Movie added successfully" e a lista volta a atualizar automaticamente.
 
 **Observações:**
-- O filme é adicionado ao Radarr imediatamente.
+- O aceite da inclusão no Radarr não confirma download do arquivo. Se a atualização da biblioteca falhar após o aceite, atualize a lista antes de tentar novamente.
 - A busca automática de releases no Radarr depende da configuração do Radarr (pode ser imediata ou agendada).
 - Se faltar quality profile ou root folder, o app avisa "Please select a movie, quality profile, and root folder" e não envia.
 - Use a **seta de voltar** de cada etapa para revisar a escolha anterior.
@@ -209,11 +209,11 @@ Ao tocar em um filme, abre a tela **MovieDetailsScreen** com layout em scroll ve
 
 4. Se você **alterou a pasta raiz (Root Folder)** e o filme tem arquivos já baixados:
    - Um **diálogo de confirmação** aparece: "Move Files?"
-   - **"Yes":** Move os arquivos fisicamente para a nova pasta no servidor.
+   - **"Yes":** Solicita ao servidor que mova os arquivos para a nova pasta.
    - **"No":** Apenas atualiza o banco de dados; arquivos permanecem no local antigo.
 
 5. Tocar **"Save"** (ícone de checkmark ou botão no rodapé).
-   - Snackbar confirma "Movie updated successfully".
+   - Exibe progresso indeterminado do envio da movimentação, com origem e destino. O aviso confirma apenas o aceite da solicitação, não o movimento físico; confirme a conclusão no Radarr.
 
 **Observações:**
 - Alterações são aplicadas imediatamente ao Radarr.

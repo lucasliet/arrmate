@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../domain/models/qbittorrent/qbittorrent_models.dart';
 import '../../../l10n/labels.dart';
+import '../../../widgets/operation_feedback.dart';
 
 import '../providers/torrent_file_providers.dart';
 
@@ -20,6 +21,7 @@ class ChangeLocationSheet extends ConsumerStatefulWidget {
 class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
   late TextEditingController _controller;
   final _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -34,18 +36,19 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (_formKey.currentState!.validate()) {
+      setState(() => _isSubmitting = true);
       try {
         await ref.read(torrentActionProvider.notifier).setTorrentLocation([
           widget.torrent.hash,
         ], _controller.text);
         if (mounted) {
+          final messenger = ScaffoldMessenger.of(context);
+          final message = context.l10n.operationMoveAccepted;
           Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(context.l10n.torrentLocationMoved),
-              backgroundColor: Colors.green,
-            ),
+          messenger.showSnackBar(
+            SnackBar(content: Text(message), backgroundColor: Colors.green),
           );
         }
       } catch (e) {
@@ -58,6 +61,7 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
               backgroundColor: Colors.red,
             ),
           );
+          setState(() => _isSubmitting = false);
         }
       }
     }
@@ -65,7 +69,20 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = ref.watch(torrentActionProvider).isLoading;
+    ref.watch(torrentActionProvider);
+    if (_isSubmitting) {
+      return PopScope(
+        canPop: false,
+        child: OperationFeedback(
+          message: context.l10n.operationSendingMove('qBittorrent'),
+          details: [
+            context.l10n.operationMoveFrom(widget.torrent.savePath),
+            context.l10n.operationMoveTo(_controller.text),
+            context.l10n.operationMoveServerNote,
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.only(
@@ -117,26 +134,17 @@ class _ChangeLocationSheetState extends ConsumerState<ChangeLocationSheet> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: isLoading ? null : () => Navigator.pop(context),
+                  onPressed: () => Navigator.pop(context),
                   child: Text(context.l10n.commonCancel),
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton(
-                  onPressed: isLoading ? null : _submit,
+                  onPressed: _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                   ),
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(context.l10n.torrentMove),
+                  child: Text(context.l10n.torrentMove),
                 ),
               ],
             ),

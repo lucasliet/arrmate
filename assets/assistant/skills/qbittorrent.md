@@ -75,7 +75,7 @@ A aba Torrents mostra **todos os torrents do qBittorrent** configurado:
     - Se ativo: botão laranja "Pause".
     - Botão "Recheck" (ícone de sync) para verificar integridade.
     - Botão "Files" (ícone de pasta) para listar e gerenciar arquivos.
-    - Botão "Move" (ícone de seta) para mudar localização no disco.
+    - Botão "Move" (ícone de seta) para solicitar mudança de localização no disco; exibe origem, destino e progresso indeterminado do envio. O aceite da solicitação não confirma conclusão física — verifique no servidor.
     - Botão "Trackers" abre um sheet com os announce URLs do torrent (host, status, seeds/leechers/peers, tier e mensagem de erro) e as linhas DHT, PeX e LSD. A URL completa pode ser selecionada para copiar.
     - Botão "Copy Magnet" copia o magnet link do torrent para a área de transferência e fecha a ficha. Fica desabilitado se o servidor não informar o magnet.
     - Botão "Export .torrent" baixa o arquivo `.torrent` do qBittorrent e abre o diálogo de salvar do sistema (no navegador, inicia o download). Requer qBittorrent 4.5.0 ou mais novo; em versões anteriores a ação falha com erro. O botão fica desabilitado enquanto o qBittorrent não tem os metadados de um magnet, mesmo com o torrent pausado (o arquivo `.torrent` ainda não existe). No Linux sem um portal de desktop (ex.: `xdg-desktop-portal-gtk`) ou sem o barramento de sessão D-Bus, o app avisa que a janela de arquivos do sistema não está disponível; o mesmo vale para exportar e importar backup e para escolher um `.torrent` ao adicionar.
@@ -145,7 +145,7 @@ A aba Torrents mostra **todos os torrents do qBittorrent** configurado:
    - **Start Paused** (toggle, padrão OFF): se ON, torrent inicia pausado.
 
 6. Tocar **"Add Torrent"** (botão azul no rodapé).
-7. Snackbar confirma **"Torrent added successfully"**.
+7. Exibe progresso indeterminado durante envio e atualização da lista. Snackbar informa o aceite da solicitação, não o download; caso a lista não atualize, atualize antes de tentar novamente.
 8. Sheet fecha e você volta à lista de torrents.
 
 **Validação:**

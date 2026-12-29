@@ -5226,4 +5226,55 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'No intentado';
+
+  @override
+  String operationSendingAdd(String service) {
+    return 'Enviando solicitud de adición a $service…';
+  }
+
+  @override
+  String get operationRefreshingCatalog =>
+      'Solicitud aceptada. Actualizando la biblioteca…';
+
+  @override
+  String get operationRefreshingTorrents =>
+      'Solicitud aceptada. Actualizando la lista de torrents…';
+
+  @override
+  String operationSendingMove(String service) {
+    return 'Enviando solicitud de traslado a $service…';
+  }
+
+  @override
+  String get operationSaving => 'Guardando ajustes…';
+
+  @override
+  String operationMoveFrom(String path) {
+    return 'Origen: $path';
+  }
+
+  @override
+  String operationMoveTo(String path) {
+    return 'Destino: $path';
+  }
+
+  @override
+  String get operationMoveServerNote =>
+      'El servidor mueve los archivos. Aquí no se confirma la finalización física.';
+
+  @override
+  String get operationMoveAccepted =>
+      'Solicitud de traslado aceptada. Comprueba el servidor para confirmar la finalización.';
+
+  @override
+  String get operationAddedRefreshFailed =>
+      'Título añadido, pero no se pudo actualizar la biblioteca. Actualízala antes de reintentar.';
+
+  @override
+  String get operationTorrentAccepted =>
+      'Solicitud de torrent aceptada. Consulta la lista para ver el estado de descarga.';
+
+  @override
+  String get operationTorrentRefreshFailed =>
+      'Solicitud de torrent aceptada, pero no se pudo actualizar la lista. Actualízala antes de reintentar.';
 }

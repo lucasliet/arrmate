@@ -5135,4 +5135,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Not attempted';
+
+  @override
+  String operationSendingAdd(String service) {
+    return 'Sending add request to $service…';
+  }
+
+  @override
+  String get operationRefreshingCatalog =>
+      'Request accepted. Refreshing the library…';
+
+  @override
+  String get operationRefreshingTorrents =>
+      'Request accepted. Refreshing the torrent list…';
+
+  @override
+  String operationSendingMove(String service) {
+    return 'Sending move request to $service…';
+  }
+
+  @override
+  String get operationSaving => 'Saving settings…';
+
+  @override
+  String operationMoveFrom(String path) {
+    return 'From: $path';
+  }
+
+  @override
+  String operationMoveTo(String path) {
+    return 'Destination: $path';
+  }
+
+  @override
+  String get operationMoveServerNote =>
+      'The server handles file movement. Physical completion is not confirmed here.';
+
+  @override
+  String get operationMoveAccepted =>
+      'Move request accepted. Check the server for completion.';
+
+  @override
+  String get operationAddedRefreshFailed =>
+      'Title added, but the library could not be refreshed. Refresh it before retrying.';
+
+  @override
+  String get operationTorrentAccepted =>
+      'Torrent request accepted. Check the torrent list for download status.';
+
+  @override
+  String get operationTorrentRefreshFailed =>
+      'Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.';
 }
