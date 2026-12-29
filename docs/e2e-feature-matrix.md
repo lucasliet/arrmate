@@ -396,6 +396,17 @@ Shared by movies, seasons, and episodes.
 | SET-09 | Version | Tap | Update check (Android and native desktop release builds); “App is up to date” or an available update | Not run |
 | SET-10 | Source Code | Tap | GitHub repository in browser | Not run |
 
+## Foreground backup and instance operation progress (PRG)
+
+| ID | Scenario | Action | Expected result | Status |
+| --- | --- | --- | --- | --- |
+| PRG-01 | Drive backup | Back up now | Preparing, upload, sync state; no fabricated percentage | Verified with mocked services |
+| PRG-02 | Drive restore | Restore, confirm | Download, validate payload, restore and sync; confirmed summary | Verified with mocked services |
+| PRG-03 | Local backup | Export backup | Preparing, choose destination/save; independent of Google | Verified with mocked services |
+| PRG-04 | Local restore | Restore from file, confirm | Choose file, validate, restore, update state; confirmed counts | Verified with mocked services |
+| PRG-05 | Instance edit | Test, Save | Validation and persistence phases; conflicting actions disabled | Verified with mocked services |
+| PRG-06 | Jellyfin removal | Delete, confirm | Connector cleanup, key ownership/revoke, session ownership/logout, local removal; partial remote failures surfaced | Verified with mocked services |
+
 ## Instances (INS)
 
 | ID | Control | Steps | Expected | Status |

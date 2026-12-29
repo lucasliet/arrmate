@@ -21,6 +21,25 @@ class BackupScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.backupTitle)),
+      bottomNavigationBar: state.isWorking
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(_progressLabel(context, state.progressPhase)),
+                    ),
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -45,6 +64,15 @@ class BackupScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           _buildLocalBackupCard(context, ref, state),
+          if ((!supportsGoogleDrive || !state.isSignedIn) &&
+              state.localizedStatusMessage(context.l10n) != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                state.localizedStatusMessage(context.l10n)!,
+                key: const Key('backupLocalStatusMessage'),
+              ),
+            ),
           const SizedBox(height: 8),
           Text(
             context.l10n.backupExportPlaintextNotice,
@@ -56,6 +84,23 @@ class BackupScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  String _progressLabel(BuildContext context, BackupProgressPhase? phase) {
+    final l10n = context.l10n;
+    return switch (phase) {
+      BackupProgressPhase.signingIn => l10n.progressSigningIn,
+      BackupProgressPhase.signingOut => l10n.progressSigningOut,
+      BackupProgressPhase.preparing => l10n.backupProgressPreparing,
+      BackupProgressPhase.uploading => l10n.backupProgressUploading,
+      BackupProgressPhase.downloading => l10n.backupProgressDownloading,
+      BackupProgressPhase.choosingFile => l10n.backupProgressChoosingFile,
+      BackupProgressPhase.savingFile => l10n.backupProgressSavingFile,
+      BackupProgressPhase.checking => l10n.backupProgressChecking,
+      BackupProgressPhase.restoring => l10n.backupProgressRestoring,
+      BackupProgressPhase.synchronizing => l10n.backupProgressSynchronizing,
+      null => l10n.progressWorking,
+    };
   }
 
   Widget _buildNotConfiguredCard(BuildContext context) {
@@ -131,7 +176,9 @@ class BackupScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             FilledButton.icon(
               key: const Key('backupSignInButton'),
-              onPressed: () => ref.read(backupProvider.notifier).signIn(),
+              onPressed: state.isWorking
+                  ? null
+                  : () => ref.read(backupProvider.notifier).signIn(),
               icon: const Icon(Icons.login),
               label: Text(context.l10n.backupSignInWithGoogle),
             ),
@@ -290,13 +337,6 @@ class BackupScreen extends ConsumerWidget {
             key: const Key('backupNowButton'),
             leading: const Icon(Icons.backup),
             title: Text(context.l10n.backupNow),
-            trailing: state.isWorking
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : null,
             onTap: state.isWorking
                 ? null
                 : () => ref.read(backupProvider.notifier).backupNow(),
@@ -310,7 +350,9 @@ class BackupScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.logout),
             title: Text(context.l10n.backupSignOut),
-            onTap: () => ref.read(backupProvider.notifier).signOut(),
+            onTap: state.isWorking
+                ? null
+                : () => ref.read(backupProvider.notifier).signOut(),
           ),
         ],
       ),
@@ -447,7 +489,8 @@ class BackupScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           restored
-              ? context.l10n.backupRestored
+              ? ref.read(backupProvider).localizedStatusMessage(context.l10n) ??
+                    context.l10n.backupRestored
               : context.l10n.backupRestoreFailed,
         ),
         backgroundColor: restored ? Colors.green : context.colorScheme.error,

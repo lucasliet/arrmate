@@ -7,6 +7,8 @@ description: Adicionar/editar/remover instância Radarr/Sonarr/qBittorrent/Jelly
 
 ## Adicionar instância — Radarr Sonarr ou qBittorrent
 
+Durante Test Connection, Save Instance e Delete Instance, a barra inferior informa a etapa real em execução (autenticação/validação, gravação local, limpeza de conectores, verificação e revogação da chave, logout ou remoção local), sem estimar porcentagens. Os botões ficam indisponíveis enquanto a ação está em execução. Se a limpeza remota parcial falhar, a remoção local termina com um aviso das falhas.
+
 **Location:** **Settings** in bottom navigation or the sidebar → "Instances" → "Add Instance".
 
 A tela de **Add Instance** permite configurar um novo servidor Radarr, Sonarr ou qBittorrent.

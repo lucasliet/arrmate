@@ -5362,4 +5362,67 @@ class AppLocalizationsEs extends AppLocalizations {
   String healthRetryStatus(String service) {
     return 'Volver a consultar el estado de $service';
   }
+
+  @override
+  String get progressSigningIn => 'Iniciando sesión…';
+
+  @override
+  String get progressSigningOut => 'Cerrando sesión…';
+
+  @override
+  String get progressWorking => 'Procesando…';
+
+  @override
+  String get backupProgressPreparing => 'Preparando copia de seguridad…';
+
+  @override
+  String get backupProgressUploading =>
+      'Subiendo copia de seguridad a Google Drive…';
+
+  @override
+  String get backupProgressDownloading =>
+      'Descargando copia de seguridad de Google Drive…';
+
+  @override
+  String get backupProgressChoosingFile =>
+      'Elige un archivo de copia de seguridad…';
+
+  @override
+  String get backupProgressSavingFile => 'Elige un destino y guarda la copia…';
+
+  @override
+  String get backupProgressChecking => 'Comprobando contenido de la copia…';
+
+  @override
+  String get backupProgressRestoring => 'Restaurando ajustes y conexiones…';
+
+  @override
+  String get backupProgressSynchronizing =>
+      'Actualizando estado de la copia y recargando datos…';
+
+  @override
+  String get instanceProgressAuthenticating => 'Autenticando conexión…';
+
+  @override
+  String get instanceProgressValidating => 'Validando servidor y metadatos…';
+
+  @override
+  String get instanceProgressSaving =>
+      'Guardando instancia en este dispositivo…';
+
+  @override
+  String get instanceProgressRemovingConnectors =>
+      'Eliminando conectores Jellyfin de este dispositivo…';
+
+  @override
+  String get instanceProgressRevokingKey =>
+      'Comprobando propiedad y revocando clave de API…';
+
+  @override
+  String get instanceProgressSigningOut =>
+      'Comprobando y cerrando sesión en Jellyfin…';
+
+  @override
+  String get instanceProgressRemoving =>
+      'Eliminando instancia en este dispositivo…';
 }

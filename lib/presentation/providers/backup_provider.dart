@@ -47,6 +47,20 @@ final backupConfiguredProvider = Provider<bool>(
 /// a provider so tests can present the web screen.
 final googleDriveBackupSupportedProvider = Provider<bool>((ref) => !kIsWeb);
 
+/// The operation currently awaited; these are phases, not estimated percentages.
+enum BackupProgressPhase {
+  signingIn,
+  signingOut,
+  preparing,
+  uploading,
+  downloading,
+  choosingFile,
+  savingFile,
+  checking,
+  restoring,
+  synchronizing,
+}
+
 /// State of the Google Drive backup feature.
 class BackupState {
   /// Whether this build carries the OAuth client configuration.
@@ -71,6 +85,9 @@ class BackupState {
 
   /// Whether a long-running action (sign-in, backup, restore) is running.
   final bool isWorking;
+
+  /// Current foreground phase, cleared when the operation ends.
+  final BackupProgressPhase? progressPhase;
 
   /// Last user-readable error in English, cleared when the next action starts.
   ///
@@ -103,6 +120,7 @@ class BackupState {
     this.remoteBackupAt,
     this.syncedRemoteAt,
     this.isWorking = false,
+    this.progressPhase,
     this.errorMessage,
     this.errorKind,
     this.errorDetail,
@@ -133,6 +151,7 @@ class BackupState {
     DateTime? remoteBackupAt,
     DateTime? syncedRemoteAt,
     bool? isWorking,
+    BackupProgressPhase? progressPhase,
     String? errorMessage,
     BackupMessageKind? errorKind,
     Object? errorDetail,
@@ -148,6 +167,9 @@ class BackupState {
       remoteBackupAt: remoteBackupAt ?? this.remoteBackupAt,
       syncedRemoteAt: syncedRemoteAt ?? this.syncedRemoteAt,
       isWorking: isWorking ?? this.isWorking,
+      progressPhase: isWorking == false
+          ? null
+          : progressPhase ?? this.progressPhase,
       errorMessage: errorMessage ?? this.errorMessage,
       errorKind: errorKind ?? this.errorKind,
       errorDetail: errorDetail ?? this.errorDetail,
@@ -190,6 +212,7 @@ class BackupNotifier extends Notifier<BackupState> {
 
   Timer? _suppressionTimer;
   bool _disposed = false;
+  int _sessionGeneration = 0;
 
   @override
   BackupState build() {
@@ -207,29 +230,19 @@ class BackupNotifier extends Notifier<BackupState> {
   /// previously authorized Google session.
   Future<void> _init() async {
     try {
+      final sessionGeneration = _sessionGeneration;
       final isConfigured = ref.read(backupConfiguredProvider);
       final prefs = await SharedPreferences.getInstance();
       final lastBackupRaw = prefs.getString(lastBackupKey);
       final syncedRemoteRaw = prefs.getString(syncedRemoteBackupKey);
-      var nextState = state.copyWith(
-        isConfigured: isConfigured,
-        lastBackupAt: lastBackupRaw == null
-            ? null
-            : DateTime.tryParse(lastBackupRaw),
-        syncedRemoteAt: syncedRemoteRaw == null
-            ? null
-            : DateTime.tryParse(syncedRemoteRaw),
-      );
+      String? restoredEmail;
       if (isConfigured) {
         try {
           final account = await ref
               .read(googleOAuthServiceProvider)
               .restoreSession();
           if (account != null) {
-            nextState = nextState.copyWith(
-              isSignedIn: true,
-              accountEmail: account.email,
-            );
+            restoredEmail = account.email;
             logger.info('[Backup] Session restored for ${account.email}');
           }
         } catch (error, stackTrace) {
@@ -237,8 +250,26 @@ class BackupNotifier extends Notifier<BackupState> {
         }
       }
       if (_disposed) return;
-      state = nextState;
-      if (nextState.isSignedIn) await refreshRemoteBackup();
+      // A local export/restore may already be running while Google restores
+      // its session. Merge persisted facts into live state, never replacing
+      // the operation phase, result or a newer interactive session.
+      final sessionUnchanged = sessionGeneration == _sessionGeneration;
+      state = state.copyWith(
+        isConfigured: isConfigured,
+        lastBackupAt:
+            state.lastBackupAt ??
+            (lastBackupRaw == null ? null : DateTime.tryParse(lastBackupRaw)),
+        syncedRemoteAt:
+            state.syncedRemoteAt ??
+            (syncedRemoteRaw == null
+                ? null
+                : DateTime.tryParse(syncedRemoteRaw)),
+        isSignedIn: sessionUnchanged && restoredEmail != null ? true : null,
+        accountEmail: sessionUnchanged ? restoredEmail : null,
+      );
+      if (sessionUnchanged && state.isSignedIn) {
+        await refreshRemoteBackup();
+      }
     } catch (error, stackTrace) {
       logger.warning('[Backup] Initialization failed', error, stackTrace);
     }
@@ -251,17 +282,29 @@ class BackupNotifier extends Notifier<BackupState> {
   /// untouched, since this check is informational.
   Future<void> refreshRemoteBackup() async {
     if (!state.isSignedIn) return;
+    final sessionGeneration = _sessionGeneration;
     try {
       final info = await ref.read(googleDriveServiceProvider).findBackupFile();
-      if (_disposed) return;
+      if (_disposed ||
+          sessionGeneration != _sessionGeneration ||
+          !state.isSignedIn) {
+        return;
+      }
       state = state.copyWith(remoteBackupAt: info?.modifiedTime);
       logger.info(
         '[Backup] Remote backup: ${info?.modifiedTime.toIso8601String() ?? 'none'}',
       );
     } on DriveAuthException {
       logger.warning('[Backup] Session expired while checking the backup');
-      if (_disposed) return;
-      state = _sessionExpiredState();
+      if (_disposed || sessionGeneration != _sessionGeneration) return;
+      final expired = _sessionExpiredState();
+      // An informational lookup must not clear an unrelated local file action.
+      state = state.isWorking
+          ? expired.copyWith(
+              isWorking: true,
+              progressPhase: state.progressPhase,
+            )
+          : expired;
     } catch (error, stackTrace) {
       logger.warning('[Backup] Remote backup check failed', error, stackTrace);
     }
@@ -269,7 +312,9 @@ class BackupNotifier extends Notifier<BackupState> {
 
   /// Runs the interactive Google sign-in flow and updates the session state.
   Future<void> signIn() async {
-    state = _workingState();
+    if (state.isWorking) return;
+    _sessionGeneration++;
+    state = _workingState(BackupProgressPhase.signingIn);
     try {
       final account = await ref.read(googleOAuthServiceProvider).signIn();
       state = state.copyWith(
@@ -289,7 +334,9 @@ class BackupNotifier extends Notifier<BackupState> {
 
   /// Revokes the Google session while keeping the last backup timestamp.
   Future<void> signOut() async {
-    state = _workingState();
+    if (state.isWorking) return;
+    _sessionGeneration++;
+    state = _workingState(BackupProgressPhase.signingOut);
     try {
       await ref.read(googleOAuthServiceProvider).signOut();
       logger.info('[Backup] Signed out');
@@ -308,18 +355,23 @@ class BackupNotifier extends Notifier<BackupState> {
 
   /// Uploads a fresh payload to Google Drive and persists the timestamp.
   Future<void> backupNow() async {
+    if (state.isWorking) return;
     if (!state.isSignedIn) {
       state = _workingState()
           .copyWith(isWorking: false)
           .withError(BackupMessageKind.signedOut);
       return;
     }
-    state = _workingState();
+    state = _workingState(BackupProgressPhase.preparing);
     try {
       final payload = await ref.read(backupServiceProvider).createPayload();
+      if (_disposed) return;
+      state = state.copyWith(progressPhase: BackupProgressPhase.uploading);
       final backup = await ref
           .read(googleDriveServiceProvider)
           .uploadBackup(payload.toEncodedJson());
+      if (_disposed) return;
+      state = state.copyWith(progressPhase: BackupProgressPhase.synchronizing);
       await _recordSync(payload.createdAt, backup.modifiedTime);
       if (_disposed) return;
       state = state
@@ -380,11 +432,14 @@ class BackupNotifier extends Notifier<BackupState> {
   /// Downloads the stored backup and parses it for a restore preview, or
   /// returns null with an [BackupState.errorMessage] when it cannot be read.
   Future<BackupPayload?> fetchBackupPreview() async {
-    state = _workingState();
+    if (state.isWorking) return null;
+    state = _workingState(BackupProgressPhase.downloading);
     try {
       final encoded = await ref
           .read(googleDriveServiceProvider)
           .downloadBackup();
+      if (_disposed) return null;
+      state = state.copyWith(progressPhase: BackupProgressPhase.checking);
       final payload = await ref
           .read(backupServiceProvider)
           .loadBackupPreview(encoded);
@@ -429,9 +484,11 @@ class BackupNotifier extends Notifier<BackupState> {
   /// [BackupState.errorMessage] describes the failure.
   Future<String?> exportToFile() async {
     if (state.isWorking) return null;
-    state = _workingState();
+    state = _workingState(BackupProgressPhase.preparing);
     try {
       final payload = await ref.read(backupServiceProvider).createPayload();
+      if (_disposed) return null;
+      state = state.copyWith(progressPhase: BackupProgressPhase.savingFile);
       final fileName = await ref
           .read(backupFileServiceProvider)
           .exportBackup(payload.toEncodedJson());
@@ -458,7 +515,7 @@ class BackupNotifier extends Notifier<BackupState> {
   /// describes the failure.
   Future<BackupPayload?> importFilePreview() async {
     if (state.isWorking) return null;
-    state = _workingState();
+    state = _workingState(BackupProgressPhase.choosingFile);
     try {
       final encoded = await ref.read(backupFileServiceProvider).importBackup();
       if (_disposed) return null;
@@ -466,6 +523,7 @@ class BackupNotifier extends Notifier<BackupState> {
         state = state.copyWith(isWorking: false);
         return null;
       }
+      state = state.copyWith(progressPhase: BackupProgressPhase.checking);
       final payload = await ref
           .read(backupServiceProvider)
           .loadBackupPreview(encoded);
@@ -501,10 +559,12 @@ class BackupNotifier extends Notifier<BackupState> {
   /// Returns whether the restore completed successfully.
   Future<bool> restoreFrom(BackupPayload payload) async {
     if (state.isWorking) return false;
-    state = _workingState();
+    state = _workingState(BackupProgressPhase.restoring);
     ref.read(backupAutoBackupSuppressedProvider.notifier).state = true;
     try {
       final summary = await ref.read(backupServiceProvider).restore(payload);
+      if (_disposed) return false;
+      state = state.copyWith(progressPhase: BackupProgressPhase.synchronizing);
       final restoredRemoteAt = state.remoteBackupAt;
       await _recordSync(payload.createdAt, restoredRemoteAt);
       ref.invalidate(instancesProvider);
@@ -573,7 +633,7 @@ class BackupNotifier extends Notifier<BackupState> {
 
   /// Copies the current session into a working state with transient messages
   /// cleared and [BackupState.isWorking] set.
-  BackupState _workingState() {
+  BackupState _workingState([BackupProgressPhase? phase]) {
     return BackupState(
       isConfigured: state.isConfigured,
       isSignedIn: state.isSignedIn,
@@ -582,6 +642,7 @@ class BackupNotifier extends Notifier<BackupState> {
       remoteBackupAt: state.remoteBackupAt,
       syncedRemoteAt: state.syncedRemoteAt,
       isWorking: true,
+      progressPhase: phase,
     );
   }
 
