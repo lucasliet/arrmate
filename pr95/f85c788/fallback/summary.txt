@@ -1,0 +1,1 @@
+Mock widget QA: 12 focused, 2031 full suite passed, 3 skipped. Initial regression tests reproduced disappearing disk rows and overflow by 41px at 800x360, text 130%. No real servers/devices.
