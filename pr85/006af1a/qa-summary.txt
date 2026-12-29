@@ -1,0 +1,14 @@
+ArrMate Jellyfin import discoverability and completion QA
+Commit: 006af1a6bbd64d0a3a2fe9baeafdbe2e867d3b04
+Flutter 3.41.2; local Linux desk; isolated fake providers only.
+
+Focused Flutter widget/service suite: 00:10 +99: All tests passed!
+Static analysis: No issues found! (ran in 1.8s)
+Actual Movies/Series screens: 8 entry-path combinations, phone (390x844) and wide (1280x800), Jellyfin present and absent, cancellation and routing. Menu choices search/import separately exercised in 12 tests.
+Both import types: completion returns to library; cross-tab in-flight series survives movie Done; retry works. Import business behavior unchanged.
+Skills: full and excerpt retrieval for generic Portuguese, English, Spanish; targeted movie and series headings.
+Discover: old icon removed and tested; System Management entry remains tested.
+Four screenshots were captured via Flutter RenderRepaintBoundary of real Movies/Series widget tests with TourMockData, fake providers and bundled SDK fonts (not live servers). Physical device/runtime service QA not performed.
+Artifacts: movie-phone-add.png, movie-desktop-add.png, series-phone-add.png, series-desktop-add.png.
+
+Independent full gate on desk: 1902 passed, 3 skipped; analyzer no issues; build_runner and launcher icons passed. Source HEAD unchanged. No real devices or servers tested.
