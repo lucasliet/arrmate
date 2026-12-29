@@ -162,7 +162,9 @@ class ImportRunView extends ConsumerWidget {
                         run.results[item.id]?.error ==
                             JellyfinLinkFailure.inaccessible ||
                         run.results[item.id]?.error ==
-                            JellyfinLinkFailure.invalidPath,
+                            JellyfinLinkFailure.invalidPath ||
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.mappingUnavailable,
                   ))
                 OutlinedButton.icon(
                   onPressed: () => editJellyfinRootMapping(
@@ -176,7 +178,9 @@ class ImportRunView extends ConsumerWidget {
                               run.results[item.id]?.error ==
                                   JellyfinLinkFailure.inaccessible ||
                               run.results[item.id]?.error ==
-                                  JellyfinLinkFailure.invalidPath,
+                                  JellyfinLinkFailure.invalidPath ||
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.mappingUnavailable,
                         )
                         .map(
                           (c) =>

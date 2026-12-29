@@ -5346,6 +5346,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10690,4 +10694,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
 }

@@ -5175,4 +5175,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingExample => 'Path reported by Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'The saved mapping is invalid. Replace it with valid roots or delete it before retrying.';
 }

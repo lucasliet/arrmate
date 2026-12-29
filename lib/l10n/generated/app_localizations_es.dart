@@ -5266,4 +5266,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingExample => 'Ruta informada por Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'La asignación guardada no es válida. Sustitúyela por raíces válidas o elimínala antes de reintentar.';
 }

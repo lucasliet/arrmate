@@ -16,8 +16,11 @@ Future<void> editJellyfinRootMapping(
 }) async {
   const store = JellyfinRootMappingStore();
   JellyfinRootMapping? current;
+  var malformed = false;
   try {
     current = await store.load(source.id, target.id, root);
+  } on JellyfinRootMappingMalformed {
+    malformed = true;
   } catch (_) {
     if (context.mounted) {
       context.showSnackBar(
@@ -74,6 +77,13 @@ Future<void> editJellyfinRootMapping(
                 children: [
                   Text(l10n.jellyfinImportRoute(source.label, target.label)),
                   Text(l10n.jellyfinImportMappingHint),
+                  if (malformed)
+                    Text(
+                      l10n.jellyfinImportMappingCorrupt,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   if (example != null) ...[
                     Text(l10n.jellyfinImportMappingExample),
                     SelectableText(example),
@@ -109,7 +119,7 @@ Future<void> editJellyfinRootMapping(
               ),
             ),
             actions: [
-              if (current != null)
+              if (current != null || malformed)
                 TextButton(
                   onPressed: saving ? null : () => persist(null),
                   child: Text(l10n.commonDelete),

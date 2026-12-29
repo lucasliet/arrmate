@@ -1336,5 +1336,6 @@
   "jellyfinImportMappingSource": "Raiz de origem do Jellyfin",
   "jellyfinImportMappingTarget": "Raiz de destino mapeada",
   "jellyfinImportMappingError": "Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.",
-  "jellyfinImportMappingExample": "Caminho informado pelo Jellyfin"
+  "jellyfinImportMappingExample": "Caminho informado pelo Jellyfin",
+  "jellyfinImportMappingCorrupt": "O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente."
 }

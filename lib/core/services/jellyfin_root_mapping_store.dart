@@ -4,6 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/models/models.dart';
 import '../utils/jellyfin_import_paths.dart';
 
+/// A present but malformed value can be explicitly replaced or removed.
+class JellyfinRootMappingMalformed implements Exception {
+  const JellyfinRootMappingMalformed();
+}
+
 /// Stores one explicit fallback per source, target and selected target root.
 class JellyfinRootMappingStore {
   const JellyfinRootMappingStore();
@@ -30,10 +35,10 @@ class JellyfinRootMappingStore {
     String root,
   ) async {
     final prefs = await SharedPreferences.getInstance();
-    final value = prefs.getString(_key(source, target, root));
+    final value = prefs.get(_key(source, target, root));
     if (value == null) return null;
     try {
-      final data = jsonDecode(value) as Map<String, dynamic>;
+      final data = jsonDecode(value as String) as Map<String, dynamic>;
       final mapping = (
         sourceRoot: data['source'] as String,
         targetRoot: data['target'] as String,
@@ -43,7 +48,7 @@ class JellyfinRootMappingStore {
       }
       return mapping;
     } catch (_) {
-      throw StateError('Saved root mapping could not be read');
+      throw const JellyfinRootMappingMalformed();
     }
   }
 

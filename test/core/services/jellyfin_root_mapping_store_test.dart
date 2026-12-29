@@ -38,7 +38,7 @@ void main() {
     await prefs.setString(key, '{broken');
     await expectLater(
       const JellyfinRootMappingStore().load('j1', 'r1', '/data/movies'),
-      throwsStateError,
+      throwsA(isA<JellyfinRootMappingMalformed>()),
     );
   });
 

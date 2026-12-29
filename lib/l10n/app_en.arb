@@ -3245,5 +3245,6 @@
   "jellyfinImportMappingSource": "Jellyfin source root",
   "jellyfinImportMappingTarget": "Target mapped root",
   "jellyfinImportMappingError": "Could not read or save the root mapping. Try again before importing.",
-  "jellyfinImportMappingExample": "Path reported by Jellyfin"
+  "jellyfinImportMappingExample": "Path reported by Jellyfin",
+  "jellyfinImportMappingCorrupt": "The saved mapping is invalid. Replace it with valid roots or delete it before retrying."
 }

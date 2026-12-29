@@ -8122,6 +8122,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Path reported by Jellyfin'**
   String get jellyfinImportMappingExample;
+
+  /// No description provided for @jellyfinImportMappingCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved mapping is invalid. Replace it with valid roots or delete it before retrying.'**
+  String get jellyfinImportMappingCorrupt;
 }
 
 class _AppLocalizationsDelegate

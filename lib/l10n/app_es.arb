@@ -1336,5 +1336,6 @@
   "jellyfinImportMappingSource": "Raíz de Jellyfin",
   "jellyfinImportMappingTarget": "Raíz de destino asignada",
   "jellyfinImportMappingError": "No se pudo leer o guardar la asignación de raíces. Inténtalo de nuevo antes de importar.",
-  "jellyfinImportMappingExample": "Ruta informada por Jellyfin"
+  "jellyfinImportMappingExample": "Ruta informada por Jellyfin",
+  "jellyfinImportMappingCorrupt": "La asignación guardada no es válida. Sustitúyela por raíces válidas o elimínala antes de reintentar."
 }

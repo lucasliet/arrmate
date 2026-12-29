@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
@@ -125,6 +126,47 @@ void main() {
         await _import(tester);
         expect(catalog.sentOptions.single.rootMapping, isNull);
       });
+      for (final replace in [true, false]) {
+        testWidgets(
+          'recovers a malformed saved mapping by ${replace ? "replacing" : "deleting"} it',
+          (tester) async {
+            final prefs = await SharedPreferences.getInstance();
+            final key =
+                'jellyfin_import_root_mapping_${base64Url.encode(utf8.encode(jsonEncode(['jellyfin', type.target.name, '/library'])))}';
+            await prefs.setString(key, '{broken');
+            final catalog = FakeCatalog();
+            await _pump(tester, type, _library(1), catalog);
+            await _import(tester);
+            expect(catalog.sentIds, isEmpty);
+            await tester.tap(find.text('Root mapping'));
+            await tester.pumpAndSettle();
+            expect(
+              find.textContaining('saved mapping is invalid'),
+              findsOneWidget,
+            );
+            if (replace) {
+              await tester.enterText(
+                find.byKey(const ValueKey('jellyfin-source-root')),
+                '/source',
+              );
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Save'));
+            } else {
+              await tester.tap(find.text('Delete'));
+            }
+            await tester.pumpAndSettle();
+            expect(find.byType(AlertDialog), findsNothing);
+            await tester.tap(find.text('Retry failed items'));
+            await tester.pumpAndSettle();
+            expect(catalog.sentIds, [1]);
+            expect(
+              catalog.sentOptions.single.rootMapping,
+              replace ? (sourceRoot: '/source', targetRoot: '/library') : null,
+            );
+            expect(find.text('1 item added'), findsOneWidget);
+          },
+        );
+      }
       testWidgets('excludes existing titles from the selection', (
         tester,
       ) async {
