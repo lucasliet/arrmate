@@ -1,0 +1,48 @@
+{"protocolVersion":"0.1.1","runnerVersion":null,"pid":1,"type":"start","time":0}
+{"suite":{"id":0,"platform":"vm","path":"/work/test/qa_generated/localization_delegates_regression_test.dart"},"type":"suite","time":0}
+{"test":{"id":1,"name":"loading /work/test/qa_generated/localization_delegates_regression_test.dart","suiteID":0,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":1}
+{"suite":{"id":2,"platform":"vm","path":"/work/test/qa_generated/qa_planner_contract_test.dart"},"type":"suite","time":5}
+{"test":{"id":3,"name":"loading /work/test/qa_generated/qa_planner_contract_test.dart","suiteID":2,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":5}
+{"count":4,"time":6,"type":"allSuites"}
+{"testID":1,"error":"Failed to load \"/work/test/qa_generated/localization_delegates_regression_test.dart\":\nCompilation failed for testPath=/work/test/qa_generated/localization_delegates_regression_test.dart: test/qa_generated/localization_delegates_regression_test.dart:8:33: Error: Constant evaluation error:\n  const cases = <Locale, String>{\n                                ^\ntest/qa_generated/localization_delegates_regression_test.dart:9:5: Context: The key 'Locale {dart.ui::_languageCode: \"en\", scriptCode: null, dart.ui::_countryCode: null}' does not have a primitive equality.\n - 'Locale' is from 'dart:ui'.\n    Locale('en'): 'Cancel',\n    ^\ntest/qa_generated/localization_delegates_regression_test.dart:8:9: Context: While analyzing:\n  const cases = <Locale, String>{\n        ^\n.","stackTrace":"","isFailure":false,"type":"error","time":8128}
+{"testID":1,"result":"error","skipped":false,"hidden":false,"type":"testDone","time":8131}
+{"suite":{"id":4,"platform":"vm","path":"/work/test/qa_generated/qa_workflow_job_guards_test.dart"},"type":"suite","time":8132}
+{"test":{"id":5,"name":"loading /work/test/qa_generated/qa_workflow_job_guards_test.dart","suiteID":4,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":8133}
+{"testID":1,"error":"Error: The Dart compiler exited unexpectedly.","stackTrace":"package:flutter_tools/src/base/common.dart 34:3  throwToolExit\npackage:flutter_tools/src/compile.dart 939:11    DefaultResidentCompiler._compile.<fn>\ndart:async/zone_root.dart 48:47                  _rootRunUnary\ndart:async/zone.dart 733:19                      _CustomZone.runUnary\ndart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback\ndart:async/future_impl.dart 977:13               Future._propagateToListeners\ndart:async/future_impl.dart 862:9                Future._propagateToListeners\ndart:async/future_impl.dart 720:5                Future._completeWithValue\ndart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>\ndart:async/zone_root.dart 35:13                  _rootRun\ndart:async/zone.dart 726:19                      _CustomZone.run\ndart:async/zone.dart 625:7                       _CustomZone.runGuarded\ndart:async/zone.dart 666:23                      _CustomZone.bindCallbackGuarded.<fn>\ndart:async/schedule_microtask.dart 40:35         _microtaskLoop\ndart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop\ndart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback\ndart:isolate-patch/isolate_patch.dart 194:5      _RawReceivePort._handleMessage\n","isFailure":false,"type":"error","time":8195}
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+{"testID":3,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":15646}
+{"group":{"id":6,"suiteID":2,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":3,"line":null,"column":null,"url":null},"type":"group","time":15653}
+{"test":{"id":7,"name":"validator declares and enforces the plan limits","suiteID":2,"groupIDs":[6],"metadata":{"skip":false,"skipReason":null},"line":8,"column":3,"url":"file:///work/test/qa_generated/qa_planner_contract_test.dart"},"type":"testStart","time":15654}
+{"testID":7,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":15718}
+{"test":{"id":8,"name":"prompt states the same limits","suiteID":2,"groupIDs":[6],"metadata":{"skip":false,"skipReason":null},"line":18,"column":3,"url":"file:///work/test/qa_generated/qa_planner_contract_test.dart"},"type":"testStart","time":15719}
+{"testID":8,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":15724}
+{"test":{"id":9,"name":"planner discards CLI and jq stderr and keeps tools disabled","suiteID":2,"groupIDs":[6],"metadata":{"skip":false,"skipReason":null},"line":26,"column":3,"url":"file:///work/test/qa_generated/qa_planner_contract_test.dart"},"type":"testStart","time":15725}
+{"testID":9,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":15729}
+{"suite":{"id":10,"platform":"vm","path":"/work/test/qa_generated/qa_workflow_trigger_test.dart"},"type":"suite","time":15749}
+{"test":{"id":11,"name":"loading /work/test/qa_generated/qa_workflow_trigger_test.dart","suiteID":10,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":15749}
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+{"testID":5,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":15995}
+{"group":{"id":12,"suiteID":4,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":4,"line":null,"column":null,"url":null},"type":"group","time":15995}
+{"test":{"id":13,"name":"exactly plan, execute and publish jobs exist","suiteID":4,"groupIDs":[12],"metadata":{"skip":false,"skipReason":null},"line":39,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_job_guards_test.dart"},"type":"testStart","time":15996}
+{"testID":13,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16031}
+{"test":{"id":14,"name":"every job is restricted to same-repository PRs","suiteID":4,"groupIDs":[12],"metadata":{"skip":false,"skipReason":null},"line":43,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_job_guards_test.dart"},"type":"testStart","time":16031}
+{"testID":14,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16035}
+{"test":{"id":15,"name":"every job first checks out the base SHA without credentials","suiteID":4,"groupIDs":[12],"metadata":{"skip":false,"skipReason":null},"line":54,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_job_guards_test.dart"},"type":"testStart","time":16036}
+{"testID":15,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16041}
+{"test":{"id":16,"name":"publish keeps its timeout and remote actions are SHA pinned","suiteID":4,"groupIDs":[12],"metadata":{"skip":false,"skipReason":null},"line":66,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_job_guards_test.dart"},"type":"testStart","time":16041}
+{"testID":16,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16046}
+{"testID":11,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":16348}
+{"group":{"id":17,"suiteID":10,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":4,"line":null,"column":null,"url":null},"type":"group","time":16348}
+{"test":{"id":18,"name":"pull_request is the only event","suiteID":10,"groupIDs":[17],"metadata":{"skip":false,"skipReason":null},"line":18,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_trigger_test.dart"},"type":"testStart","time":16348}
+{"testID":18,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16372}
+{"test":{"id":19,"name":"target branch and event types are preserved","suiteID":10,"groupIDs":[17],"metadata":{"skip":false,"skipReason":null},"line":28,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_trigger_test.dart"},"type":"testStart","time":16372}
+{"testID":19,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16380}
+{"test":{"id":20,"name":"workflow level permissions stay empty","suiteID":10,"groupIDs":[17],"metadata":{"skip":false,"skipReason":null},"line":39,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_trigger_test.dart"},"type":"testStart","time":16380}
+{"testID":20,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16383}
+{"test":{"id":21,"name":"README documents the new trigger and its trust caveat","suiteID":10,"groupIDs":[17],"metadata":{"skip":false,"skipReason":null},"line":46,"column":3,"url":"file:///work/test/qa_generated/qa_workflow_trigger_test.dart"},"type":"testStart","time":16383}
+{"testID":21,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":16391}
+{"success":false,"type":"done","time":16403}

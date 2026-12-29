@@ -1,0 +1,17 @@
+[PASS] start_mock_lab
+[PASS] boot_and_health
+[PASS] security_guards
+[PASS] actions_catalog
+[PASS] instances_add
+[PASS] navigate_all_tabs
+[PASS] navigation_guards
+[PASS] read_actions
+[PASS] activity_subtabs
+[PASS] torrents_pause_resume
+[PASS] qbittorrent_auth_lock_retry
+[PASS] queue_remove_two_step
+[PASS] torrents_remove_two_step
+[PASS] torrents_bulk_delete_two_step
+[PASS] vault_key_file_chmod_600
+[PASS] restart_vault_persistence
+ALL AGENT SMOKE CHECKS PASSED.

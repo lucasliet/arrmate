@@ -1,0 +1,28 @@
+curl: (7) Failed to connect to 127.0.0.1 port 7878 after 0 ms: Connection refused
+test_01_authentication_and_cors (__main__.MediaLabChecks) ... ok
+test_02_libraries_lookup_and_covers (__main__.MediaLabChecks) ... ok
+test_03_system_profiles_folders_health_and_logs (__main__.MediaLabChecks) ... ok
+test_04_calendar_ranges_and_specials (__main__.MediaLabChecks) ... ok
+test_05_history_filters_and_pagination (__main__.MediaLabChecks) ... ok
+test_06_torrent_filters_files_peers_and_badge_inputs (__main__.MediaLabChecks) ... ok
+test_07_add_and_edit_movie_and_series (__main__.MediaLabChecks) ... ok
+test_08_season_and_episode_monitoring (__main__.MediaLabChecks) ... ok
+test_09_grab_creates_torrent_queue_and_history_in_both_services (__main__.MediaLabChecks) ... ok
+test_10_torrent_stop_start_priority_location_and_recheck (__main__.MediaLabChecks) ... ok
+test_11_manual_import_writes_file_and_removes_queue (__main__.MediaLabChecks) ... ok
+test_12_queue_removal_and_blocklist (__main__.MediaLabChecks) ... ok
+test_13_notification_configuration_round_trip (__main__.MediaLabChecks) ... ok
+test_14_add_paused_torrent_and_delete (__main__.MediaLabChecks) ... ok
+test_15_auto_import_completes_both_grabs (__main__.MediaLabChecks) ... ok
+test_16_delete_files_and_catalog_clears_history (__main__.MediaLabChecks) ... ok
+test_17_jellyfin_public_info_auth_and_keys (__main__.MediaLabChecks) ... ok
+test_18_jellyfin_catalog_search_and_decoys (__main__.MediaLabChecks) ... ok
+test_19_jellyfin_series_and_episodes (__main__.MediaLabChecks) ... ok
+test_20_jellyfin_playbackinfo_and_delivery_urls (__main__.MediaLabChecks) ... ok
+test_21_jellyfin_streams_hls_and_subtitles (__main__.MediaLabChecks) ... ok
+test_22_jellyfin_progress_sync_and_library_scan (__main__.MediaLabChecks) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 60.396s
+
+OK

@@ -1,0 +1,10 @@
+test/qa_generated/localization_delegates_regression_test.dart:8:33: Error: Constant evaluation error:
+  const cases = <Locale, String>{
+                                ^
+test/qa_generated/localization_delegates_regression_test.dart:9:5: Context: The key 'Locale {dart.ui::_languageCode: "en", scriptCode: null, dart.ui::_countryCode: null}' does not have a primitive equality.
+ - 'Locale' is from 'dart:ui'.
+    Locale('en'): 'Cancel',
+    ^
+test/qa_generated/localization_delegates_regression_test.dart:8:9: Context: While analyzing:
+  const cases = <Locale, String>{
+        ^

@@ -1,0 +1,52 @@
+{
+  "status": "FAIL",
+  "reason": "One or more executed checks failed",
+  "counts": {
+    "passed": 11,
+    "failed": 1,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "scenario": "Acceptance QA triggers only on pull_request to main, and docs match",
+      "kind": "acceptance",
+      "status": "PASS",
+      "screenshots": []
+    },
+    {
+      "scenario": "Each QA job keeps same-repo guard, base checkout and pinned actions",
+      "kind": "acceptance",
+      "status": "PASS",
+      "screenshots": []
+    },
+    {
+      "scenario": "Planner limits agree across validator and prompt; raw errors stay hidden",
+      "kind": "acceptance",
+      "status": "PASS",
+      "screenshots": []
+    },
+    {
+      "scenario": "App localization delegates still load and render en, pt_BR and es",
+      "kind": "regression",
+      "status": "FAIL",
+      "screenshots": []
+    }
+  ],
+  "unverified": [
+    "Live Acceptance QA startup on a real same-repository pull_request event, including whether repository Actions policy allows it and provides the provider secrets and evidence/comment write permissions.",
+    "Fork PRs actually skipping all three jobs at GitHub runtime; only the workflow condition text is checked.",
+    "The workflow checks are text-based Dart tests, not a YAML parser or actionlint run.",
+    "Runtime behavior of plan.sh and qa.py (provider fallback, safe diagnostics, rejection of invalid plans, blocked plan when both providers fail) is not executed by these Flutter tests; it relies on the Python tests in QA workflow validation.",
+    "The diff also changes plan.sh, qa.py and prompt.md, which the PR description does not mention. Per the README, this PR's Acceptance QA run still uses the base-SHA helpers, so the new planner needs a separate controlled PR with real providers.",
+    "Only localization loading is covered as an app regression. No app code changes, so other regression matrix areas are not re-tested here and no screenshots are captured."
+  ],
+  "checks": {
+    "build_runner": 0,
+    "analyze": 1,
+    "generated": 1,
+    "linux_smoke": 0,
+    "media_lab": 0
+  },
+  "withheld_screenshots": 0,
+  "unique_screenshots": 0
+}

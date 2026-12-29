@@ -1,0 +1,46 @@
+  Generating the build script.
+  Compiling the build script.
+  Reading the asset graph.
+  Creating the asset graph.
+  Doing initial build cleanup.
+  Deleting 6 declared outputs which already existed on disk.
+  Updating the asset graph.
+  Building, full build because builders changed.
+  0s riverpod_generator on 624 inputs; lib/agent/agent_action_catalog.dart
+W SDK language version 3.11.0 is newer than `analyzer` language version 3.9.0. Run `flutter packages upgrade`.
+  6s riverpod_generator on 624 inputs: 1 no-op; spent 6s sdk; lib/agent/agent_action_validation.dart
+  17s riverpod_generator on 624 inputs: 42 no-op; spent 9s analyzing, 6s sdk, 2s resolving; lib/core/security/credential_vault.dart
+  18s riverpod_generator on 624 inputs: 100 no-op; spent 10s analyzing, 6s sdk, 2s resolving; lib/core/services/log_access_server_stub.dart
+  33s riverpod_generator on 624 inputs: 1 output, 295 no-op; spent 22s analyzing, 6s sdk, 4s resolving, 1s building; lib/presentation/screens/movies/providers/movie_metadata_provider.dart
+  34s riverpod_generator on 624 inputs: 6 output, 581 no-op; spent 22s analyzing, 6s sdk, 4s resolving, 1s building; test/presentation/shared/providers/person_library_provider_test.dart
+  34s riverpod_generator on 624 inputs: 6 output, 618 no-op; spent 23s analyzing, 6s sdk, 4s resolving, 1s building
+  0s hive_ce_generator:hive_type_adapter_generator on 624 inputs; lib/agent/agent_action_catalog.dart
+  1s hive_ce_generator:hive_type_adapter_generator on 624 inputs: 624 no-op
+  0s hive_ce_generator:hive_adapters_generator on 624 inputs; lib/agent/agent_action_catalog.dart
+  0s hive_ce_generator:hive_adapters_generator on 624 inputs: 377 no-op; lib/presentation/widgets/media/media_file_card.dart
+  1s hive_ce_generator:hive_adapters_generator on 624 inputs: 624 no-op
+  0s source_gen:combining_builder on 624 inputs; lib/agent/agent_action_catalog.dart
+  1s source_gen:combining_builder on 624 inputs: 6 same, 356 no-op; lib/presentation/tour/tour_mock_data.dart
+  1s source_gen:combining_builder on 624 inputs: 6 same, 618 no-op; spent 1s building
+  0s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs; lib/agent/agent_action_catalog.dart
+  1s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 2 skipped, 3 no-op; lib/agent/agent_actions.g.dart
+  2s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 55 skipped, 56 no-op; spent 2s analyzing; lib/core/services/assistant_knowledge_service.g.dart
+  3s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 111 skipped, 112 no-op; spent 2s analyzing; lib/core/services/series_cast_store.g.dart
+  4s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 196 skipped, 197 no-op; spent 3s analyzing; lib/l10n/generated/app_localizations_en.g.dart
+  5s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 221 skipped, 222 no-op; spent 4s analyzing; lib/presentation/providers/data_providers.g.dart
+  6s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 275 skipped, 276 no-op; spent 5s analyzing; lib/presentation/screens/assistant/assistant_screen.g.dart
+  7s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 319 skipped, 328 no-op; spent 6s analyzing; lib/presentation/screens/series/series_screen.g.dart
+  8s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 363 skipped, 376 no-op; spent 7s analyzing; lib/presentation/widgets/instance_load_failure_banner.g.dart
+  10s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 386 skipped, 399 no-op; spent 8s analyzing; test/agent/agent_actions_and_auth_lock_test.g.dart
+  11s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 421 skipped, 434 no-op; spent 9s analyzing, 1s resolving; test/core/services/jellyfin_import_target_test.g.dart
+  12s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 464 skipped, 477 no-op; spent 10s analyzing, 1s resolving; test/data/repositories/advanced_repository_test.g.dart
+  13s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 514 skipped, 527 no-op; spent 10s analyzing, 2s resolving; test/presentation/providers/instance_storage_provider_test.g.dart
+  14s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 540 skipped, 553 no-op; spent 11s analyzing, 2s resolving; test/presentation/screens/assistant/assistant_screen_test.g.dart
+  15s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 566 skipped, 579 no-op; spent 11s analyzing, 3s resolving, 1s building; test/presentation/screens/series/series_details_screen_test.g.dart
+  16s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 592 skipped, 605 no-op; spent 12s analyzing, 3s resolving, 1s building; test/presentation/theme/app_scroll_behavior_test.g.dart
+  17s hive_ce_generator:hive_registrar_intermediate_generator on 1248 inputs: 618 skipped, 630 no-op; spent 12s analyzing, 3s resolving, 1s building
+  0s hive_ce_generator:hive_registrar_generator on 1 input; lib/$lib$
+  0s hive_ce_generator:hive_registrar_generator on 1 input: 1 no-op
+  Running the post build.
+  Writing the asset graph.
+  Built with build_runner in 55s; wrote 12 outputs.
