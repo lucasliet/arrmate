@@ -723,11 +723,15 @@ Padrão de `_CheckTile` para exibir o resultado de uma checagem por endpoint.
 - **Progresso de refresh:** `LinearProgressIndicator` em `Semantics(liveRegion: true)` acima da lista.
 - **Referência:** `lib/presentation/screens/settings/diagnostics_screen.dart`.
 
+### Health — progresso e resultados
+
+- Etapas de checagem, resultados anteriores, avisos e estados vazio/erro compartilham uma única área rolável; nenhum painel de progresso deve impedir o acesso ao resultado em paisagem ou com texto ampliado.
+
 ### System Overview — Disk & Library
 
 Card multi-seção por instância para storage e biblioteca.
 
-- **Disco:** `LinearProgressIndicator` (`minHeight: 6`) por root folder, com `ClipRRect(borderRadius: 2)` e label "Used X (NN%)" + "Y free of Z".
+- **Disco:** `LinearProgressIndicator` (`minHeight: 6`) por root folder, com `ClipRRect(borderRadius: 2)` e label "Used X (NN%)" + "Y free of Z". Preservar a última lista disponível durante refresh; exibir carregamento isolado apenas quando ainda não há resposta.
 - **Biblioteca:** `Wrap` de métricas (filmes/séries/episódios + tamanho) em `_Metric` chips (`surfaceContainerHighest`).
 - **Falhas parciais:** `Container` com fundo `errorContainer` + `Icons.warning_amber_rounded` listando mensagens.
 - **Versão:** badge em `secondaryContainer` no header.

@@ -59,7 +59,7 @@ A tela de **System Overview** exibe informações de armazenamento e biblioteca 
 - **Pull-to-refresh** também funciona.
 
 **Card por instância:**
-- Os cards e suas três seções (status/versão, biblioteca e disco) carregam independentemente. A barra de progresso indica a fração de seções concluídas, inclusive falhas.
+- Os cards e suas três seções (status/versão, biblioteca e disco) carregam independentemente. A barra de progresso indica a fração de seções concluídas, inclusive falhas. Durante refresh, discos e métricas previamente carregados continuam visíveis até a nova resposta; a mensagem de carregamento de disco aparece apenas quando ainda não há dados da seção.
 - **Cabeçalho:** ícone da instância (filme/TV), nome (label), tipo (Radarr/Sonarr) e badge de versão.
 - **Resumo da biblioteca** (quando disponível):
   - **Radarr:** número de filmes + tamanho total da biblioteca (ex: "250 Movies", "1.2 TB Library").

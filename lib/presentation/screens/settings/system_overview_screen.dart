@@ -116,7 +116,8 @@ class _InstanceOverviewCard extends StatelessWidget {
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: paddingSm),
-            if (pending.contains(InstanceOverviewSection.diskSpace))
+            if (pending.contains(InstanceOverviewSection.diskSpace) &&
+                overview.diskSpaces == null)
               Text(context.l10n.commonLoading)
             else
               _DiskSpaceSection(diskSpaces: overview.diskSpaces),

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/localized_app.dart';
+import '../../../helpers/progress_evidence.dart';
 
 class _StubHealthNotifier extends HealthNotifier {
   _StubHealthNotifier(this.overview);
@@ -144,6 +145,130 @@ void main() {
       expect(seriesLoads, 3);
       verify(movie.healthCheck).called(1);
       verify(series.healthCheck).called(1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'landscape health progress scrolls with large text and retains previous results',
+    (tester) async {
+      await prepareProgressEvidence(tester);
+      tester.view.physicalSize = const Size(800, 360);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final movie = _MovieRepository();
+      final series = _SeriesRepository();
+      final indexer = Completer<void>();
+      final sonarr = Completer<void>();
+      const previous = HealthCheck(
+        source: 'IndexerStatusCheck',
+        type: 'warning',
+        message: 'Previous indexer warning',
+        wikiUrl: '',
+      );
+      when(movie.getHealth).thenAnswer((_) async => [previous]);
+      when(series.getHealth).thenAnswer((_) async => []);
+      when(movie.testAllIndexers).thenAnswer((_) => indexer.future);
+      when(movie.healthCheck).thenAnswer((_) async {});
+      when(series.healthCheck).thenAnswer((_) => sonarr.future);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            movieRepositoryProvider.overrideWithValue(movie),
+            seriesRepositoryProvider.overrideWithValue(series),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: HealthScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final shield = find.widgetWithIcon(IconButton, Icons.health_and_safety);
+      await tester.tap(shield);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Testing indexers'), findsOneWidget);
+      expect(tester.widget<IconButton>(shield).onPressed, isNull);
+      await captureProgress(tester, 'health-landscape-progress');
+      final scrollable = find.byType(Scrollable);
+      expect(scrollable, findsOneWidget);
+      await tester.drag(scrollable, const Offset(0, -220));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        find.text('Previous indexer warning').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await captureProgress(tester, 'health-landscape-previous-results');
+
+      indexer.complete();
+      sonarr.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.widget<IconButton>(shield).onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+      await captureProgress(tester, 'health-landscape-completed');
+    },
+  );
+
+  testWidgets(
+    'healthy previous results do not overflow a short landscape viewport',
+    (tester) async {
+      await prepareProgressEvidence(tester);
+      tester.view.physicalSize = const Size(800, 360);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final movie = _MovieRepository();
+      final series = _SeriesRepository();
+      final radarrCheck = Completer<void>();
+      final sonarrCheck = Completer<void>();
+      when(movie.getHealth).thenAnswer((_) async => []);
+      when(series.getHealth).thenAnswer((_) async => []);
+      when(movie.healthCheck).thenAnswer((_) => radarrCheck.future);
+      when(series.healthCheck).thenAnswer((_) => sonarrCheck.future);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            movieRepositoryProvider.overrideWithValue(movie),
+            seriesRepositoryProvider.overrideWithValue(series),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: HealthScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.health_and_safety),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await captureProgress(tester, 'health-landscape-healthy-progress');
+      await tester.drag(find.byType(Scrollable), const Offset(0, -170));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('No server issues found').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await captureProgress(tester, 'health-landscape-healthy-previous');
+      radarrCheck.complete();
+      sonarrCheck.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
