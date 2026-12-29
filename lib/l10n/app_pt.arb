@@ -1392,5 +1392,13 @@
   "operationMoveAccepted": "Solicitação de movimentação aceita. Verifique a conclusão no servidor.",
   "operationAddedRefreshFailed": "Título adicionado, mas não foi possível atualizar a biblioteca. Atualize antes de tentar novamente.",
   "operationTorrentAccepted": "Solicitação de torrent aceita. Consulte a lista para ver o status do download.",
-  "operationTorrentRefreshFailed": "Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente."
+  "operationTorrentRefreshFailed": "Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.",
+  "operationVerifyBeforeRetry": "Verifique o estado atual do servidor antes de repetir itens com falha. O resultado pode ser incerto.",
+  "operationRetryBlocked": "O destino ou os itens originais mudaram, ou não foi possível verificar seu estado. Nada foi repetido.",
+  "operationRetryAlreadyCompleted": "Já concluído ou não está mais pendente; nada foi repetido.",
+  "operationVerifying": "Verificando o estado atual do servidor…",
+  "operationConfirmedFileDeletes": "Exclusões de arquivos confirmadas: {count}. Solicitações anteriores com falha podem ter removido outros arquivos; verifique o servidor.",
+  "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
+  "operationTargetChanged": "O servidor original mudou. Os itens restantes não foram enviados.",
+  "operationRetryCatalogAbsent": "O item original não está mais no catálogo; nada foi repetido."
 }

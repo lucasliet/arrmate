@@ -3333,5 +3333,13 @@
   "operationMoveAccepted": "Move request accepted. Check the server for completion.",
   "operationAddedRefreshFailed": "Title added, but the library could not be refreshed. Refresh it before retrying.",
   "operationTorrentAccepted": "Torrent request accepted. Check the torrent list for download status.",
-  "operationTorrentRefreshFailed": "Torrent request accepted, but the list could not be refreshed. Refresh it before retrying."
+  "operationTorrentRefreshFailed": "Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.",
+  "operationVerifyBeforeRetry": "Verify the current server state before repeating failed items. The outcome could be uncertain.",
+  "operationRetryBlocked": "The original target or items changed, or their state could not be verified. Nothing was retried.",
+  "operationRetryAlreadyCompleted": "Already completed or no longer pending; nothing was retried.",
+  "operationVerifying": "Checking current server state…",
+  "operationConfirmedFileDeletes": "Confirmed file deletions: {count}. Earlier failed requests may have removed additional files; check the server.",
+  "@operationConfirmedFileDeletes": {"placeholders": {"count": {"type": "int"}}},
+  "operationTargetChanged": "The original server changed. Remaining items were not sent.",
+  "operationRetryCatalogAbsent": "The original item is no longer in the catalog; nothing was retried."
 }

@@ -160,4 +160,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Library'), findsOneWidget);
   });
+
+  Future<void> openPartialResult(
+    WidgetTester tester, {
+    double textScale = 1,
+  }) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        localizationsDelegates: testLocalizationsDelegates,
+        supportedLocales: testSupportedLocales,
+        locale: testLocale,
+        home: const Scaffold(),
+      ),
+    );
+    final progress = OperationProgressDialog.show(
+      navigator.currentState!,
+      title: 'Delete 1 movie',
+      labels: const ['Example movie'],
+    );
+    addTearDown(progress.close);
+    progress.finish(0, succeeded: false);
+    unawaited(progress.showResult('Failed', retryFailed: true));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('result actions sit side by side when they fit', (tester) async {
+    await openPartialResult(tester);
+    final close = tester.getRect(find.widgetWithText(TextButton, 'Close'));
+    final retry = tester.getRect(find.widgetWithText(FilledButton, 'Retry'));
+    expect(close.center.dy, retry.center.dy);
+    expect(retry.left - close.right, greaterThanOrEqualTo(8));
+  });
+
+  testWidgets('result actions stack centered and apart with large text', (
+    tester,
+  ) async {
+    await openPartialResult(tester, textScale: 2);
+    final close = tester.getRect(find.widgetWithText(TextButton, 'Close'));
+    final retry = tester.getRect(find.widgetWithText(FilledButton, 'Retry'));
+    expect(close.top - retry.bottom, greaterThanOrEqualTo(8));
+    expect(close.center.dx, moreOrLessEquals(retry.center.dx));
+    expect(tester.takeException(), isNull);
+  });
 }

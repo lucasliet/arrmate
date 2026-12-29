@@ -1050,6 +1050,7 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     } catch (e) {
       await progress.showResult(
         l10n.seriesDeleteFilesFailed(describeError(e, l10n)),
+        manualVerification: true,
       );
       if (!mounted) return;
       messenger.showSnackBar(
@@ -1163,6 +1164,7 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     } catch (e) {
       await progress.showResult(
         l10n.seriesSearchFailed(describeError(e, l10n)),
+        manualVerification: true,
       );
       if (!mounted) return;
       messenger.showSnackBar(
@@ -1377,7 +1379,10 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         ),
       );
     } catch (e) {
-      await progress.showResult(l10n.seriesPurgeFailed(describeError(e, l10n)));
+      await progress.showResult(
+        l10n.seriesPurgeFailed(describeError(e, l10n)),
+        manualVerification: true,
+      );
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.seriesPurgeFailed(describeError(e, l10n)))),

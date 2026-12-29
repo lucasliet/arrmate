@@ -380,7 +380,7 @@ Use esta opção quando quiser remover completamente uma temporada específica, 
 **Observações:**
 - A operação atua apenas na temporada selecionada; o restante da série permanece no Sonarr.
 - No purge de várias temporadas selecionadas de uma vez (seleção por toque longo na lista de temporadas), um pack que cobre só temporadas selecionadas é apagado sem perguntar; a pergunta só aparece quando o pack também contém temporadas fora da seleção.
-- Excluir arquivos, pesquisar e fazer purge de temporadas selecionadas mostram o progresso por temporada e um resumo final com falhas e itens não processados. A busca indica apenas o envio dos comandos, não o progresso de downloads.
+- Excluir arquivos, pesquisar e fazer purge de temporadas selecionadas mostram o progresso por temporada e um resumo final com falhas e itens não processados. A busca indica apenas o envio dos comandos, não o progresso de downloads. Se houver falha nessas operações de temporada, verifique o servidor antes de iniciar outra ação: não há retry automático ou por item quando o estado do comando não pode ser comprovado.
 - A central de notificações recebe registros locais do tipo purge para cada torrent removido.
 - Se não houver instância qBittorrent configurada, somente o lado Sonarr é afetado e um aviso é exibido.
 

@@ -5551,6 +5551,34 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get operationTorrentRefreshFailed =>
       'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
+
+  @override
+  String get operationVerifyBeforeRetry =>
+      'Verifique o estado atual do servidor antes de repetir itens com falha. O resultado pode ser incerto.';
+
+  @override
+  String get operationRetryBlocked =>
+      'O destino ou os itens originais mudaram, ou não foi possível verificar seu estado. Nada foi repetido.';
+
+  @override
+  String get operationRetryAlreadyCompleted =>
+      'Já concluído ou não está mais pendente; nada foi repetido.';
+
+  @override
+  String get operationVerifying => 'Verificando o estado atual do servidor…';
+
+  @override
+  String operationConfirmedFileDeletes(int count) {
+    return 'Exclusões de arquivos confirmadas: $count. Solicitações anteriores com falha podem ter removido outros arquivos; verifique o servidor.';
+  }
+
+  @override
+  String get operationTargetChanged =>
+      'O servidor original mudou. Os itens restantes não foram enviados.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'O item original não está mais no catálogo; nada foi repetido.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -11100,4 +11128,32 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get operationTorrentRefreshFailed =>
       'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
+
+  @override
+  String get operationVerifyBeforeRetry =>
+      'Verifique o estado atual do servidor antes de repetir itens com falha. O resultado pode ser incerto.';
+
+  @override
+  String get operationRetryBlocked =>
+      'O destino ou os itens originais mudaram, ou não foi possível verificar seu estado. Nada foi repetido.';
+
+  @override
+  String get operationRetryAlreadyCompleted =>
+      'Já concluído ou não está mais pendente; nada foi repetido.';
+
+  @override
+  String get operationVerifying => 'Verificando o estado atual do servidor…';
+
+  @override
+  String operationConfirmedFileDeletes(int count) {
+    return 'Exclusões de arquivos confirmadas: $count. Solicitações anteriores com falha podem ter removido outros arquivos; verifique o servidor.';
+  }
+
+  @override
+  String get operationTargetChanged =>
+      'O servidor original mudou. Os itens restantes não foram enviados.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'O item original não está mais no catálogo; nada foi repetido.';
 }

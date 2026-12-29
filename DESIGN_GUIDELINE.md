@@ -821,7 +821,7 @@ Escolha o feedback pela natureza do trabalho, não por um tempo arbitrário:
 | Operação explícita longa, destrutiva, em lote ou com várias etapas | Use `OperationProgressDialog` ou progresso inline equivalente, com título, etapa atual e resultado. Nunca deixe somente um spinner. |
 | Total mensurável (itens, etapas ou bytes) | Barra determinada pelo trabalho efetivamente observado, com contagem e estados individuais quando houver itens. |
 | Servidor executa um comando opaco | Barra indeterminada com mensagem explícita de espera. Não invente porcentagem, ETA ou conclusão de trabalho remoto a partir de um ACK. |
-| Erro, sucesso parcial ou cancelamento | Resumo claro do que terminou, falhou e não foi tentado. Retry apenas quando seguro; não repetir automaticamente operações destrutivas. |
+| Erro, sucesso parcial ou cancelamento | Resumo claro do que terminou, falhou e não foi tentado. Botão de retry apenas para falhas identificáveis e ainda pendentes no servidor original; nunca incluir sucessos ou itens não tentados na nova execução. O resumo preserva a seleção original e os resultados acumulados, inclusive os itens concluídos e não tentados. Revalidar e reconfirmar ações destrutivas; se o estado for incerto ou tiver mudado, orientar verificação manual. |
 | Sem dados | `EmptyState` com ícone, mensagem e ação pertinente. |
 
 **Componente de referência:** `lib/presentation/shared/widgets/operation_progress_dialog.dart`.

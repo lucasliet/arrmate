@@ -5476,4 +5476,32 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get operationTorrentRefreshFailed =>
       'Solicitud de torrent aceptada, pero no se pudo actualizar la lista. Actualízala antes de reintentar.';
+
+  @override
+  String get operationVerifyBeforeRetry =>
+      'Verifica el estado actual del servidor antes de repetir elementos fallidos. El resultado puede ser incierto.';
+
+  @override
+  String get operationRetryBlocked =>
+      'El destino o los elementos originales cambiaron, o no se pudo verificar su estado. No se reintentó nada.';
+
+  @override
+  String get operationRetryAlreadyCompleted =>
+      'Ya completado o ya no está pendiente; no se reintentó nada.';
+
+  @override
+  String get operationVerifying => 'Comprobando el estado actual del servidor…';
+
+  @override
+  String operationConfirmedFileDeletes(int count) {
+    return 'Eliminaciones de archivos confirmadas: $count. Es posible que solicitudes anteriores fallidas hayan eliminado otros archivos; comprueba el servidor.';
+  }
+
+  @override
+  String get operationTargetChanged =>
+      'El servidor original cambió. Los elementos restantes no se enviaron.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'El elemento original ya no está en el catálogo; no se reintentó nada.';
 }

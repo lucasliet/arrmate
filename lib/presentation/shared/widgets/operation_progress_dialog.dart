@@ -1,9 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 
 /// Status of an item attempted by an operation.
-enum OperationItemState { pending, running, succeeded, failed }
+enum OperationItemState { pending, verifying, running, succeeded, failed }
+
+/// Cumulative, in-memory outcomes for one logical operation across explicit retries.
+class OperationProgressLedger {
+  /// Original labels in selection order; they never shrink on retry.
+  final List<String> labels;
+  List<OperationItemState> _states;
+  bool _hasPresentedResult = false;
+
+  /// Positions of original items that were never attempted.
+  Iterable<int> get unattemptedIndices sync* {
+    for (var i = 0; i < _states.length; i++) {
+      if (_states[i] == OperationItemState.pending) yield i;
+    }
+  }
+
+  /// Creates the ledger for the original selection.
+  OperationProgressLedger(List<String> labels)
+    : labels = List.unmodifiable(labels),
+      _states = List.filled(labels.length, OperationItemState.pending);
+}
 
 /// A modal progress presentation for work whose completion can be observed.
 ///
@@ -13,30 +34,36 @@ enum OperationItemState { pending, running, succeeded, failed }
 class OperationProgressDialog {
   final NavigatorState _navigator;
   final String title;
-  final List<String> labels;
+  final OperationProgressLedger _ledger;
+
+  /// Original labels of the operation.
+  List<String> get labels => _ledger.labels;
   final ValueNotifier<List<OperationItemState>> _states;
-  late final DialogRoute<void> _route;
+  late final DialogRoute<bool> _route;
   bool _closed = false;
   String? _result;
+  bool _retryAvailable = false;
+  bool _manualVerification = false;
 
-  OperationProgressDialog._(this._navigator, this.title, this.labels)
-    : _states = ValueNotifier(
-        List.filled(labels.length, OperationItemState.pending),
-      );
+  OperationProgressDialog._(this._navigator, this.title, this._ledger)
+    : _states = ValueNotifier(List.of(_ledger._states));
 
   /// Opens a progress dialog; provide labels only for individually observed
   /// operations (not for a batch processed internally by a remote server).
+  /// Supply a ledger instead of labels to resume an explicit retry.
   static OperationProgressDialog show(
     NavigatorState navigator, {
     required String title,
     List<String> labels = const [],
+    OperationProgressLedger? ledger,
   }) {
+    assert(ledger == null || labels.isEmpty);
     final progress = OperationProgressDialog._(
       navigator,
       title,
-      List.unmodifiable(labels),
+      ledger ?? OperationProgressLedger(labels),
     );
-    progress._route = DialogRoute<void>(
+    progress._route = DialogRoute<bool>(
       context: navigator.context,
       barrierDismissible: false,
       builder: (_) => progress._build(),
@@ -45,6 +72,9 @@ class OperationProgressDialog {
     progress._route.completed.whenComplete(progress._states.dispose);
     return progress;
   }
+
+  /// Reports a live server-state check before an attempted write.
+  void verify(int index) => _update(index, OperationItemState.verifying);
 
   /// Marks a specific item as active.
   void start(int index) => _update(index, OperationItemState.running);
@@ -59,26 +89,36 @@ class OperationProgressDialog {
     if (_closed || !_route.isActive) return;
     final states = [..._states.value];
     states[index] = state;
+    _ledger._states = states;
     _states.value = states;
   }
 
   /// Keeps the final per-item outcome visible until the user closes it.
   /// Items never attempted remain distinct from those that failed.
-  Future<void> showResult(String message) async {
-    if (_closed || !_route.isActive) return;
+  Future<bool> showResult(
+    String message, {
+    bool retryFailed = false,
+    bool manualVerification = false,
+  }) async {
+    if (_closed || !_route.isActive) return false;
     if (labels.isEmpty) {
       close();
-      return;
+      return false;
     }
     _result = message;
-    _states.value = [
+    _ledger._hasPresentedResult = true;
+    _retryAvailable = retryFailed;
+    _manualVerification = manualVerification;
+    _ledger._states = [
       for (final state in _states.value)
-        if (state == OperationItemState.running)
+        if (state == OperationItemState.running ||
+            state == OperationItemState.verifying)
           OperationItemState.failed
         else
           state,
     ];
-    await _route.popped;
+    _states.value = _ledger._states;
+    return await _route.popped ?? false;
   }
 
   /// Dismisses only the operation dialog, even after external navigation.
@@ -105,8 +145,25 @@ class OperationProgressDialog {
         child: AlertDialog(
           title: Text(title),
           scrollable: true,
+          actionsOverflowAlignment: OverflowBarAlignment.center,
+          actionsOverflowDirection: VerticalDirection.up,
+          actionsOverflowButtonSpacing: paddingSm,
           actions: [
-            if (_result != null)
+            if (_result != null && _retryAvailable && failed > 0) ...[
+              TextButton(onPressed: close, child: Text(l10n.commonClose)),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: paddingMd,
+                    vertical: paddingSm,
+                  ),
+                ),
+                onPressed: () {
+                  if (_route.isCurrent) _navigator.pop(true);
+                },
+                child: Text(l10n.commonRetry, textAlign: TextAlign.center),
+              ),
+            ] else if (_result != null)
               FilledButton(onPressed: close, child: Text(l10n.commonClose)),
           ],
           content: SizedBox(
@@ -130,6 +187,11 @@ class OperationProgressDialog {
                   if (_result case final result?) ...[
                     const SizedBox(height: 8),
                     Text(result),
+                    if (_manualVerification &&
+                        (completed != labels.length || failed > 0)) ...[
+                      const SizedBox(height: 8),
+                      Text(l10n.operationVerifyBeforeRetry),
+                    ],
                   ],
                   const SizedBox(height: 8),
                   SizedBox(
@@ -144,10 +206,15 @@ class OperationProgressDialog {
                         final (icon, label, color) = switch (state) {
                           OperationItemState.pending => (
                             Icons.schedule,
-                            _result == null
-                                ? l10n.operationPending
-                                : l10n.operationNotAttempted,
+                            _ledger._hasPresentedResult
+                                ? l10n.operationNotAttempted
+                                : l10n.operationPending,
                             colors.onSurfaceVariant,
+                          ),
+                          OperationItemState.verifying => (
+                            Icons.fact_check_outlined,
+                            l10n.operationVerifying,
+                            colors.primary,
                           ),
                           OperationItemState.running => (
                             Icons.sync,

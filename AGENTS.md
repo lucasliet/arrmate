@@ -404,6 +404,15 @@ before creating new widgets or screens:
   indeterminate waiting stage. Distinguish request accepted from work
   completed on the server. Show recoverable errors, partial results and
   unattempted items separately; never retry destructive writes automatically.
+  Offer an explicit **Retry** action when failures are individually
+  known and still pending on the original target. Re-read remote state and
+  preserve the original options; exclude successes and unattempted items,
+  reconfirm destructive writes, and block ambiguous or changed targets. Keep
+  the original selection and cumulative outcomes visible across retries,
+  including unattempted items; keep unattempted items selected only while the
+  original target still matches. A switch between configured primary and
+  alternative URLs is not a change of logical instance; use the current
+  repository for the same verified configuration without replaying writes.
 - Preserve explicit confirmations, prevent accidental duplicate submissions
   and close only the operation's own route. Cancellation must not imply
   rollback when remote work cannot be cancelled.

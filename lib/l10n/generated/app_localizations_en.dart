@@ -5379,4 +5379,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get operationTorrentRefreshFailed =>
       'Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.';
+
+  @override
+  String get operationVerifyBeforeRetry =>
+      'Verify the current server state before repeating failed items. The outcome could be uncertain.';
+
+  @override
+  String get operationRetryBlocked =>
+      'The original target or items changed, or their state could not be verified. Nothing was retried.';
+
+  @override
+  String get operationRetryAlreadyCompleted =>
+      'Already completed or no longer pending; nothing was retried.';
+
+  @override
+  String get operationVerifying => 'Checking current server state…';
+
+  @override
+  String operationConfirmedFileDeletes(int count) {
+    return 'Confirmed file deletions: $count. Earlier failed requests may have removed additional files; check the server.';
+  }
+
+  @override
+  String get operationTargetChanged =>
+      'The original server changed. Remaining items were not sent.';
+
+  @override
+  String get operationRetryCatalogAbsent =>
+      'The original item is no longer in the catalog; nothing was retried.';
 }
