@@ -1843,6 +1843,75 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSystemDefault => 'Predeterminado del sistema';
 
   @override
+  String get logsAccessAddress => 'Dirección';
+
+  @override
+  String get logsAccessButton => 'Acceso MCP';
+
+  @override
+  String logsAccessButtonOpen(String time) {
+    return 'MCP hasta $time';
+  }
+
+  @override
+  String get logsAccessClose => 'Cerrar acceso';
+
+  @override
+  String get logsAccessCopied => 'Copiado';
+
+  @override
+  String get logsAccessCopyAddress => 'Copiar dirección';
+
+  @override
+  String get logsAccessCopyConfiguration => 'Copiar configuración';
+
+  @override
+  String get logsAccessCopyToken => 'Copiar token';
+
+  @override
+  String logsAccessDescription(int minutes) {
+    return 'Abre un servidor MCP en este dispositivo durante $minutes minutos, para que un agente de depuración en la misma red lea y busque en los registros de la app, Radarr y Sonarr.';
+  }
+
+  @override
+  String get logsAccessExpired =>
+      'El acceso se cerró porque terminó el tiempo.';
+
+  @override
+  String get logsAccessFailed =>
+      'No se pudo abrir el acceso. Consulta los detalles en los registros de la app.';
+
+  @override
+  String get logsAccessKeepOpen =>
+      'Mantén Arrmate abierto. La pantalla queda encendida, pero el sistema puede cortar el acceso con la app en segundo plano.';
+
+  @override
+  String get logsAccessNetworkChanged =>
+      'El acceso se cerró porque el dispositivo salió de la red.';
+
+  @override
+  String get logsAccessNoLocalNetwork =>
+      'Conecta el dispositivo a una red Wi-Fi o Ethernet para abrir el acceso.';
+
+  @override
+  String get logsAccessOpen => 'Abrir acceso';
+
+  @override
+  String logsAccessOpenUntil(String time) {
+    return 'Abierto hasta las $time';
+  }
+
+  @override
+  String get logsAccessPrivacy =>
+      'Solo lectura, con claves y contraseñas ocultas. Los títulos y las rutas de archivos son visibles. La conexión no está cifrada, así que usa una red de confianza.';
+
+  @override
+  String get logsAccessTitle => 'Acceso MCP a los registros';
+
+  @override
+  String get logsAccessToken => 'Token';
+
+  @override
   String get logsAllCopied => 'Todos los registros copiados al portapapeles';
 
   @override

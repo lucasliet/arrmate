@@ -128,6 +128,15 @@ and **qBittorrent** (for downloads).
     instances, and background polling (every 30 min) with battery saver mode.
   - **Advanced Management**: View Quality Profiles, System Logs, and Health
     Checks.
+  - **Log Access (MCP)**: The Logs screen opens, for 30 minutes and only on
+    request, a read-only MCP server (`mcp_dart`, Streamable HTTP) on the local
+    network address of the device, so a debugging agent can list, read and
+    search the app, Radarr and Sonarr logs. Each opening has its own bearer
+    token; requests from web pages, other hosts and expired tokens are refused.
+    Results go through `LogAccessRedactor`, and searches match the masked text.
+    It keeps running while the user navigates the app, holds the screen on, and
+    closes on expiry or when the device leaves the network. A suspended app
+    answers nothing; the server is recovered on resume. Not offered on the web.
   - **System Management**: Dedicated screen (`/settings/system-management`)
     grouping server tools (logs, health, connection diagnostics, system
     overview, quality profiles), the minimum-seeding-days guard, and app

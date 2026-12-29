@@ -1816,6 +1816,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystemDefault => 'System default';
 
   @override
+  String get logsAccessAddress => 'Address';
+
+  @override
+  String get logsAccessButton => 'MCP access';
+
+  @override
+  String logsAccessButtonOpen(String time) {
+    return 'MCP until $time';
+  }
+
+  @override
+  String get logsAccessClose => 'Close access';
+
+  @override
+  String get logsAccessCopied => 'Copied';
+
+  @override
+  String get logsAccessCopyAddress => 'Copy address';
+
+  @override
+  String get logsAccessCopyConfiguration => 'Copy configuration';
+
+  @override
+  String get logsAccessCopyToken => 'Copy token';
+
+  @override
+  String logsAccessDescription(int minutes) {
+    return 'Opens an MCP server on this device for $minutes minutes, so a debugging agent on the same network can read and search the app, Radarr and Sonarr logs.';
+  }
+
+  @override
+  String get logsAccessExpired => 'The access closed because its time ended.';
+
+  @override
+  String get logsAccessFailed =>
+      'The access could not be opened. See the app logs for details.';
+
+  @override
+  String get logsAccessKeepOpen =>
+      'Keep Arrmate open. The screen stays on, but the system may cut the access while the app is in the background.';
+
+  @override
+  String get logsAccessNetworkChanged =>
+      'The access closed because this device left the network.';
+
+  @override
+  String get logsAccessNoLocalNetwork =>
+      'Connect this device to Wi-Fi or Ethernet to open the access.';
+
+  @override
+  String get logsAccessOpen => 'Open access';
+
+  @override
+  String logsAccessOpenUntil(String time) {
+    return 'Open until $time';
+  }
+
+  @override
+  String get logsAccessPrivacy =>
+      'Read-only, with keys and passwords masked. Titles and file paths are visible. The connection is not encrypted, so use a network you trust.';
+
+  @override
+  String get logsAccessTitle => 'MCP access to logs';
+
+  @override
+  String get logsAccessToken => 'Token';
+
+  @override
   String get logsAllCopied => 'All logs copied to clipboard';
 
   @override

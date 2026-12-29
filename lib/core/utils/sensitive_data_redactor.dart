@@ -71,7 +71,10 @@ class SensitiveDataRedactor {
   }
 
   /// Returns [input] with every detected sensitive value replaced by a mask.
-  static String redact(String input) {
+  ///
+  /// With [maskBareHosts] off, only hosts inside URLs and IP addresses are
+  /// masked: outside them, hosts look like release names and service names.
+  static String redact(String input, {bool maskBareHosts = true}) {
     if (looksLikeHtml(input)) return '[html]';
     var result = input;
     result = result.replaceAllMapped(
@@ -80,20 +83,23 @@ class SensitiveDataRedactor {
     );
     result = result.replaceAll(_ipv4, '[ip]');
     result = result.replaceAllMapped(_ipv6Candidate, _redactIpv6Candidate);
-    result = result.replaceAllMapped(_bareDomain, (match) {
-      final value = match.group(0)!;
-      return _isHostname(value) ? '[host]' : value;
-    });
-    result = result.replaceAllMapped(_hostInMessage, (match) {
-      final host = match.group(2) ?? '';
-      if (!_isSingleLabelHost(host)) return match.group(0)!;
-      return '${match.group(1)}[host]';
-    });
-    result = result.replaceAll(_knownBareHost, '[host]');
+    if (maskBareHosts) result = _redactBareHosts(result);
     result = result.replaceAll(_namedSecret, '[token]');
     result = result.replaceAll(_token, '[token]');
     return result;
   }
+
+  static String _redactBareHosts(String input) => input
+      .replaceAllMapped(_bareDomain, (match) {
+        final value = match.group(0)!;
+        return _isHostname(value) ? '[host]' : value;
+      })
+      .replaceAllMapped(_hostInMessage, (match) {
+        final host = match.group(2) ?? '';
+        if (!_isSingleLabelHost(host)) return match.group(0)!;
+        return '${match.group(1)}[host]';
+      })
+      .replaceAll(_knownBareHost, '[host]');
 
   /// Returns [input] when it is non-null, otherwise `null`. Convenience for
   /// optional message fields.
