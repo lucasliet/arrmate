@@ -102,8 +102,9 @@ void main() {
             return NotificationSetupResult.failure('Fixture Sonarr refused');
           }
           if (instance.id == _sonarr.id) {
-            if (scenario == 'network-retry')
+            if (scenario == 'network-retry') {
               expect(instance.effectiveUrl, _sonarr.alternativeUrl);
+            }
             await retryGate.future;
           }
           return NotificationSetupResult.success(
@@ -193,10 +194,11 @@ void main() {
           instances.replace(
             _sonarr.copyWith(activeUrl: _sonarr.alternativeUrl),
           );
-          if (jellyfin)
+          if (jellyfin) {
             instances.replace(
               _jellyfin.copyWith(activeUrl: _jellyfin.alternativeUrl),
             );
+          }
         } else if (scenario == 'changed-target') {
           instances.replace(_sonarr.copyWith(url: 'https://different.invalid'));
         } else if (scenario == 'changed-settings') {
