@@ -20,6 +20,7 @@ import 'package:arrmate/presentation/screens/player/playback_request.dart';
 import 'package:arrmate/presentation/screens/series/providers/episode_providers.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_provider.dart';
 import '../../helpers/localized_app.dart';
+import '../../helpers/progress_evidence.dart';
 
 class MockJellyfinService extends Mock implements JellyfinService {}
 
@@ -894,6 +895,7 @@ void main() {
       // Given
       final jellyfin = MockJellyfinService();
       when(() => jellyfin.authenticate()).thenAnswer((_) async {});
+      await prepareProgressEvidence(tester);
       final resolveCompleter = Completer<JellyfinItem?>();
       when(
         () => jellyfin.resolvePlayableItem(
@@ -950,8 +952,11 @@ void main() {
       // completer; dismissing it must cancel the launch.
       // Then
       expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Searching the Jellyfin library…'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      await captureProgress(tester, 'playback-identification');
       await tester.tapAt(const Offset(10, 10));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
 
       resolveCompleter.complete(_item());
@@ -962,6 +967,7 @@ void main() {
       expect(harness.playerRequest, isNull);
 
       await tester.pump(const Duration(seconds: 5));
+      await captureProgress(tester, 'playback-cancelled');
     });
 
     final leakingErrors = <String, Object>{
@@ -1085,6 +1091,11 @@ void main() {
         final jellyfin = MockJellyfinService();
         final resolvedItem = _item();
         _stubHappyPath(jellyfin, userMode: true, item: resolvedItem);
+        await prepareProgressEvidence(tester);
+        final session = Completer<JellyfinPlaybackSession>();
+        when(
+          () => jellyfin.getPlaybackSession(resolvedItem),
+        ).thenAnswer((_) => session.future);
         final harness = _LaunchHarness();
         final service = PlaybackLaunchService(
           jellyfinServiceFactory: (instance) {
@@ -1112,6 +1123,10 @@ void main() {
             );
           },
         );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Preparing playback session…'), findsOneWidget);
+        await captureProgress(tester, 'playback-session');
+        session.complete(_session());
         await harness.done.future;
         await tester.pump();
 

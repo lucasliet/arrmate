@@ -344,3 +344,5 @@ Use o **Purge** quando quiser remover completamente um filme **e** liberar o esp
 - O score é calculado pelo Radarr com base no seu perfil de qualidade; nem sempre a release com maior score é a melhor (considere seeders e tamanho também).
 - Uma vez "grabbed", a release entra na fila de download e geralmente é importada automaticamente quando concluída.
 - Se a importação falhar automaticamente, você pode usar **Manual Import** em Atividade → Queue.
+
+The interactive release list shows an indeterminate “Searching indexers for releases” stage. Refresh preserves previous results while waiting; a failed refresh keeps them visible and offers Retry. Download and detail actions resume when fresh results arrive. Playback preparation shows Jellyfin authentication, library matching, scan request/indexing when needed, and session preparation. Closing it cancels opening the player, not an already-requested server scan.

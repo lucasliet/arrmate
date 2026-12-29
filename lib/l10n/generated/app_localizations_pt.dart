@@ -5306,6 +5306,34 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get releasesSearchingIndexers =>
+      'Consultando indexadores por releases…';
+
+  @override
+  String get assistantPreparingReply => 'Preparando uma resposta…';
+
+  @override
+  String get playbackPreparing => 'Preparando reprodução';
+
+  @override
+  String get playbackAuthenticating => 'Autenticando no Jellyfin…';
+
+  @override
+  String get playbackRequestingScan =>
+      'Solicitando uma varredura da biblioteca Jellyfin…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Aguardando o Jellyfin indexar o arquivo…';
+
+  @override
+  String get playbackScanDenied =>
+      'O usuário do Jellyfin não pode iniciar uma varredura';
+
+  @override
+  String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10610,4 +10638,32 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get releasesSearchingIndexers =>
+      'Consultando indexadores por releases…';
+
+  @override
+  String get assistantPreparingReply => 'Preparando uma resposta…';
+
+  @override
+  String get playbackPreparing => 'Preparando reprodução';
+
+  @override
+  String get playbackAuthenticating => 'Autenticando no Jellyfin…';
+
+  @override
+  String get playbackRequestingScan =>
+      'Solicitando uma varredura da biblioteca Jellyfin…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Aguardando o Jellyfin indexar o arquivo…';
+
+  @override
+  String get playbackScanDenied =>
+      'O usuário do Jellyfin não pode iniciar uma varredura';
+
+  @override
+  String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
 }

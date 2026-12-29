@@ -1325,5 +1325,13 @@
   "operationRunning": "Processando",
   "operationSucceeded": "Concluído",
   "operationFailed": "Falhou",
-  "operationNotAttempted": "Não processado"
+  "operationNotAttempted": "Não processado",
+  "releasesSearchingIndexers": "Consultando indexadores por releases…",
+  "assistantPreparingReply": "Preparando uma resposta…",
+  "playbackPreparing": "Preparando reprodução",
+  "playbackAuthenticating": "Autenticando no Jellyfin…",
+  "playbackRequestingScan": "Solicitando uma varredura da biblioteca Jellyfin…",
+  "playbackWaitingForIndex": "Aguardando o Jellyfin indexar o arquivo…",
+  "playbackScanDenied": "O usuário do Jellyfin não pode iniciar uma varredura",
+  "playbackPreparingSession": "Preparando a sessão de reprodução…"
 }

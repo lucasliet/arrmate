@@ -68,6 +68,65 @@ class PlaybackLaunchCancelled extends PlaybackLaunchResult {
   const PlaybackLaunchCancelled();
 }
 
+// Track the exact dialog route so completing a request never pops an
+// unrelated screen or another dialog. Dismissal prevents later navigation;
+// a remote request already in flight may still finish.
+class _PlaybackPreparation {
+  final ValueNotifier<String> status;
+  final NavigatorState navigator;
+  late final DialogRoute<void> route;
+  bool _closed = false;
+
+  _PlaybackPreparation(BuildContext context)
+    : status = ValueNotifier(context.l10n.playbackAuthenticating),
+      navigator = Navigator.of(context, rootNavigator: true) {
+    final l10n = context.l10n;
+    route = DialogRoute<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.playbackPreparing),
+        content: ValueListenableBuilder<String>(
+          valueListenable: status,
+          builder: (context, message, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(message),
+              const SizedBox(height: paddingMd),
+              const LinearProgressIndicator(),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.commonCancel),
+          ),
+        ],
+      ),
+    );
+    unawaited(navigator.push(route).then((_) => _closed = true));
+  }
+
+  bool get dismissed => _closed || !route.isActive || !route.isCurrent;
+
+  void update(String message) {
+    if (!dismissed) status.value = message;
+  }
+
+  bool _finished = false;
+
+  void finish() {
+    if (_finished) return;
+    _finished = true;
+    if (navigator.mounted && route.isActive) {
+      navigator.removeRoute(route);
+    }
+    // Dispose only after the transition has removed dialog listeners.
+    unawaited(route.completed.then((_) => status.dispose()));
+  }
+}
+
 /// Resolves a Radarr/Sonarr media file against the configured Jellyfin
 /// server and hands the resulting stream to the in-app player.
 ///
@@ -293,39 +352,14 @@ class PlaybackLaunchService {
         ? title.trim()
         : filePath;
 
-    var dialogDismissed = false;
-    var statusMessage = l10n.playbackSearchingLibrary;
-    void Function(String message)? updateStatus;
-
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) {
-            updateStatus = (message) =>
-                setDialogState(() => statusMessage = message);
-            return AlertDialog(
-              content: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(width: paddingMd),
-                  Expanded(child: Text(statusMessage)),
-                ],
-              ),
-            );
-          },
-        ),
-      ).then((_) => dialogDismissed = true),
-    );
-
-    void closeDialog() {
-      if (dialogDismissed || !context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-    }
+    final preparation = _PlaybackPreparation(context);
 
     try {
       await jellyfin.authenticate();
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
+      preparation.update(l10n.playbackSearchingLibrary);
       final item = await jellyfin.resolvePlayableItem(
         filePath: filePath,
         title: title,
@@ -339,26 +373,38 @@ class PlaybackLaunchService {
         seriesName: seriesName,
         isEpisode: isEpisode,
         onProgress: (message) {
-          // The dialog may have been dismissed while resolving; touching
-          // its state afterwards would crash.
-          if (dialogDismissed) return;
-          updateStatus?.call(message);
+          preparation.update(switch (message) {
+            'Asking Jellyfin to scan the new file...' =>
+              l10n.playbackRequestingScan,
+            'Waiting for Jellyfin to index the file...' =>
+              l10n.playbackWaitingForIndex,
+            'Jellyfin user cannot trigger a library scan' =>
+              l10n.playbackScanDenied,
+            _ => l10n.playbackSearchingLibrary,
+          });
         },
       );
+
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
 
       if (item == null) {
         logger.warning(
           '[$_logPrefix] "$displayTitle" was not found in Jellyfin '
           '(file: $filePath)',
         );
-        closeDialog();
         if (context.mounted) {
           context.showErrorSnackBar(l10n.playbackNotFound);
         }
         return const PlaybackTargetNotFound();
       }
 
+      preparation.update(l10n.playbackPreparingSession);
       final session = await jellyfin.getPlaybackSession(item);
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
       final request = _buildRequest(
         jellyfin,
         session: session,
@@ -366,23 +412,15 @@ class PlaybackLaunchService {
         l10n: l10n,
       );
 
-      closeDialog();
-      if (dialogDismissed) {
-        logger.debug(
-          '[$_logPrefix] Dialog dismissed during resolution; skipping '
-          'playback of "$displayTitle"',
-        );
-        return const PlaybackLaunchCancelled();
-      }
+      preparation.finish();
       if (context.mounted) {
         final closed = context.push<void>('/player', extra: request);
         return PlaybackLaunched(request, closed: closed);
       }
       return const PlaybackLaunchCancelled();
     } on UnauthorizedError catch (error) {
-      closeDialog();
       return _handleSessionExpired(
-        context.mounted ? context : null,
+        context.mounted && !preparation.dismissed ? context : null,
         sessionExpired,
         instance,
         error,
@@ -393,12 +431,16 @@ class PlaybackLaunchService {
         SensitiveDataRedactor.redact(error.toString()),
         stackTrace,
       );
-      closeDialog();
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
       final reason = _describeLaunchError(error, l10n);
       if (context.mounted) {
         context.showErrorSnackBar(l10n.playbackStartFailed(reason));
       }
       return PlaybackLaunchFailure(reason);
+    } finally {
+      preparation.finish();
     }
   }
 
@@ -425,15 +467,24 @@ class PlaybackLaunchService {
         ? title.trim()
         : (item.name ?? item.id);
 
+    final preparation = _PlaybackPreparation(context);
     try {
       await jellyfin.authenticate();
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
+      preparation.update(l10n.playbackPreparingSession);
       final session = await jellyfin.getPlaybackSession(item);
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
       final request = _buildRequest(
         jellyfin,
         session: session,
         title: displayTitle,
         l10n: l10n,
       );
+      preparation.finish();
       if (context.mounted) {
         final closed = context.push<void>('/player', extra: request);
         return PlaybackLaunched(request, closed: closed);
@@ -441,7 +492,7 @@ class PlaybackLaunchService {
       return const PlaybackLaunchCancelled();
     } on UnauthorizedError catch (error) {
       return _handleSessionExpired(
-        context.mounted ? context : null,
+        context.mounted && !preparation.dismissed ? context : null,
         sessionExpired,
         instance,
         error,
@@ -452,11 +503,16 @@ class PlaybackLaunchService {
         SensitiveDataRedactor.redact(error.toString()),
         stackTrace,
       );
+      if (preparation.dismissed || !context.mounted) {
+        return const PlaybackLaunchCancelled();
+      }
       final reason = _describeLaunchError(error, l10n);
       if (context.mounted) {
         context.showErrorSnackBar(l10n.playbackStartFailed(reason));
       }
       return PlaybackLaunchFailure(reason);
+    } finally {
+      preparation.finish();
     }
   }
 

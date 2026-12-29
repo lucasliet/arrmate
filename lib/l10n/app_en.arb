@@ -3234,5 +3234,13 @@
   "operationRunning": "Processing",
   "operationSucceeded": "Completed",
   "operationFailed": "Failed",
-  "operationNotAttempted": "Not attempted"
+  "operationNotAttempted": "Not attempted",
+  "releasesSearchingIndexers": "Searching indexers for releases…",
+  "assistantPreparingReply": "Preparing a reply…",
+  "playbackPreparing": "Preparing playback",
+  "playbackAuthenticating": "Authenticating with Jellyfin…",
+  "playbackRequestingScan": "Requesting a Jellyfin library scan…",
+  "playbackWaitingForIndex": "Waiting for Jellyfin to index the file…",
+  "playbackScanDenied": "Jellyfin user cannot trigger a library scan",
+  "playbackPreparingSession": "Preparing playback session…"
 }
