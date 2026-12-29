@@ -8212,6 +8212,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preparing playback session…'**
   String get playbackPreparingSession;
+
+  /// No description provided for @healthProgressIndexers.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing indexers'**
+  String get healthProgressIndexers;
+
+  /// No description provided for @healthProgressClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing download clients'**
+  String get healthProgressClients;
+
+  /// No description provided for @healthProgressLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading health status'**
+  String get healthProgressLoading;
+
+  /// No description provided for @healthProgressCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Status received'**
+  String get healthProgressCompleted;
+
+  /// No description provided for @healthProgressFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get healthProgressFailed;
+
+  /// No description provided for @diagnosticsPreviousResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous results'**
+  String get diagnosticsPreviousResults;
+
+  /// No description provided for @healthProgressStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting health check…'**
+  String get healthProgressStarting;
+
+  /// No description provided for @healthProgressChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking server health…'**
+  String get healthProgressChecking;
+
+  /// No description provided for @healthProgressWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for server checks…'**
+  String get healthProgressWaiting;
+
+  /// No description provided for @healthPreviousResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous health results'**
+  String get healthPreviousResults;
+
+  /// No description provided for @healthRetryStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry status for {service}'**
+  String healthRetryStatus(String service);
 }
 
 class _AppLocalizationsDelegate

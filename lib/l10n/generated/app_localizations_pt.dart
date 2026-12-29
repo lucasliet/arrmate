@@ -5406,6 +5406,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
+
+  @override
+  String get healthProgressChecking => 'Verificando saúde dos servidores…';
+
+  @override
+  String get healthProgressWaiting => 'Aguardando verificações do servidor…';
+
+  @override
+  String get healthPreviousResults => 'Resultados anteriores de saúde';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Consultar novamente o status de $service';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10810,4 +10845,39 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
+
+  @override
+  String get healthProgressChecking => 'Verificando saúde dos servidores…';
+
+  @override
+  String get healthProgressWaiting => 'Aguardando verificações do servidor…';
+
+  @override
+  String get healthPreviousResults => 'Resultados anteriores de saúde';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Consultar novamente o status de $service';
+  }
 }

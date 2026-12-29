@@ -118,6 +118,41 @@ void main() {
       );
       expect(find.text('Checking configured endpoints...'), findsOneWidget);
 
+      // Completed endpoint results are visible before all requests finish.
+      container.read(diagnosticsEndpointProgressProvider.notifier).state = [
+        _checks().first,
+      ];
+      await tester.pump();
+      expect(find.text('Home Radarr · Primary endpoint'), findsOneWidget);
+      final expectedTotal = _configuredInstances().fold<int>(
+        0,
+        (sum, instance) => sum + instance.connectionUrls.length,
+      );
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        1 / expectedTotal,
+      );
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      final progress = find.byType(LinearProgressIndicator);
+      expect(
+        tester.widget<LinearProgressIndicator>(progress).semanticsLabel,
+        'Checking configured endpoints...',
+      );
+      expect(
+        find.ancestor(
+          of: progress,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.liveRegion == true,
+          ),
+        ),
+        findsOneWidget,
+      );
+
       // When
       runCompleter.complete(_snapshot(checks: _checks()));
       await tester.pumpAndSettle();
@@ -227,6 +262,13 @@ void main() {
     // Then
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Refreshing endpoint checks...'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .semanticsLabel,
+      'Refreshing endpoint checks...',
+    );
+
     expect(find.text('Home Radarr · Primary endpoint'), findsOneWidget);
 
     // When

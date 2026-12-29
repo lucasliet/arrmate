@@ -3263,5 +3263,17 @@
   "playbackRequestingScan": "Requesting a Jellyfin library scan…",
   "playbackWaitingForIndex": "Waiting for Jellyfin to index the file…",
   "playbackScanDenied": "Jellyfin user cannot trigger a library scan",
-  "playbackPreparingSession": "Preparing playback session…"
+  "playbackPreparingSession": "Preparing playback session…",
+  "healthProgressIndexers": "Testing indexers",
+  "healthProgressClients": "Testing download clients",
+  "healthProgressLoading": "Loading health status",
+  "healthProgressCompleted": "Status received",
+  "healthProgressFailed": "Request failed",
+  "diagnosticsPreviousResults": "Previous results",
+  "healthProgressStarting": "Starting health check…",
+  "healthProgressChecking": "Checking server health…",
+  "healthProgressWaiting": "Waiting for server checks…",
+  "healthPreviousResults": "Previous health results",
+  "healthRetryStatus": "Retry status for {service}",
+  "@healthRetryStatus": {"placeholders": {"service": {"type": "String"}}}
 }

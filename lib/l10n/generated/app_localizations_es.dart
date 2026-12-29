@@ -5327,4 +5327,39 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get playbackPreparingSession =>
       'Preparando la sesión de reproducción…';
+
+  @override
+  String get healthProgressIndexers => 'Probando indexadores';
+
+  @override
+  String get healthProgressClients => 'Probando clientes de descarga';
+
+  @override
+  String get healthProgressLoading => 'Cargando estado de salud';
+
+  @override
+  String get healthProgressCompleted => 'Estado recibido';
+
+  @override
+  String get healthProgressFailed => 'Error en la solicitud';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando comprobación…';
+
+  @override
+  String get healthProgressChecking => 'Comprobando salud de los servidores…';
+
+  @override
+  String get healthProgressWaiting => 'Esperando comprobaciones del servidor…';
+
+  @override
+  String get healthPreviousResults => 'Resultados de salud anteriores';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Volver a consultar el estado de $service';
+  }
 }

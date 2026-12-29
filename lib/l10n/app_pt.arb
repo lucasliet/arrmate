@@ -1351,5 +1351,16 @@
   "playbackRequestingScan": "Solicitando uma varredura da biblioteca Jellyfin…",
   "playbackWaitingForIndex": "Aguardando o Jellyfin indexar o arquivo…",
   "playbackScanDenied": "O usuário do Jellyfin não pode iniciar uma varredura",
-  "playbackPreparingSession": "Preparando a sessão de reprodução…"
+  "playbackPreparingSession": "Preparando a sessão de reprodução…",
+  "healthProgressIndexers": "Testando indexadores",
+  "healthProgressClients": "Testando clientes de download",
+  "healthProgressLoading": "Carregando estado de saúde",
+  "healthProgressCompleted": "Estado recebido",
+  "healthProgressFailed": "Falha na solicitação",
+  "diagnosticsPreviousResults": "Resultados anteriores",
+  "healthProgressStarting": "Iniciando verificação…",
+  "healthProgressChecking": "Verificando saúde dos servidores…",
+  "healthProgressWaiting": "Aguardando verificações do servidor…",
+  "healthPreviousResults": "Resultados anteriores de saúde",
+  "healthRetryStatus": "Consultar novamente o status de {service}"
 }
