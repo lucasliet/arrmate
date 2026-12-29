@@ -34,7 +34,8 @@ if mode == 'fail':
 if mode == 'invalid':
     print(json.dumps({'structured_output': {'tests': [], 'unverified': []}}))
 else:
-    print(json.dumps({'structured_output': json.loads(os.environ['VALID_PLAN'])}))
+    print(json.dumps({'structured_output': json.loads(os.environ['VALID_PLAN']),
+                      'modelUsage': {f"actual-{provider}-model": {}}}))
 """)
             script.chmod(0o700)
             (root / "prompt.txt").write_text("Fictional PR context")
@@ -59,6 +60,7 @@ else:
         self.assertEqual(requests, [["primary", "configured-primary", "fake-oauth", None, None, None]])
         self.assertEqual(value["unverified"], ["missing excerpt"])
         self.assertIn("Anthropic / configured-primary", logs)
+        self.assertIn("QA planner effective model(s): actual-primary-model", logs)
 
     def test_fallback_after_error_or_invalid_plan(self):
         for mode in ("fail", "invalid"):
@@ -70,6 +72,7 @@ else:
                 ])
                 self.assertEqual(value, plan())
                 self.assertIn("z.ai / configured-fallback", logs)
+                self.assertIn("QA planner effective model(s): actual-fallback-model", logs)
 
     def test_only_fallback_credentials_and_unavailable_providers(self):
         requests, value, _ = self.invoke(oauth="")

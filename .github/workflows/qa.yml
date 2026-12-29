@@ -26,7 +26,7 @@ jobs:
       CLAUDE_MODEL: sonnet
       ZAI_MODEL: glm-5.4
       ZAI_BASE_URL: https://api.z.ai/api/anthropic
-      CLAUDE_CODE_VERSION: '2.1.358'
+      CLAUDE_CODE_VERSION: latest
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
     permissions:
       contents: read
@@ -59,7 +59,9 @@ jobs:
           package-manager-cache: false
       - name: Install QA planner
         working-directory: ${{ runner.temp }}
-        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+        run: |
+          npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          claude --version
       - name: Generate tests without filesystem or shell tools
         working-directory: ${{ runner.temp }}/qa-plan
         env:

@@ -8,7 +8,21 @@ generate() {
     --tools '' --setting-sources '' --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
     --permission-mode dontAsk --no-session-persistence < prompt.txt > result.json &&
     jq -e --slurpfile gaps prompt.gaps.json 'select(.is_error != true) | .structured_output | .unverified += $gaps[0]' result.json > plan.json &&
-    python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json
+    python3 "$GITHUB_WORKSPACE/tool/qa/qa.py" validate plan.json &&
+    log_effective_models
+}
+
+# Claude CLI's result metadata identifies the actual models used, including
+# when the selected alias resolves differently after a CLI upgrade.
+log_effective_models() {
+  local models
+  models=$(jq -r '(.modelUsage // {} | if type == "object" then keys[] else empty end)
+    | select(test("^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"))' result.json) || models=''
+  if [ -n "$models" ]; then
+    printf 'QA planner effective model(s): %s\n' "$models"
+  else
+    echo "QA planner effective model not reported by CLI"
+  fi
 }
 
 # Scope credentials to each subprocess; neither provider receives the other's key.
