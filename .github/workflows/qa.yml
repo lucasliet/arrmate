@@ -71,7 +71,7 @@ jobs:
           }
           if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && generate sonnet; then
             cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
-          elif [ -n "$ZAI_API_KEY" ] && ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic ANTHROPIC_API_KEY="$ZAI_API_KEY" CLAUDE_CODE_OAUTH_TOKEN='' generate glm-5.3; then
+          elif [ -n "$ZAI_API_KEY" ] && ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic ANTHROPIC_API_KEY="$ZAI_API_KEY" CLAUDE_CODE_OAUTH_TOKEN='' generate glm-5.4; then
             cp plan.json "$RUNNER_TEMP/qa-output/plan.json"
           else
             printf '%s\n' '{"tests":[],"unverified":["QA planner unavailable"]}' > "$RUNNER_TEMP/qa-output/plan.json"
