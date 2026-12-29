@@ -203,8 +203,14 @@ class DiagnosticsScreen extends ConsumerWidget {
           if (snapshotAsync.isLoading && total > 0)
             Padding(
               padding: const EdgeInsets.all(paddingMd),
-              child: LinearProgressIndicator(
-                value: (completed.length / total).clamp(0.0, 1.0),
+              child: Semantics(
+                liveRegion: true,
+                child: LinearProgressIndicator(
+                  semanticsLabel: isRefreshing
+                      ? context.l10n.diagnosticsRefreshing
+                      : context.l10n.diagnosticsChecking,
+                  value: (completed.length / total).clamp(0.0, 1.0),
+                ),
               ),
             ),
           Expanded(

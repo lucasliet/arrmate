@@ -23,6 +23,7 @@ final instanceStatusSectionProvider = FutureProvider.autoDispose
       );
     });
 
+/// Loads disk space for a single configured Arr instance.
 final instanceDiskSectionProvider = FutureProvider.autoDispose
     .family<InstanceOverviewSectionResult<List<InstanceDiskSpace>>, Instance>((
       ref,
@@ -37,6 +38,7 @@ final instanceDiskSectionProvider = FutureProvider.autoDispose
       );
     });
 
+/// Loads media library statistics for one configured Arr instance.
 final instanceLibrarySectionProvider = FutureProvider.autoDispose
     .family<InstanceOverviewSectionResult<InstanceLibraryStatistics>, Instance>(
       (ref, instance) {
@@ -61,11 +63,17 @@ final instanceLibrarySectionProvider = FutureProvider.autoDispose
 
 /// Independently resolved card content and sections still loading.
 class InstanceOverviewProgress {
+  /// Combines the available overview with the sections still loading.
   const InstanceOverviewProgress(this.overview, this.pending);
+
+  /// The available data and failures for this instance.
   final InstanceStorageOverview overview;
+
+  /// The sections whose latest requests have not completed.
   final Set<InstanceOverviewSection> pending;
 }
 
+/// Exposes partial data as individual requests complete.
 final instanceOverviewProgressProvider = Provider.autoDispose
     .family<InstanceOverviewProgress, Instance>((ref, instance) {
       final status = ref.watch(instanceStatusSectionProvider(instance));
@@ -91,6 +99,7 @@ final instanceOverviewProgressProvider = Provider.autoDispose
       );
     });
 
+/// Loads all independently recoverable sections for one instance.
 final instanceStorageOverviewProvider = FutureProvider.autoDispose
     .family<InstanceStorageOverview, Instance>((ref, instance) async {
       final statusFuture = ref.watch(
@@ -224,9 +233,14 @@ Future<InstanceOverviewSectionResult<T>> _loadSection<T>({
   }
 }
 
+/// The successful data or failure of one independently loaded section.
 class InstanceOverviewSectionResult<T> {
+  /// The section data, when the request succeeded.
   final T? value;
+
+  /// The section failure, when the request failed.
   final InstanceOverviewFailure? failure;
 
+  /// Creates a result containing the data or the failure.
   const InstanceOverviewSectionResult({this.value, this.failure});
 }

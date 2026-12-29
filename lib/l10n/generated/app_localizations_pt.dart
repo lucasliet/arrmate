@@ -5324,6 +5324,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10646,4 +10649,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
 }

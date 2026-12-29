@@ -8092,6 +8092,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous results'**
   String get diagnosticsPreviousResults;
+
+  /// No description provided for @healthProgressStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting health check…'**
+  String get healthProgressStarting;
 }
 
 class _AppLocalizationsDelegate

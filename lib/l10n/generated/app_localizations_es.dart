@@ -5244,4 +5244,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando comprobación…';
 }

@@ -45,6 +45,7 @@ class SystemOverviewScreen extends ConsumerWidget {
           : RefreshIndicator(
               onRefresh: () => _refresh(ref),
               child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(paddingMd),
                 itemCount: instances.length,
                 separatorBuilder: (_, _) => const SizedBox(height: paddingMd),
@@ -62,15 +63,15 @@ class SystemOverviewScreen extends ConsumerWidget {
       ...ref.read(instancesByTypeProvider(InstanceType.radarr)),
       ...ref.read(instancesByTypeProvider(InstanceType.sonarr)),
     ];
-    for (final instance in instances) {
-      ref.invalidate(instanceStatusSectionProvider(instance));
-      ref.invalidate(instanceLibrarySectionProvider(instance));
-      ref.invalidate(instanceDiskSectionProvider(instance));
-    }
-    final refreshedOverview = ref.refresh(
-      instanceStorageOverviewsProvider.future,
-    );
-    await refreshedOverview;
+    // Wait on the same section providers the cards are watching. A separate
+    // auto-disposed aggregate has no listener and can disappear mid-refresh.
+    await Future.wait<Object?>([
+      for (final instance in instances) ...[
+        ref.refresh(instanceStatusSectionProvider(instance).future),
+        ref.refresh(instanceLibrarySectionProvider(instance).future),
+        ref.refresh(instanceDiskSectionProvider(instance).future),
+      ],
+    ]);
   }
 }
 

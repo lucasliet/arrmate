@@ -52,7 +52,7 @@ class HealthScreen extends ConsumerWidget {
                           HealthProgressStage.clients =>
                             context.l10n.healthProgressClients,
                           HealthProgressStage.starting =>
-                            context.l10n.healthRunCheck,
+                            context.l10n.healthProgressStarting,
                           HealthProgressStage.loading =>
                             context.l10n.healthProgressLoading,
                           HealthProgressStage.completed =>

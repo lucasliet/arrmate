@@ -1331,5 +1331,6 @@
   "healthProgressLoading": "Carregando estado de saúde",
   "healthProgressCompleted": "Estado recebido",
   "healthProgressFailed": "Falha na solicitação",
-  "diagnosticsPreviousResults": "Resultados anteriores"
+  "diagnosticsPreviousResults": "Resultados anteriores",
+  "healthProgressStarting": "Iniciando verificação…"
 }

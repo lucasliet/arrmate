@@ -205,15 +205,28 @@ class HealthOverview {
   final List<HealthConnectionFailure> connectionFailures;
 }
 
+/// Represents the current operation or outcome of a server health check.
 enum HealthProgressStage {
+  /// Testing indexers that are currently reporting errors.
   indexers,
+
+  /// Testing download clients that are currently reporting errors.
   clients,
+
+  /// Requesting the server to run new health checks.
   starting,
+
+  /// Reading the server-reported health status.
   loading,
+
+  /// The status response has been received.
   completed,
+
+  /// The current request failed.
   failed,
 }
 
+/// Exposes independent progress stages for each active Arr service.
 final healthProgressProvider =
     StateProvider<Map<String, Set<HealthProgressStage>>>((ref) => const {});
 

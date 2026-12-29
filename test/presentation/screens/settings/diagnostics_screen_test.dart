@@ -137,6 +137,21 @@ void main() {
         1 / expectedTotal,
       );
       expect(find.byType(CircularProgressIndicator), findsWidgets);
+      final progress = find.byType(LinearProgressIndicator);
+      expect(
+        tester.widget<LinearProgressIndicator>(progress).semanticsLabel,
+        'Checking configured endpoints...',
+      );
+      expect(
+        find.ancestor(
+          of: progress,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.liveRegion == true,
+          ),
+        ),
+        findsOneWidget,
+      );
 
       // When
       runCompleter.complete(_snapshot(checks: _checks()));
@@ -247,6 +262,13 @@ void main() {
     // Then
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Refreshing endpoint checks...'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .semanticsLabel,
+      'Refreshing endpoint checks...',
+    );
+
     expect(find.text('Home Radarr · Primary endpoint'), findsOneWidget);
 
     // When

@@ -3240,5 +3240,6 @@
   "healthProgressLoading": "Loading health status",
   "healthProgressCompleted": "Status received",
   "healthProgressFailed": "Request failed",
-  "diagnosticsPreviousResults": "Previous results"
+  "diagnosticsPreviousResults": "Previous results",
+  "healthProgressStarting": "Starting health check…"
 }
