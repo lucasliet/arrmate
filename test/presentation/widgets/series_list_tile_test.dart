@@ -73,6 +73,18 @@ void main() {
     expect(find.text('0 Seasons'), findsOneWidget);
   });
 
+  testWidgets('SeriesListTile should use the singular for one season', (
+    tester,
+  ) async {
+    final singleSeason = series.copyWith(
+      seasons: const [Season(seasonNumber: 1, monitored: true)],
+    );
+
+    await tester.pumpWidget(wrap(SeriesListTile(series: singleSeason)));
+
+    expect(find.text('1 Season'), findsOneWidget);
+  });
+
   testWidgets(
     'SeriesListTile should render the poster with the framework image on web',
     (tester) async {

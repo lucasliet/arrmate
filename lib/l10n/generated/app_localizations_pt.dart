@@ -1214,6 +1214,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get jellyfinImportEmptyLibraryMovies =>
+      'Nenhum filme foi encontrado no Jellyfin.';
+
+  @override
+  String get jellyfinImportEmptyLibrarySeries =>
+      'Nenhuma série foi encontrada no Jellyfin.';
+
+  @override
   String get jellyfinImportEmptyTitle => 'Nada para importar';
 
   @override
@@ -6468,6 +6476,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String jellyfinImportEmptySubtitle(String service) {
     return 'O $service já tem todos os itens com ID compatível.';
   }
+
+  @override
+  String get jellyfinImportEmptyLibraryMovies =>
+      'Nenhum filme foi encontrado no Jellyfin.';
+
+  @override
+  String get jellyfinImportEmptyLibrarySeries =>
+      'Nenhuma série foi encontrada no Jellyfin.';
 
   @override
   String get jellyfinImportEmptyTitle => 'Nada para importar';

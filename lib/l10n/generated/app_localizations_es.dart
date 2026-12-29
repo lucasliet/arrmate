@@ -1213,6 +1213,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get jellyfinImportEmptyLibraryMovies =>
+      'No se encontraron películas en Jellyfin.';
+
+  @override
+  String get jellyfinImportEmptyLibrarySeries =>
+      'No se encontraron series en Jellyfin.';
+
+  @override
   String get jellyfinImportEmptyTitle => 'Nada que importar';
 
   @override

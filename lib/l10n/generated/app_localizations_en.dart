@@ -1189,6 +1189,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get jellyfinImportEmptyLibraryMovies =>
+      'No movies were found in Jellyfin.';
+
+  @override
+  String get jellyfinImportEmptyLibrarySeries =>
+      'No series were found in Jellyfin.';
+
+  @override
   String get jellyfinImportEmptyTitle => 'Nothing to import';
 
   @override
@@ -3388,6 +3396,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count Seasons',
+      one: '1 Season',
     );
     return '$_temp0';
   }

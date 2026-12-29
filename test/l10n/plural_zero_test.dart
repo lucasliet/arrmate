@@ -18,6 +18,13 @@ void main() {
     expect(l10n.torrentResultCountWithHidden(2, 17), '2 torrents · 17 hidden');
   });
 
+  test('English season count distinguishes zero, one and many', () {
+    final l10n = appLocalizationsFor(const Locale('en'));
+    expect(l10n.seriesSeasonCount(0), '0 Seasons');
+    expect(l10n.seriesSeasonCount(1), '1 Season');
+    expect(l10n.seriesSeasonCount(2), '2 Seasons');
+  });
+
   for (final locale in const [Locale('pt', 'BR'), Locale('pt')]) {
     group('plural zero in $locale', () {
       final l10n = appLocalizationsFor(locale);
