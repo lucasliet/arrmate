@@ -1288,6 +1288,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String jellyfinImportNoQualityProfiles(String service) {
+    return 'Nenhum perfil de qualidade configurado no $service. Configure um lá e tente novamente.';
+  }
+
+  @override
+  String jellyfinImportNoRootFolders(String service) {
+    return 'Nenhuma pasta raiz configurada no $service. Configure uma lá e tente novamente.';
+  }
+
+  @override
   String jellyfinImportNoTarget(String service) {
     return 'Nenhuma instância do $service configurada';
   }
@@ -6531,6 +6541,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String jellyfinImportMonitorWarning(String service) {
     return 'O $service pode baixar estes itens assim que surgir um lançamento.';
+  }
+
+  @override
+  String jellyfinImportNoQualityProfiles(String service) {
+    return 'Nenhum perfil de qualidade configurado no $service. Configure um lá e tente novamente.';
+  }
+
+  @override
+  String jellyfinImportNoRootFolders(String service) {
+    return 'Nenhuma pasta raiz configurada no $service. Configure uma lá e tente novamente.';
   }
 
   @override

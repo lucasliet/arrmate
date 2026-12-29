@@ -96,6 +96,15 @@ class JellyfinImportNotifier
   @override
   JellyfinImportState build(JellyfinImportType arg) {
     ref.onDispose(() => _generation++);
+    ref.onCancel(() {
+      // Leaving an already completed summary is equivalent to closing it.
+      // Keep an active import alive, including its result if it finishes while
+      // away, so returning to an in-flight import never loses the outcome.
+      if (_runKeepAlive != null && state.run?.isRunning == false) {
+        _runKeepAlive?.close();
+        _runKeepAlive = null;
+      }
+    });
     _classifier = null;
     _runKeepAlive = null;
     _restartsAfterRun = false;

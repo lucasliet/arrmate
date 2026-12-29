@@ -336,6 +336,8 @@
   "jellyfinImportMonitorItems": "Monitorar itens importados",
   "jellyfinImportMonitorOffHint": "Os itens entram sem monitoramento.",
   "jellyfinImportMonitorWarning": "O {service} pode baixar estes itens assim que surgir um lançamento.",
+  "jellyfinImportNoQualityProfiles": "Nenhum perfil de qualidade configurado no {service}. Configure um lá e tente novamente.",
+  "jellyfinImportNoRootFolders": "Nenhuma pasta raiz configurada no {service}. Configure uma lá e tente novamente.",
   "jellyfinImportNoTarget": "Nenhuma instância do {service} configurada",
   "jellyfinImportNotFound": "Nenhum título foi encontrado com os IDs externos deste item.",
   "jellyfinImportProgress": "Importando: {done} de {total}",

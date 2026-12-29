@@ -1284,6 +1284,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String jellyfinImportNoQualityProfiles(String service) {
+    return 'No hay perfiles de calidad configurados en $service. Configura uno allí y vuelve a intentarlo.';
+  }
+
+  @override
+  String jellyfinImportNoRootFolders(String service) {
+    return 'No hay carpetas raíz configuradas en $service. Configura una allí y vuelve a intentarlo.';
+  }
+
+  @override
   String jellyfinImportNoTarget(String service) {
     return 'No hay ninguna instancia de $service configurada';
   }

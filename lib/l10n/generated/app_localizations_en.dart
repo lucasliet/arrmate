@@ -1260,6 +1260,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String jellyfinImportNoQualityProfiles(String service) {
+    return 'No quality profiles are configured in $service. Configure one there, then retry.';
+  }
+
+  @override
+  String jellyfinImportNoRootFolders(String service) {
+    return 'No root folders are configured in $service. Configure one there, then retry.';
+  }
+
+  @override
   String jellyfinImportNoTarget(String service) {
     return 'No $service instance is configured';
   }
@@ -4538,6 +4548,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count torrents',
+      one: '1 torrent',
     );
     return '$_temp0';
   }
@@ -4548,6 +4559,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count torrents · $hidden hidden',
+      one: '1 torrent · $hidden hidden',
     );
     return '$_temp0';
   }

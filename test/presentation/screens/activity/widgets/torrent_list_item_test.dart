@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/screens/activity/widgets/torrent_list_item.dart';
+import 'package:arrmate/presentation/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -314,6 +315,124 @@ void main() {
       expect(find.text('↓ 2.5 MB/s'), findsOneWidget);
       expect(find.text('1h 30m'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('uses two columns only when the card has desktop width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final torrent = _torrent(
+        status: TorrentStatus.downloading,
+        state: 'downloading',
+        progress: 0.45,
+        dlspeed: 2621440,
+        eta: 5400,
+        seedingTime: 93600,
+      );
+      Future<void> showCard(double width) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: width,
+                  child: TorrentListItem(torrent: torrent),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Desktop layout uses the available width rather than making the full
+      // transfer bar span a second row.
+      await showCard(1000);
+      final title = tester.getRect(find.text('Test Torrent'));
+      final progress = tester.getRect(find.byType(LinearProgressIndicator));
+      expect(progress.left, greaterThan(title.right));
+      expect(
+        progress.top,
+        lessThan(tester.getRect(find.text('DOWNLOADING')).bottom),
+      );
+      expect(find.text('45% done'), findsOneWidget);
+      expect(find.text('1d 2h'), findsOneWidget);
+      expect(find.text('↓ 2.5 MB/s'), findsOneWidget);
+      expect(find.text('1h 30m'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // The same desktop viewport can host a narrow card in a detail pane.
+      await showCard(320);
+      final compactProgress = tester.getRect(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(
+        compactProgress.top,
+        greaterThan(tester.getRect(find.text('DOWNLOADING')).bottom),
+      );
+      expect(
+        compactProgress.left,
+        lessThan(tester.getRect(find.text('Test Torrent')).left),
+      );
+      expect(find.text('45% done'), findsOneWidget);
+      expect(find.text('1d 2h'), findsOneWidget);
+      expect(find.text('↓ 2.5 MB/s'), findsOneWidget);
+      expect(find.text('1h 30m'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paused badge meets 4.5:1 contrast in every app theme', (
+      tester,
+    ) async {
+      for (final scheme in AppColorScheme.values) {
+        for (final theme in [AppTheme.light(scheme), AppTheme.dark(scheme)]) {
+          for (final status in [
+            TorrentStatus.pausedDL,
+            TorrentStatus.pausedUP,
+          ]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                localizationsDelegates: testLocalizationsDelegates,
+                supportedLocales: testSupportedLocales,
+                locale: testLocale,
+                home: Scaffold(
+                  body: TorrentListItem(torrent: _torrent(status: status)),
+                ),
+              ),
+            );
+
+            final label = status == TorrentStatus.pausedDL
+                ? 'PAUSED (DL)'
+                : 'PAUSED (UP)';
+            final finder = find.text(label);
+            final badge = tester.widget<Container>(
+              find.ancestor(of: finder, matching: find.byType(Container)).first,
+            );
+            final foreground = tester.widget<Text>(finder).style!.color!;
+            final background = (badge.decoration! as BoxDecoration).color!;
+            // Composite any translucent background over the actual card.
+            final cardColor = tester.widget<Card>(find.byType(Card)).color!;
+            final luminances = [
+              foreground.computeLuminance(),
+              Color.alphaBlend(background, cardColor).computeLuminance(),
+            ]..sort();
+            final contrast =
+                (luminances.last + 0.05) / (luminances.first + 0.05);
+            expect(
+              contrast,
+              greaterThanOrEqualTo(4.5),
+              reason: '$label / $scheme / ${theme.brightness}',
+            );
+          }
+        }
+      }
     });
 
     testWidgets('should omit a sub-minute seed time instead of showing 0m', (

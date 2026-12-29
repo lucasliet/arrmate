@@ -2117,6 +2117,18 @@ abstract class AppLocalizations {
   /// **'{service} may download these items as soon as a release appears.'**
   String jellyfinImportMonitorWarning(String service);
 
+  /// No description provided for @jellyfinImportNoQualityProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No quality profiles are configured in {service}. Configure one there, then retry.'**
+  String jellyfinImportNoQualityProfiles(String service);
+
+  /// No description provided for @jellyfinImportNoRootFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'No root folders are configured in {service}. Configure one there, then retry.'**
+  String jellyfinImportNoRootFolders(String service);
+
   /// No description provided for @jellyfinImportNoTarget.
   ///
   /// In en, this message translates to:
@@ -7064,13 +7076,13 @@ abstract class AppLocalizations {
   /// No description provided for @torrentResultCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, other{{count} torrents}}'**
+  /// **'{count, plural, =1{1 torrent} other{{count} torrents}}'**
   String torrentResultCount(int count);
 
   /// No description provided for @torrentResultCountWithHidden.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, other{{count} torrents · {hidden} hidden}}'**
+  /// **'{count, plural, =1{1 torrent · {hidden} hidden} other{{count} torrents · {hidden} hidden}}'**
   String torrentResultCountWithHidden(int count, int hidden);
 
   /// No description provided for @torrentResume.
