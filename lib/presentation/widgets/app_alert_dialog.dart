@@ -5,9 +5,9 @@ import '../../core/constants/app_constants.dart';
 /// [AlertDialog] whose actions stay readable on narrow screens, with large
 /// text and in every language.
 ///
-/// The actions sit side by side when they fit. Otherwise they stack centered
-/// and spaced, with the main action (the last of [actions]) on top. Use it for
-/// every dialog with more than one action.
+/// The actions sit side by side when they fit. Otherwise they stack on the end
+/// side, spaced, with the main action (the last of [actions]) at the bottom. Use
+/// it for every dialog with more than one action.
 class AppAlertDialog extends StatelessWidget {
   /// Forwarded to [AlertDialog.icon].
   final Widget? icon;
@@ -56,8 +56,6 @@ class AppAlertDialog extends StatelessWidget {
         actions: actions,
         insetPadding: insetPadding,
         scrollable: scrollable,
-        actionsOverflowAlignment: OverflowBarAlignment.center,
-        actionsOverflowDirection: VerticalDirection.up,
         actionsOverflowButtonSpacing: paddingSm,
       ),
     );

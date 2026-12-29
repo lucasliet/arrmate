@@ -264,16 +264,17 @@ void main() {
       expect(primary.left - close.right, greaterThanOrEqualTo(8));
     });
 
-    testWidgets('stacks centered actions with the main one on top', (
-      tester,
-    ) async {
-      await _pump(tester, dialog('Download anyway'), textScale: 2);
-      final close = tester.getRect(find.byType(TextButton));
-      final primary = tester.getRect(find.byType(FilledButton));
-      expect(close.top - primary.bottom, greaterThanOrEqualTo(8));
-      expect(close.center.dx, moreOrLessEquals(primary.center.dx));
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'stacks the actions on the right with the main one at the bottom',
+      (tester) async {
+        await _pump(tester, dialog('Download anyway'), textScale: 2);
+        final close = tester.getRect(find.byType(TextButton));
+        final primary = tester.getRect(find.byType(FilledButton));
+        expect(primary.top - close.bottom, greaterThanOrEqualTo(8));
+        expect(close.right, moreOrLessEquals(primary.right));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   test('every dialog with more than one action uses AppAlertDialog', () {
