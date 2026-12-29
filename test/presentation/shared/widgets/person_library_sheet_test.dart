@@ -148,6 +148,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('No other title'), findsNothing);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      1 / 8,
+    );
   });
 
   testWidgets('should not call the result empty with unchecked movies', (

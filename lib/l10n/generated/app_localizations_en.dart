@@ -5135,4 +5135,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Not attempted';
+
+  @override
+  String get healthProgressIndexers => 'Testing indexers';
+
+  @override
+  String get healthProgressClients => 'Testing download clients';
+
+  @override
+  String get healthProgressLoading => 'Loading health status';
+
+  @override
+  String get healthProgressCompleted => 'Status received';
+
+  @override
+  String get healthProgressFailed => 'Request failed';
+
+  @override
+  String get diagnosticsPreviousResults => 'Previous results';
 }

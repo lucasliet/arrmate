@@ -118,6 +118,26 @@ void main() {
       );
       expect(find.text('Checking configured endpoints...'), findsOneWidget);
 
+      // Completed endpoint results are visible before all requests finish.
+      container.read(diagnosticsEndpointProgressProvider.notifier).state = [
+        _checks().first,
+      ];
+      await tester.pump();
+      expect(find.text('Home Radarr · Primary endpoint'), findsOneWidget);
+      final expectedTotal = _configuredInstances().fold<int>(
+        0,
+        (sum, instance) => sum + instance.connectionUrls.length,
+      );
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        1 / expectedTotal,
+      );
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+
       // When
       runCompleter.complete(_snapshot(checks: _checks()));
       await tester.pumpAndSettle();

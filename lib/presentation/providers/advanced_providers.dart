@@ -205,6 +205,18 @@ class HealthOverview {
   final List<HealthConnectionFailure> connectionFailures;
 }
 
+enum HealthProgressStage {
+  indexers,
+  clients,
+  starting,
+  loading,
+  completed,
+  failed,
+}
+
+final healthProgressProvider =
+    StateProvider<Map<String, Set<HealthProgressStage>>>((ref) => const {});
+
 /// Provider for fetching system health checks from all active instances.
 final healthProvider = AsyncNotifierProvider<HealthNotifier, HealthOverview>(
   () {
@@ -220,22 +232,41 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   @override
   Future<HealthOverview> build() async {
     _generation++;
+    ref.onDispose(() => _generation++);
     _lastChecksByService.clear();
     final movieRepo = ref.watch(movieRepositoryProvider);
     final seriesRepo = ref.watch(seriesRepositoryProvider);
-    return _fetchHealth(movieRepo, seriesRepo);
+    final generation = _generation;
+    await Future<void>.value();
+    if (generation == _generation) {
+      ref.read(healthProgressProvider.notifier).state = const {};
+    }
+    return _fetchHealth(movieRepo, seriesRepo, generation);
   }
 
   Future<HealthOverview> _fetchHealth(
     MovieRepository? movieRepo,
     SeriesRepository? seriesRepo,
+    int generation,
   ) async {
     final requests = <Future<_HealthSourceResult>>[];
     if (movieRepo != null) {
-      requests.add(_fetchSource(service: 'Radarr', load: movieRepo.getHealth));
+      requests.add(
+        _fetchSource(
+          service: 'Radarr',
+          load: movieRepo.getHealth,
+          generation: generation,
+        ),
+      );
     }
     if (seriesRepo != null) {
-      requests.add(_fetchSource(service: 'Sonarr', load: seriesRepo.getHealth));
+      requests.add(
+        _fetchSource(
+          service: 'Sonarr',
+          load: seriesRepo.getHealth,
+          generation: generation,
+        ),
+      );
     }
 
     final results = await Future.wait(requests);
@@ -252,13 +283,17 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   Future<_HealthSourceResult> _fetchSource({
     required String service,
     required Future<List<HealthCheck>> Function() load,
+    required int generation,
   }) async {
+    _setProgress(service, {HealthProgressStage.loading}, generation);
     try {
       final checks = await load();
-      _lastChecksByService[service] = checks;
+      _setProgress(service, {HealthProgressStage.completed}, generation);
+      if (generation == _generation) _lastChecksByService[service] = checks;
       return _HealthSourceResult(serverChecks: checks);
     } catch (error, stackTrace) {
-      _lastChecksByService.remove(service);
+      _setProgress(service, {HealthProgressStage.failed}, generation);
+      if (generation == _generation) _lastChecksByService.remove(service);
       logger.error(
         '[HealthNotifier] Failed to load $service health status',
         error,
@@ -283,11 +318,13 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
     final seriesRepo = ref.read(seriesRepositoryProvider);
 
     state = AsyncLoading<HealthOverview>().copyWithPrevious(state);
+    ref.read(healthProgressProvider.notifier).state = const {};
     final requests = <Future<HealthConnectionFailure?>>[];
     if (movieRepo != null) {
       requests.add(
         _runSource(
           service: 'Radarr',
+          generation: generation,
           actions: (
             testAllIndexers: movieRepo.testAllIndexers,
             testAllDownloadClients: movieRepo.testAllDownloadClients,
@@ -300,6 +337,7 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
       requests.add(
         _runSource(
           service: 'Sonarr',
+          generation: generation,
           actions: (
             testAllIndexers: seriesRepo.testAllIndexers,
             testAllDownloadClients: seriesRepo.testAllDownloadClients,
@@ -317,7 +355,7 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
     }
     if (generation != _generation) return;
 
-    final overview = await _fetchHealth(movieRepo, seriesRepo);
+    final overview = await _fetchHealth(movieRepo, seriesRepo, generation);
     if (generation != _generation) return;
 
     state = AsyncData(
@@ -335,12 +373,16 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   Future<HealthConnectionFailure?> _runSource({
     required String service,
     required _HealthCheckActions actions,
+    required int generation,
   }) async {
     try {
-      await _retestFailingProviders(service, actions);
+      await _retestFailingProviders(service, actions, generation);
+      _setProgress(service, {HealthProgressStage.starting}, generation);
       await actions.startHealthCheck();
+      _setProgress(service, {HealthProgressStage.loading}, generation);
       return null;
     } catch (error, stackTrace) {
+      _setProgress(service, {HealthProgressStage.failed}, generation);
       logger.warning(
         '[HealthNotifier] Failed to start $service health check',
         error,
@@ -356,14 +398,46 @@ class HealthNotifier extends AsyncNotifier<HealthOverview> {
   Future<void> _retestFailingProviders(
     String service,
     _HealthCheckActions actions,
+    int generation,
   ) async {
     final checks = _lastChecksByService[service] ?? const <HealthCheck>[];
-    await Future.wait([
+    final stages = {
       if (checks.any((check) => check.reportsIndexerFailure))
-        _retest(service, 'indexers', actions.testAllIndexers),
+        HealthProgressStage.indexers,
       if (checks.any((check) => check.reportsDownloadClientFailure))
-        _retest(service, 'download clients', actions.testAllDownloadClients),
+        HealthProgressStage.clients,
+    };
+    _setProgress(service, stages, generation);
+    Future<void> test(
+      HealthProgressStage stage,
+      String name,
+      Future<void> Function() operation,
+    ) async {
+      await _retest(service, name, operation);
+      stages.remove(stage);
+      _setProgress(service, {...stages}, generation);
+    }
+
+    await Future.wait([
+      if (stages.contains(HealthProgressStage.indexers))
+        test(HealthProgressStage.indexers, 'indexers', actions.testAllIndexers),
+      if (stages.contains(HealthProgressStage.clients))
+        test(
+          HealthProgressStage.clients,
+          'download clients',
+          actions.testAllDownloadClients,
+        ),
     ]);
+  }
+
+  void _setProgress(
+    String service,
+    Set<HealthProgressStage> stages,
+    int generation,
+  ) {
+    if (generation != _generation) return;
+    final notifier = ref.read(healthProgressProvider.notifier);
+    notifier.state = {...notifier.state, service: stages};
   }
 
   // A provider that still fails makes `testall` answer 400; the health check

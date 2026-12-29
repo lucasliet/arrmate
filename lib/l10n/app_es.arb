@@ -1325,5 +1325,11 @@
   "operationRunning": "Procesando",
   "operationSucceeded": "Completado",
   "operationFailed": "Error",
-  "operationNotAttempted": "No intentado"
+  "operationNotAttempted": "No intentado",
+  "healthProgressIndexers": "Probando indexadores",
+  "healthProgressClients": "Probando clientes de descarga",
+  "healthProgressLoading": "Cargando estado de salud",
+  "healthProgressCompleted": "Estado recibido",
+  "healthProgressFailed": "Error en la solicitud",
+  "diagnosticsPreviousResults": "Resultados anteriores"
 }

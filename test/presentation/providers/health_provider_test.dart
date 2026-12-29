@@ -22,6 +22,35 @@ void main() {
 
   group('HealthNotifier', () {
     test(
+      'publishes independent source status while another source is pending',
+      () async {
+        final slow = Completer<List<HealthCheck>>();
+        final movie = MockMovieRepository();
+        final series = MockSeriesRepository();
+        when(movie.getHealth).thenAnswer((_) async => []);
+        when(series.getHealth).thenAnswer((_) => slow.future);
+        final container = ProviderContainer(
+          overrides: [
+            movieRepositoryProvider.overrideWithValue(movie),
+            seriesRepositoryProvider.overrideWithValue(series),
+          ],
+        );
+        addTearDown(container.dispose);
+        final result = container.read(healthProvider.future);
+        await Future<void>.delayed(Duration.zero);
+        expect(container.read(healthProgressProvider), {
+          'Radarr': {HealthProgressStage.completed},
+          'Sonarr': {HealthProgressStage.loading},
+        });
+        slow.complete([]);
+        await result;
+        expect(container.read(healthProgressProvider)['Sonarr'], {
+          HealthProgressStage.completed,
+        });
+      },
+    );
+
+    test(
       'should preserve server checks when another service cannot be reached',
       () async {
         // Given

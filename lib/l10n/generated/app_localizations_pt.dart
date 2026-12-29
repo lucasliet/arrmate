@@ -5306,6 +5306,24 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10610,4 +10628,22 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
 }

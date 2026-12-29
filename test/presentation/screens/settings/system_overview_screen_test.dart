@@ -1,5 +1,6 @@
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instance_storage_provider.dart';
+import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/settings/system_overview_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,8 +49,12 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            instanceStorageOverviewsProvider.overrideWith(
-              (ref) async => [overview],
+            instancesByTypeProvider.overrideWith(
+              (ref, type) =>
+                  type == InstanceType.radarr ? [overview.instance] : [],
+            ),
+            instanceOverviewProgressProvider.overrideWith(
+              (ref, instance) => InstanceOverviewProgress(overview, const {}),
             ),
           ],
           child: const MaterialApp(
@@ -80,9 +85,7 @@ void main() {
     tester,
   ) async {
     // Given
-    final overrides = [
-      instanceStorageOverviewsProvider.overrideWith((ref) async => []),
-    ];
+    final overrides = [instancesByTypeProvider.overrideWith((ref, type) => [])];
 
     // When
     await tester.pumpWidget(

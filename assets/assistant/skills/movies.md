@@ -76,7 +76,7 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 **Tocar em uma pessoa (elenco ou equipe):**
 - Funciona na prévia antes de adicionar e na tela de detalhes. Abre uma folha **"In your library"** com os **outros** filmes e séries da sua biblioteca em que a pessoa aparece; o título de origem fica de fora.
 - Tocar em um resultado abre os detalhes dele; voltar retorna para onde você estava.
-- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. Os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
+- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. A barra usa a quantidade real de séries verificadas sobre o total, incluindo falhas; os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
 - Séries são comparadas só pelo nome, então homônimos podem aparecer juntos. Só o elenco conta para séries, não a equipe.
 - Na versão web, só filmes são listados.
 

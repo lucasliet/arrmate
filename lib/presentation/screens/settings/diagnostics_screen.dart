@@ -33,6 +33,10 @@ final diagnosticsInstancesStateProvider = Provider<InstancesState>((ref) {
   return ref.watch(instancesProvider);
 });
 
+/// Latest endpoint results for the currently running diagnostics.
+final diagnosticsEndpointProgressProvider =
+    StateProvider<List<InstanceDiagnosticCheck>>((ref) => const []);
+
 /// Creates the runner used for authenticated endpoint checks.
 final systemDiagnosticsRunnerProvider = Provider<SystemDiagnosticsRunner>((
   ref,
@@ -41,7 +45,20 @@ final systemDiagnosticsRunnerProvider = Provider<SystemDiagnosticsRunner>((
   final service = SystemDiagnosticsService(
     loadStatus: repository.getSystemStatus,
   );
-  return service.run;
+  final progress = ref.read(diagnosticsEndpointProgressProvider.notifier);
+  var generation = 0;
+  ref.onDispose(() => generation++);
+  return (instances) async {
+    final current = ++generation;
+    await Future<void>.value();
+    if (generation == current) progress.state = const [];
+    return service.run(
+      instances,
+      onCheck: (check) {
+        if (generation == current) progress.state = [...progress.state, check];
+      },
+    );
+  };
 });
 
 /// Loads package metadata for report generation.
@@ -154,6 +171,12 @@ class DiagnosticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshotAsync = ref.watch(systemDiagnosticsProvider);
     final isRefreshing = snapshotAsync.isLoading && snapshotAsync.hasValue;
+    final completed = ref.watch(diagnosticsEndpointProgressProvider);
+    final instances = ref.watch(diagnosticsInstancesStateProvider);
+    final total = instances.instances.fold<int>(
+      0,
+      (sum, instance) => sum + instance.connectionUrls.length,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -177,14 +200,54 @@ class DiagnosticsScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          if (isRefreshing)
-            _DiagnosticsProgress(message: context.l10n.diagnosticsRefreshing),
+          if (snapshotAsync.isLoading && total > 0)
+            Padding(
+              padding: const EdgeInsets.all(paddingMd),
+              child: LinearProgressIndicator(
+                value: (completed.length / total).clamp(0.0, 1.0),
+              ),
+            ),
           Expanded(
             child: snapshotAsync.when(
-              skipLoadingOnRefresh: true,
+              skipLoadingOnRefresh: false,
               data: (snapshot) => _DiagnosticsBody(snapshot: snapshot),
-              loading: () =>
-                  LoadingIndicator(message: context.l10n.diagnosticsChecking),
+              loading: () => ListView(
+                padding: const EdgeInsets.all(paddingMd),
+                children: [
+                  Text(
+                    isRefreshing
+                        ? context.l10n.diagnosticsRefreshing
+                        : context.l10n.diagnosticsChecking,
+                  ),
+                  for (final instance in instances.instances)
+                    for (final endpoint in instance.connectionUrls)
+                      if (!completed.any(
+                        (check) =>
+                            check.instanceId == instance.id &&
+                            check.endpoint == endpoint,
+                      ))
+                        ListTile(
+                          leading: const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          title: Text(instance.label),
+                          subtitle: Text(
+                            endpoint == instance.url
+                                ? context.l10n.diagnosticsEndpointPrimary
+                                : context.l10n.diagnosticsEndpointAlternative,
+                          ),
+                        ),
+                  for (final check in completed) _CheckTile(check: check),
+                  if (isRefreshing && snapshotAsync.valueOrNull != null) ...[
+                    const Divider(),
+                    Text(context.l10n.diagnosticsPreviousResults),
+                    for (final check in snapshotAsync.valueOrNull!.checks)
+                      _CheckTile(check: check),
+                  ],
+                ],
+              ),
               error: (error, _) => ErrorDisplay(
                 message: context.l10n.diagnosticsRunFailed(
                   describeError(error, context.l10n),
@@ -240,33 +303,6 @@ class DiagnosticsScreen extends ConsumerWidget {
         ),
       );
     }
-  }
-}
-
-class _DiagnosticsProgress extends StatelessWidget {
-  final String message;
-
-  const _DiagnosticsProgress({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      label: message,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const LinearProgressIndicator(),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: paddingMd,
-              vertical: paddingXs,
-            ),
-            child: Text(message, style: Theme.of(context).textTheme.bodySmall),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -8056,6 +8056,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not attempted'**
   String get operationNotAttempted;
+
+  /// No description provided for @healthProgressIndexers.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing indexers'**
+  String get healthProgressIndexers;
+
+  /// No description provided for @healthProgressClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing download clients'**
+  String get healthProgressClients;
+
+  /// No description provided for @healthProgressLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading health status'**
+  String get healthProgressLoading;
+
+  /// No description provided for @healthProgressCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Status received'**
+  String get healthProgressCompleted;
+
+  /// No description provided for @healthProgressFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get healthProgressFailed;
+
+  /// No description provided for @diagnosticsPreviousResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous results'**
+  String get diagnosticsPreviousResults;
 }
 
 class _AppLocalizationsDelegate

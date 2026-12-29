@@ -3234,5 +3234,11 @@
   "operationRunning": "Processing",
   "operationSucceeded": "Completed",
   "operationFailed": "Failed",
-  "operationNotAttempted": "Not attempted"
+  "operationNotAttempted": "Not attempted",
+  "healthProgressIndexers": "Testing indexers",
+  "healthProgressClients": "Testing download clients",
+  "healthProgressLoading": "Loading health status",
+  "healthProgressCompleted": "Status received",
+  "healthProgressFailed": "Request failed",
+  "diagnosticsPreviousResults": "Previous results"
 }

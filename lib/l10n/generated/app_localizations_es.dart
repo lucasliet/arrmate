@@ -5226,4 +5226,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get operationNotAttempted => 'No intentado';
+
+  @override
+  String get healthProgressIndexers => 'Probando indexadores';
+
+  @override
+  String get healthProgressClients => 'Probando clientes de descarga';
+
+  @override
+  String get healthProgressLoading => 'Cargando estado de salud';
+
+  @override
+  String get healthProgressCompleted => 'Estado recibido';
+
+  @override
+  String get healthProgressFailed => 'Error en la solicitud';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
 }

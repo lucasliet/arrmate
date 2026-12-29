@@ -75,6 +75,7 @@ A tela de Health exibe **resultados de health checks** dos servidores Radarr/Son
 **Ações:**
 - **Ícone de escudo** (Run health check) no topo: toque para executar os health checks manualmente. Antes, o app testa todos os indexadores (se houver alerta de indexador indisponível ou em backoff) e todos os download clients (se houver alerta de download client), igual ao botão de chave inglesa da tela Status do Radarr/Sonarr. Assim, quando o Prowlarr ou o qBittorrent voltam, os alertas somem sem precisar abrir o Radarr/Sonarr.
 - **Barra de progresso linear**: aparece enquanto checando.
+- Durante o health check, Radarr e Sonarr mostram individualmente testes de indexadores/clientes (quando necessários), solicitação do health check, leitura do status e conclusão ou falha. Não há porcentagem estimada.
 - **Pull-to-refresh**: recarrega health status.
 
 **Problemas comuns:**

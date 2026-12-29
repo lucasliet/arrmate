@@ -135,6 +135,15 @@ void main() {
           healthProvider.overrideWith(
             () => _PendingHealthNotifier(result.future),
           ),
+          healthProgressProvider.overrideWith(
+            (_) => {
+              'Radarr': {HealthProgressStage.completed},
+              'Sonarr': {
+                HealthProgressStage.indexers,
+                HealthProgressStage.clients,
+              },
+            },
+          ),
         ],
         child: const MaterialApp(
           localizationsDelegates: testLocalizationsDelegates,
@@ -153,6 +162,12 @@ void main() {
     );
     IconButton button = tester.widget(buttonFinder);
     expect(button.onPressed, isNull);
+    expect(find.text('Radarr'), findsOneWidget);
+    expect(find.text('Status received'), findsOneWidget);
+    expect(
+      find.text('Testing indexers · Testing download clients'),
+      findsOneWidget,
+    );
 
     result.complete(const HealthOverview(configuredSourceCount: 1));
     await tester.pumpAndSettle();

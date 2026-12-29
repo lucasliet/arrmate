@@ -8,54 +8,113 @@ import 'data_providers.dart';
 import 'instances_provider.dart';
 import 'jellyfin_session_state_provider.dart';
 
-/// Loads independently recoverable system information for one instance.
-final instanceStorageOverviewProvider = FutureProvider.autoDispose
-    .family<InstanceStorageOverview, Instance>((ref, instance) async {
-      final instanceRepository = ref.watch(instanceRepositoryProvider);
-      final MovieRepository? movieRepository =
-          instance.type == InstanceType.radarr
-          ? ref.watch(movieRepositoryForInstanceProvider(instance))
-          : null;
-      final SeriesRepository? seriesRepository =
-          instance.type == InstanceType.sonarr
-          ? ref.watch(seriesRepositoryForInstanceProvider(instance))
-          : null;
-
-      final statusFuture = _loadSection(
+/// Each section is loaded independently and shared by the aggregate and UI.
+final instanceStatusSectionProvider = FutureProvider.autoDispose
+    .family<InstanceOverviewSectionResult<InstanceStatus>, Instance>((
+      ref,
+      instance,
+    ) {
+      final repository = ref.watch(instanceRepositoryProvider);
+      return _loadSection(
         instance: instance,
         section: InstanceOverviewSection.status,
         message: 'Version information is unavailable.',
-        operation: () => instanceRepository.getSystemStatus(instance),
+        operation: () => repository.getSystemStatus(instance),
       );
-      final diskSpaceFuture = _loadSection(
+    });
+
+final instanceDiskSectionProvider = FutureProvider.autoDispose
+    .family<InstanceOverviewSectionResult<List<InstanceDiskSpace>>, Instance>((
+      ref,
+      instance,
+    ) {
+      final repository = ref.watch(instanceRepositoryProvider);
+      return _loadSection(
         instance: instance,
         section: InstanceOverviewSection.diskSpace,
         message: 'Disk space information is unavailable.',
-        operation: () => instanceRepository.getDiskSpace(instance),
+        operation: () => repository.getDiskSpace(instance),
       );
-      final libraryFuture = _loadSection(
-        instance: instance,
-        section: InstanceOverviewSection.library,
-        message: 'Library statistics are unavailable.',
-        operation: () =>
-            _loadLibraryStatistics(instance, movieRepository, seriesRepository),
+    });
+
+final instanceLibrarySectionProvider = FutureProvider.autoDispose
+    .family<InstanceOverviewSectionResult<InstanceLibraryStatistics>, Instance>(
+      (ref, instance) {
+        final movieRepository = instance.type == InstanceType.radarr
+            ? ref.watch(movieRepositoryForInstanceProvider(instance))
+            : null;
+        final seriesRepository = instance.type == InstanceType.sonarr
+            ? ref.watch(seriesRepositoryForInstanceProvider(instance))
+            : null;
+        return _loadSection(
+          instance: instance,
+          section: InstanceOverviewSection.library,
+          message: 'Library statistics are unavailable.',
+          operation: () => _loadLibraryStatistics(
+            instance,
+            movieRepository,
+            seriesRepository,
+          ),
+        );
+      },
+    );
+
+/// Independently resolved card content and sections still loading.
+class InstanceOverviewProgress {
+  const InstanceOverviewProgress(this.overview, this.pending);
+  final InstanceStorageOverview overview;
+  final Set<InstanceOverviewSection> pending;
+}
+
+final instanceOverviewProgressProvider = Provider.autoDispose
+    .family<InstanceOverviewProgress, Instance>((ref, instance) {
+      final status = ref.watch(instanceStatusSectionProvider(instance));
+      final disk = ref.watch(instanceDiskSectionProvider(instance));
+      final library = ref.watch(instanceLibrarySectionProvider(instance));
+      return InstanceOverviewProgress(
+        InstanceStorageOverview(
+          instance: instance,
+          status: status.valueOrNull?.value,
+          library: library.valueOrNull?.value,
+          diskSpaces: disk.valueOrNull?.value,
+          failures: [
+            status.valueOrNull?.failure,
+            library.valueOrNull?.failure,
+            disk.valueOrNull?.failure,
+          ].nonNulls.toList(),
+        ),
+        {
+          if (status.isLoading) InstanceOverviewSection.status,
+          if (library.isLoading) InstanceOverviewSection.library,
+          if (disk.isLoading) InstanceOverviewSection.diskSpace,
+        },
       );
+    });
 
-      final statusResult = await statusFuture;
-      final diskSpaceResult = await diskSpaceFuture;
-      final libraryResult = await libraryFuture;
-      final failures = [
-        statusResult.failure,
-        libraryResult.failure,
-        diskSpaceResult.failure,
-      ].nonNulls.toList();
-
+final instanceStorageOverviewProvider = FutureProvider.autoDispose
+    .family<InstanceStorageOverview, Instance>((ref, instance) async {
+      final statusFuture = ref.watch(
+        instanceStatusSectionProvider(instance).future,
+      );
+      final diskFuture = ref.watch(
+        instanceDiskSectionProvider(instance).future,
+      );
+      final libraryFuture = ref.watch(
+        instanceLibrarySectionProvider(instance).future,
+      );
+      final status = await statusFuture;
+      final disk = await diskFuture;
+      final library = await libraryFuture;
       return InstanceStorageOverview(
         instance: instance,
-        status: statusResult.value,
-        library: libraryResult.value,
-        diskSpaces: diskSpaceResult.value,
-        failures: failures,
+        status: status.value,
+        library: library.value,
+        diskSpaces: disk.value,
+        failures: [
+          status.failure,
+          library.failure,
+          disk.failure,
+        ].nonNulls.toList(),
       );
     });
 
@@ -141,14 +200,14 @@ Future<InstanceLibraryStatistics> _loadLibraryStatistics(
   };
 }
 
-Future<_SectionResult<T>> _loadSection<T>({
+Future<InstanceOverviewSectionResult<T>> _loadSection<T>({
   required Instance instance,
   required InstanceOverviewSection section,
   required String message,
   required Future<T> Function() operation,
 }) async {
   try {
-    return _SectionResult(value: await operation());
+    return InstanceOverviewSectionResult(value: await operation());
   } catch (error, stackTrace) {
     logger.error(
       '[InstanceStorageProvider] Failed to load ${section.name} for instance ${instance.id}',
@@ -156,7 +215,7 @@ Future<_SectionResult<T>> _loadSection<T>({
       stackTrace,
     );
     final failureMessage = error is UnauthorizedError ? error.message : message;
-    return _SectionResult(
+    return InstanceOverviewSectionResult(
       failure: InstanceOverviewFailure(
         section: section,
         message: failureMessage,
@@ -165,9 +224,9 @@ Future<_SectionResult<T>> _loadSection<T>({
   }
 }
 
-class _SectionResult<T> {
+class InstanceOverviewSectionResult<T> {
   final T? value;
   final InstanceOverviewFailure? failure;
 
-  const _SectionResult({this.value, this.failure});
+  const InstanceOverviewSectionResult({this.value, this.failure});
 }

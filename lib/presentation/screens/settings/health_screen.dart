@@ -11,6 +11,7 @@ class HealthScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final healthAsync = ref.watch(healthProvider);
+    final progress = ref.watch(healthProgressProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -29,7 +30,41 @@ class HealthScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          if (healthAsync.isLoading) const LinearProgressIndicator(),
+          if (healthAsync.isLoading) ...[
+            const LinearProgressIndicator(),
+            for (final entry in progress.entries)
+              ListTile(
+                dense: true,
+                title: Text(entry.key),
+                leading: Icon(
+                  entry.value.contains(HealthProgressStage.failed)
+                      ? Icons.error_outline
+                      : entry.value.contains(HealthProgressStage.completed)
+                      ? Icons.check_circle_outline
+                      : Icons.sync,
+                ),
+                subtitle: Text(
+                  entry.value
+                      .map(
+                        (stage) => switch (stage) {
+                          HealthProgressStage.indexers =>
+                            context.l10n.healthProgressIndexers,
+                          HealthProgressStage.clients =>
+                            context.l10n.healthProgressClients,
+                          HealthProgressStage.starting =>
+                            context.l10n.healthRunCheck,
+                          HealthProgressStage.loading =>
+                            context.l10n.healthProgressLoading,
+                          HealthProgressStage.completed =>
+                            context.l10n.healthProgressCompleted,
+                          HealthProgressStage.failed =>
+                            context.l10n.healthProgressFailed,
+                        },
+                      )
+                      .join(' · '),
+                ),
+              ),
+          ],
           Expanded(
             child: healthAsync.when(
               skipLoadingOnRefresh: true,
