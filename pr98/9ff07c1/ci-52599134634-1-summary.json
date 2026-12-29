@@ -1,0 +1,22 @@
+{
+  "status": "BLOCKED",
+  "reason": "Missing or incomplete generated tests",
+  "counts": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": [],
+  "unverified": [
+    "QA planner unavailable"
+  ],
+  "checks": {
+    "build_runner": 0,
+    "analyze": 0,
+    "generated": 125,
+    "linux_smoke": 0,
+    "media_lab": 0
+  },
+  "withheld_screenshots": 0,
+  "unique_screenshots": 0
+}

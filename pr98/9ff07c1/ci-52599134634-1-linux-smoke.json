@@ -1,0 +1,184 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "step": "start_mock_lab",
+      "status": "PASS",
+      "details": {
+        "ports": {
+          "radarr": 7878,
+          "sonarr": 8989,
+          "prowlarr": 9696,
+          "qbit": 8080,
+          "jellyfin": 8096
+        }
+      }
+    },
+    {
+      "step": "boot_and_health",
+      "status": "PASS",
+      "details": {
+        "port": 45045,
+        "health": {
+          "ok": true,
+          "ready": true,
+          "routerMounted": true,
+          "firstFrameRendered": true,
+          "agentVersion": "arrmate-agent-v1",
+          "stateVersion": 3
+        }
+      }
+    },
+    {
+      "step": "security_guards",
+      "status": "PASS",
+      "details": {
+        "unauthStatus": 401,
+        "originStatus": 403
+      }
+    },
+    {
+      "step": "actions_catalog",
+      "status": "PASS",
+      "details": {
+        "count": 18
+      }
+    },
+    {
+      "step": "instances_add",
+      "status": "PASS",
+      "details": {
+        "addedTypes": [
+          "jellyfin",
+          "qbittorrent",
+          "radarr",
+          "sonarr"
+        ]
+      }
+    },
+    {
+      "step": "navigate_all_tabs",
+      "status": "PASS",
+      "details": {
+        "settingsTextAllowed": false
+      }
+    },
+    {
+      "step": "navigation_guards",
+      "status": "PASS",
+      "details": {
+        "forbiddenRoute": "forbiddenRoute",
+        "pushedRoute": "/settings/system-management",
+        "popped": {
+          "popped": true,
+          "route": "/movies"
+        },
+        "rootBack": {
+          "popped": false,
+          "route": "/movies"
+        }
+      }
+    },
+    {
+      "step": "read_actions",
+      "status": "PASS",
+      "details": {
+        "movies": 4,
+        "series": 2,
+        "calendar": 9,
+        "queue": 4,
+        "watchingContinue": 1,
+        "history": 20,
+        "torrents": 9
+      }
+    },
+    {
+      "step": "activity_subtabs",
+      "status": "PASS",
+      "details": {
+        "ok": true
+      }
+    },
+    {
+      "step": "torrents_pause_resume",
+      "status": "PASS",
+      "details": {
+        "hash": "cccccccccccccccccccccccccccccccccccccccc",
+        "pauseAttempts": 1,
+        "resumeAttempts": 1
+      }
+    },
+    {
+      "step": "qbittorrent_auth_lock_retry",
+      "status": "PASS",
+      "details": {
+        "lockedCode": "upstreamUnauthorized",
+        "cachedLockLoginAttempts": 0,
+        "retryLoginAttempts": 1,
+        "torrentsAfterRetry": 9
+      }
+    },
+    {
+      "step": "queue_remove_two_step",
+      "status": "PASS",
+      "details": {
+        "id": 3,
+        "instanceId": "4af1d164-d88f-4a8a-acff-6e0ab126cece",
+        "queueBefore": 4,
+        "queueAfter": 3
+      }
+    },
+    {
+      "step": "torrents_remove_two_step",
+      "status": "PASS",
+      "details": {
+        "removedHash": "7777777777777777777777777777777777777777",
+        "totalBefore": 8,
+        "totalAfter": 7,
+        "mismatchCode": "confirmTokenMismatch",
+        "burnedTokenCode": "[REDACTED]",
+        "replayCode": "confirmTokenMismatch"
+      }
+    },
+    {
+      "step": "torrents_bulk_delete_two_step",
+      "status": "PASS",
+      "details": {
+        "deletedHashes": [
+          "9999999999999999999999999999999999999999"
+        ],
+        "totalBefore": 7,
+        "totalAfter": 6,
+        "mismatchCode": "confirmTokenMismatch",
+        "burnedTokenCode": "[REDACTED]",
+        "replayCode": "confirmTokenMismatch"
+      }
+    },
+    {
+      "step": "vault_key_file_chmod_600",
+      "status": "PASS",
+      "details": {
+        "mode": "0o600",
+        "fileName": "credential_vault.key"
+      }
+    },
+    {
+      "step": "restart_vault_persistence",
+      "status": "PASS",
+      "details": {
+        "health": {
+          "ok": true,
+          "ready": true,
+          "routerMounted": true,
+          "firstFrameRendered": true,
+          "agentVersion": "arrmate-agent-v1",
+          "stateVersion": 3
+        },
+        "moviesAfterRestart": 4,
+        "seriesAfterRestart": 2,
+        "torrentsAfterRestart": 6,
+        "queueAfterRestart": 2
+      }
+    }
+  ]
+}
