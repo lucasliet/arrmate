@@ -1107,6 +1107,36 @@ class JellyfinService {
     return _parseLibraryPage(response);
   }
 
+  /// Returns configured media locations when the current session can read
+  /// library structure. This is optional metadata; never elevate privileges.
+  Future<List<String>> getImportLibraryRoots() async {
+    if (!_isApiKeyMode && (!_isAdministrator || _accessToken == null)) {
+      return [];
+    }
+    final token = CancelToken();
+    final timeout = Timer(const Duration(seconds: 2), token.cancel);
+    try {
+      final response = await _dio.get<dynamic>(
+        _resolvePath('/Library/VirtualFolders', _activeUrl),
+        options: Options(headers: {'Authorization': ?_authorizationValue}),
+        cancelToken: token,
+      );
+      final data = response.data;
+      if (response.statusCode != 200 || data is! List) return [];
+      final locations = <String>[];
+      for (final folder in data) {
+        final paths = folder is Map ? folder['Locations'] : null;
+        if (paths is! List || paths.any((path) => path is! String)) return [];
+        locations.addAll(paths.cast<String>());
+      }
+      return locations;
+    } catch (_) {
+      return [];
+    } finally {
+      timeout.cancel();
+    }
+  }
+
   /// Reads the file-backed episodes in a series using a bounded page size.
   Future<List<JellyfinItem>> getImportEpisodes(String seriesId) async {
     await _ensureAuthenticated();

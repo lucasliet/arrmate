@@ -2329,6 +2329,99 @@ void main() {
     }
   });
 
+  group('JellyfinService optional import library roots', () {
+    test('reads configured locations without writes', () async {
+      final adapter = _RecordingAdapter(
+        (_) => [
+          {
+            'Locations': ['/data/movies/radarr'],
+          },
+          {
+            'Locations': ['/series'],
+          },
+        ],
+      );
+      expect(await _serviceApiKey(adapter).getImportLibraryRoots(), [
+        '/data/movies/radarr',
+        '/series',
+      ]);
+      expect(adapter.requests.single.path, '/Library/VirtualFolders');
+      expect(adapter.methods.single, 'GET');
+    });
+    for (final status in [401, 403, 404]) {
+      test(
+        'HTTP $status leaves the source root unknown without retry',
+        () async {
+          final adapter = _RecordingAdapter(
+            (_) => _StatusBody(status, 'Unavailable'),
+          );
+          expect(
+            await _serviceApiKey(adapter).getImportLibraryRoots(),
+            isEmpty,
+          );
+          expect(adapter.requests, hasLength(1));
+        },
+      );
+    }
+    test(
+      'expired administrator token does not cause a second sign-in',
+      () async {
+        final adapter = _RecordingAdapter((options) {
+          if (options.uri.path == '/Users/AuthenticateByName') {
+            return {
+              'AccessToken': 'token',
+              'User': {
+                'Id': 'user-1',
+                'Name': 'Admin',
+                'Policy': {'IsAdministrator': true},
+              },
+            };
+          }
+          if (options.uri.path == '/Library/VirtualFolders') {
+            return const _StatusBody(401, 'Expired');
+          }
+          return {'Items': <Object>[], 'TotalRecordCount': 0};
+        });
+        final service = _serviceUserPassword(adapter);
+        await service.getLibraryPage(
+          itemType: 'Movie',
+          startIndex: 0,
+          limit: 20,
+        );
+        expect(await service.getImportLibraryRoots(), isEmpty);
+        expect(
+          adapter.requests.where((u) => u.path == '/Users/AuthenticateByName'),
+          hasLength(1),
+        );
+        expect(
+          adapter.requests.where((u) => u.path == '/Library/VirtualFolders'),
+          hasLength(1),
+        );
+      },
+    );
+    test('does not sign in for optional elevated metadata', () async {
+      final adapter = _RecordingAdapter(
+        (_) => throw StateError('Unexpected network request'),
+      );
+      expect(
+        await _serviceUserPassword(adapter).getImportLibraryRoots(),
+        isEmpty,
+      );
+      expect(adapter.requests, isEmpty);
+    });
+    test('rejects partially malformed metadata', () async {
+      final adapter = _RecordingAdapter(
+        (_) => [
+          {
+            'Locations': ['/data/movies/radarr'],
+          },
+          {'Locations': 'not a list'},
+        ],
+      );
+      expect(await _serviceApiKey(adapter).getImportLibraryRoots(), isEmpty);
+    });
+  });
+
   group('JellyfinService getLibraryPage', () {
     test('asks for one page in name order and reads the total', () async {
       // Given

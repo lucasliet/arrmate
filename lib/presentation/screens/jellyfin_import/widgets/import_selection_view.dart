@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
 import '../../../providers/instances_provider.dart';
@@ -231,14 +232,23 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
                 final source = ref.read(currentJellyfinInstanceProvider);
                 final target = ref.read(currentInstanceProvider(_type.target));
                 if (source != null && target != null) {
+                  final state = ref.read(jellyfinImportProvider(_type));
+                  final items = state.candidates
+                      .where(
+                        (c) =>
+                            state.selectedIds.isEmpty ||
+                            state.selectedIds.contains(c.id),
+                      )
+                      .toList();
+                  final service = ref.read(
+                    jellyfinImportServiceProvider(source),
+                  );
                   editJellyfinRootMapping(
                     context,
                     source,
                     target,
                     rootFolderPath,
-                    sourceExample: ref
-                        .read(jellyfinImportProvider(_type))
-                        .candidates
+                    sourceExample: items
                         .map(
                           (c) =>
                               c.item.path ??
@@ -246,6 +256,10 @@ class _ImportSelectionViewState extends ConsumerState<ImportSelectionView> {
                         )
                         .nonNulls
                         .firstOrNull,
+                    discoverSourceRoot: () async => knownJellyfinImportRoot(
+                      items,
+                      await service.getImportLibraryRoots(),
+                    ),
                   );
                 }
               },

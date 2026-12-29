@@ -98,6 +98,116 @@ void main() {
           expect(find.text('1 item added'), findsOneWidget);
         },
       );
+      for (final roots in <List<String>>[
+        ['/data/movies/radarr'],
+        ['/data/movies/radarr', '/data/movies'],
+        [],
+      ]) {
+        testWidgets(
+          'describes source and destination clearly for library roots $roots',
+          (tester) async {
+            final jellyfin = FakeJellyfin([
+              const JellyfinItem(
+                id: 'item-1',
+                name: 'Matilda',
+                providerIds: {'tmdb': '1'},
+                path: '/data/movies/radarr/Matilda',
+              ),
+            ])..importLibraryRoots = roots;
+            await _pump(tester, type, jellyfin, FakeCatalog());
+            expect(find.text('$service destination root'), findsOneWidget);
+            expect(jellyfin.rootRequests, 0);
+            await tester.tap(find.text('Root mapping'));
+            await tester.pumpAndSettle();
+            final source = tester.widget<TextFormField>(
+              find.byKey(const ValueKey('jellyfin-source-root')),
+            );
+            final destination = tester.widget<TextFormField>(
+              find.byKey(const ValueKey('jellyfin-target-root')),
+            );
+            expect(
+              source.initialValue,
+              roots.length == 1 ? '/data/movies/radarr' : '',
+            );
+            expect(destination.initialValue, '/library');
+            expect(find.text('$service mapped root'), findsOneWidget);
+            expect(
+              find.text('Selected $service root: /library'),
+              findsOneWidget,
+            );
+            expect(find.text('/data/movies/radarr/Matilda'), findsOneWidget);
+            expect(
+              find.textContaining(
+                roots.length == 1
+                    ? 'Detected from Jellyfin'
+                    : 'could not be verified',
+              ),
+              findsOneWidget,
+            );
+            expect(jellyfin.rootRequests, 1);
+          },
+        );
+      }
+      testWidgets(
+        'does not suggest one root for titles in different libraries',
+        (tester) async {
+          final jellyfin = FakeJellyfin([
+            const JellyfinItem(
+              id: 'item-1',
+              name: 'Matilda',
+              providerIds: {'tmdb': '1'},
+              path: '/one/Matilda',
+            ),
+            const JellyfinItem(
+              id: 'item-2',
+              name: 'Other',
+              providerIds: {'tmdb': '2'},
+              path: '/two/Other',
+            ),
+          ])..importLibraryRoots = ['/one', '/two'];
+          await _pump(tester, type, jellyfin, FakeCatalog());
+          await tester.tap(find.text('Root mapping'));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<TextFormField>(
+                  find.byKey(const ValueKey('jellyfin-source-root')),
+                )
+                .initialValue,
+            '',
+          );
+          expect(find.textContaining('could not be verified'), findsOneWidget);
+        },
+      );
+      testWidgets(
+        'source discovery leaves the editor responsive and never overwrites manual input',
+        (tester) async {
+          final jellyfin = FakeJellyfin([
+            const JellyfinItem(
+              id: 'item-1',
+              name: 'Matilda',
+              providerIds: {'tmdb': '1'},
+              path: '/one/Matilda',
+            ),
+          ])..rootResponse = Completer<List<String>>();
+          await _pump(tester, type, jellyfin, FakeCatalog());
+          await tester.tap(find.text('Root mapping'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(
+            find.textContaining('Checking Jellyfin settings'),
+            findsOneWidget,
+          );
+          final source = find.byKey(const ValueKey('jellyfin-source-root'));
+          await tester.enterText(source, '/manual');
+          jellyfin.rootResponse!.complete(['/one']);
+          await tester.pumpAndSettle();
+          expect(find.text('/manual'), findsOneWidget);
+          expect(find.text('/one'), findsNothing);
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+        },
+      );
       testWidgets('can change and delete a saved root mapping', (tester) async {
         final catalog = FakeCatalog();
         await _pump(tester, type, _library(1), catalog);

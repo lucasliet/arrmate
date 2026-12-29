@@ -5332,13 +5332,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingHint =>
-      'Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.';
+      'Opcional. A importação verifica os caminhos automaticamente. Configure o remapeamento apenas quando montagens diferentes impedirem a correspondência automática.';
 
   @override
-  String get jellyfinImportMappingSource => 'Raiz de origem do Jellyfin';
+  String get jellyfinImportMappingSource => 'Raiz da biblioteca Jellyfin';
 
   @override
-  String get jellyfinImportMappingTarget => 'Raiz de destino mapeada';
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raiz mapeada no $service';
+  }
 
   @override
   String get jellyfinImportMappingError =>
@@ -5350,6 +5352,32 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get jellyfinImportMappingCorrupt =>
       'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raiz de destino no $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raiz selecionada no $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada nas configurações do Jellyfin. Edite se necessário.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Não foi possível verificar a raiz do Jellyfin. Informe o prefixo da biblioteca, não o caminho de um título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raiz do Jellyfin salva. Edite se necessário.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Consultando as configurações do Jellyfin. Você pode informar a raiz manualmente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10680,13 +10708,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get jellyfinImportMappingHint =>
-      'Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.';
+      'Opcional. A importação verifica os caminhos automaticamente. Configure o remapeamento apenas quando montagens diferentes impedirem a correspondência automática.';
 
   @override
-  String get jellyfinImportMappingSource => 'Raiz de origem do Jellyfin';
+  String get jellyfinImportMappingSource => 'Raiz da biblioteca Jellyfin';
 
   @override
-  String get jellyfinImportMappingTarget => 'Raiz de destino mapeada';
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raiz mapeada no $service';
+  }
 
   @override
   String get jellyfinImportMappingError =>
@@ -10698,4 +10728,30 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportMappingCorrupt =>
       'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raiz de destino no $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raiz selecionada no $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada nas configurações do Jellyfin. Edite se necessário.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Não foi possível verificar a raiz do Jellyfin. Informe o prefixo da biblioteca, não o caminho de um título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raiz do Jellyfin salva. Edite se necessário.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Consultando as configurações do Jellyfin. Você pode informar a raiz manualmente.';
 }

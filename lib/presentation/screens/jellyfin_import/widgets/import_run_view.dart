@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
 import '../../../providers/instances_provider.dart';
@@ -167,12 +168,8 @@ class ImportRunView extends ConsumerWidget {
                             JellyfinLinkFailure.mappingUnavailable,
                   ))
                 OutlinedButton.icon(
-                  onPressed: () => editJellyfinRootMapping(
-                    context,
-                    run.source,
-                    run.target,
-                    run.options.rootFolderPath,
-                    sourceExample: run.failedItems
+                  onPressed: () {
+                    final items = run.failedItems
                         .where(
                           (item) =>
                               run.results[item.id]?.error ==
@@ -182,14 +179,29 @@ class ImportRunView extends ConsumerWidget {
                               run.results[item.id]?.error ==
                                   JellyfinLinkFailure.mappingUnavailable,
                         )
-                        .map(
-                          (c) =>
-                              c.item.path ??
-                              c.item.mediaSources.firstOrNull?.path,
-                        )
-                        .nonNulls
-                        .firstOrNull,
-                  ),
+                        .toList();
+                    final service = ref.read(
+                      jellyfinImportServiceProvider(run.source),
+                    );
+                    editJellyfinRootMapping(
+                      context,
+                      run.source,
+                      run.target,
+                      run.options.rootFolderPath,
+                      sourceExample: items
+                          .map(
+                            (c) =>
+                                c.item.path ??
+                                c.item.mediaSources.firstOrNull?.path,
+                          )
+                          .nonNulls
+                          .firstOrNull,
+                      discoverSourceRoot: () async => knownJellyfinImportRoot(
+                        items,
+                        await service.getImportLibraryRoots(),
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.folder_open),
                   label: Text(context.l10n.jellyfinImportMapping),
                 ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/services/jellyfin_import_target.dart';
 import 'package:arrmate/data/api/jellyfin_service.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -78,6 +80,17 @@ class FakeJellyfin implements JellyfinService {
 
   /// Episode listings used for file-linking tests.
   List<JellyfinItem> episodes = [];
+  List<String> importLibraryRoots = [];
+  int rootRequests = 0;
+  Completer<List<String>>? rootResponse;
+
+  @override
+  Future<List<String>> getImportLibraryRoots() async {
+    rootRequests++;
+    return rootResponse == null
+        ? importLibraryRoots
+        : await rootResponse!.future;
+  }
 
   @override
   Future<List<JellyfinItem>> getImportEpisodes(String seriesId) async =>

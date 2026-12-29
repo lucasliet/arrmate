@@ -5161,13 +5161,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingHint =>
-      'Only configure a mapping if the automatic path is not found or is ambiguous. Use folder roots, not individual title paths. The destination must be inside the selected root.';
+      'Optional. Import checks file paths automatically. Configure a mapping only when different server mounts prevent automatic matching.';
 
   @override
-  String get jellyfinImportMappingSource => 'Jellyfin source root';
+  String get jellyfinImportMappingSource => 'Jellyfin library root';
 
   @override
-  String get jellyfinImportMappingTarget => 'Target mapped root';
+  String jellyfinImportMappingTarget(String service) {
+    return '$service mapped root';
+  }
 
   @override
   String get jellyfinImportMappingError =>
@@ -5179,4 +5181,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jellyfinImportMappingCorrupt =>
       'The saved mapping is invalid. Replace it with valid roots or delete it before retrying.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return '$service destination root';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Selected $service root: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detected from Jellyfin library settings. Edit if needed.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Jellyfin library root could not be verified. Enter the root prefix, not the individual title path.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Saved Jellyfin root. Edit if needed.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Checking Jellyfin settings. You can enter the root manually.';
 }

@@ -13,6 +13,7 @@ Future<void> editJellyfinRootMapping(
   Instance target,
   String root, {
   String? sourceExample,
+  Future<String?> Function()? discoverSourceRoot,
 }) async {
   const store = JellyfinRootMappingStore();
   JellyfinRootMapping? current;
@@ -32,6 +33,14 @@ Future<void> editJellyfinRootMapping(
   }
   if (!context.mounted) return;
   final example = normalizedImportPath(sourceExample);
+  String? detected;
+  var discovering =
+      current == null &&
+      !malformed &&
+      example != null &&
+      discoverSourceRoot != null;
+  var discoveryStarted = false;
+  var sourceEdited = false;
   var sourceRoot = current?.sourceRoot ?? '';
   var targetRoot = current?.targetRoot ?? root;
   var saving = false;
@@ -41,6 +50,27 @@ Future<void> editJellyfinRootMapping(
     barrierDismissible: false,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) {
+        if (discovering && !discoveryStarted) {
+          discoveryStarted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            String? suggestion;
+            try {
+              suggestion = await discoverSourceRoot!().timeout(
+                const Duration(seconds: 3),
+              );
+            } catch (_) {
+              // Optional metadata cannot prevent manual configuration.
+            }
+            if (!context.mounted) return;
+            setState(() {
+              discovering = false;
+              if (!sourceEdited && !saving && suggestion != null) {
+                detected = suggestion;
+                sourceRoot = suggestion;
+              }
+            });
+          });
+        }
         final l10n = context.l10n;
         final mapping = (
           sourceRoot: sourceRoot.trim(),
@@ -88,23 +118,43 @@ Future<void> editJellyfinRootMapping(
                     Text(l10n.jellyfinImportMappingExample),
                     SelectableText(example),
                   ],
-                  Text(l10n.commonRootFolder),
-                  SelectableText(root),
-                  TextFormField(
-                    key: const ValueKey('jellyfin-source-root'),
-                    initialValue: sourceRoot,
-                    enabled: !saving,
-                    decoration: InputDecoration(
-                      labelText: l10n.jellyfinImportMappingSource,
+                  KeyedSubtree(
+                    key: ValueKey(detected),
+                    child: TextFormField(
+                      key: const ValueKey('jellyfin-source-root'),
+                      initialValue: sourceRoot,
+                      enabled: !saving,
+                      decoration: InputDecoration(
+                        labelText: l10n.jellyfinImportMappingSource,
+                        helperText: current != null
+                            ? l10n.jellyfinImportSavedSource
+                            : discovering
+                            ? l10n.jellyfinImportCheckingSource
+                            : detected != null
+                            ? l10n.jellyfinImportDetectedSource
+                            : l10n.jellyfinImportUnknownSource,
+                        helperMaxLines: 4,
+                      ),
+                      onTap: () => sourceEdited = true,
+                      onChanged: (value) => setState(() {
+                        sourceEdited = true;
+                        sourceRoot = value;
+                      }),
                     ),
-                    onChanged: (value) => setState(() => sourceRoot = value),
                   ),
                   TextFormField(
                     key: const ValueKey('jellyfin-target-root'),
                     initialValue: targetRoot,
                     enabled: !saving,
                     decoration: InputDecoration(
-                      labelText: l10n.jellyfinImportMappingTarget,
+                      labelText: l10n.jellyfinImportMappingTarget(
+                        target.type.label,
+                      ),
+                      helperText: l10n.jellyfinImportSelectedDestination(
+                        target.type.label,
+                        root,
+                      ),
+                      helperMaxLines: 3,
                     ),
                     onChanged: (value) => setState(() => targetRoot = value),
                   ),

@@ -5252,13 +5252,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get jellyfinImportMappingHint =>
-      'Configura una asignación solo si no se encuentra la ruta automática o es ambigua. Usa raíces, no rutas de títulos. El destino debe estar dentro de la raíz seleccionada.';
+      'Opcional. La importación comprueba las rutas automáticamente. Configura una asignación solo cuando diferentes montajes impidan encontrarlas.';
 
   @override
-  String get jellyfinImportMappingSource => 'Raíz de Jellyfin';
+  String get jellyfinImportMappingSource => 'Raíz de la biblioteca Jellyfin';
 
   @override
-  String get jellyfinImportMappingTarget => 'Raíz de destino asignada';
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raíz asignada en $service';
+  }
 
   @override
   String get jellyfinImportMappingError =>
@@ -5270,4 +5272,30 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get jellyfinImportMappingCorrupt =>
       'La asignación guardada no es válida. Sustitúyela por raíces válidas o elimínala antes de reintentar.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raíz de destino en $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raíz seleccionada de $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada en la configuración de Jellyfin. Puedes editarla.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'No se pudo verificar la raíz de Jellyfin. Introduce el prefijo de la raíz, no la ruta de un título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raíz de Jellyfin guardada. Puedes editarla.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Comprobando la configuración de Jellyfin. Puedes introducir la raíz manualmente.';
 }

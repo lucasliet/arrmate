@@ -45,6 +45,47 @@ bool importPathsOverlap(String a, String b) {
   return a == b || a.startsWith('$b/') || b.startsWith('$a/');
 }
 
+/// An API-declared library location is safe to suggest only when every
+/// candidate belongs to one unambiguous configured location. No prefix is
+/// inferred from an individual title's path.
+String? knownJellyfinImportRoot(
+  Iterable<JellyfinImportCandidate> candidates,
+  Iterable<String> locations,
+) {
+  final roots = locations.map(normalizedImportPath).toSet();
+  if (roots.isEmpty || roots.contains(null)) return null;
+  final found = <String>{};
+  for (final candidate in candidates) {
+    final item = candidate.item;
+    final paths = [
+      if (item.path != null) item.path!,
+      ...item.mediaSources.map((source) => source.path).nonNulls,
+    ].map(normalizedImportPath).toSet();
+    if (paths.isEmpty || paths.contains(null)) return null;
+    for (final path in paths.cast<String>()) {
+      final matches = roots
+          .cast<String>()
+          .where(
+            (root) =>
+                root == path ||
+                (root == '/'
+                    ? path.startsWith('/')
+                    : path.startsWith('$root/')),
+          )
+          .toList();
+      if (matches.length != 1 ||
+          matches.single == path ||
+          matches.single == '/' ||
+          matches.single.endsWith(':')) {
+        return null;
+      }
+      found.add(matches.single);
+      if (found.length > 1) return null;
+    }
+  }
+  return found.singleOrNull;
+}
+
 /// Explicit destination folder and exact file paths expected in it.
 class JellyfinImportPaths {
   final String folder;

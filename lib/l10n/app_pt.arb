@@ -1332,10 +1332,16 @@
   "jellyfinImportConflict": "Conflito de título ou caminho. Os títulos existentes não foram modificados.",
   "jellyfinImportUnverified": "O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.",
   "jellyfinImportMapping": "Mapeamento de pastas raiz",
-  "jellyfinImportMappingHint": "Configure um mapeamento apenas se o caminho automático não for encontrado ou for ambíguo. Use as raízes das bibliotecas, não os caminhos dos títulos. O destino deve estar dentro da raiz selecionada.",
-  "jellyfinImportMappingSource": "Raiz de origem do Jellyfin",
-  "jellyfinImportMappingTarget": "Raiz de destino mapeada",
+  "jellyfinImportMappingHint": "Opcional. A importação verifica os caminhos automaticamente. Configure o remapeamento apenas quando montagens diferentes impedirem a correspondência automática.",
+  "jellyfinImportMappingSource": "Raiz da biblioteca Jellyfin",
+  "jellyfinImportMappingTarget": "Raiz mapeada no {service}",
   "jellyfinImportMappingError": "Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.",
   "jellyfinImportMappingExample": "Caminho informado pelo Jellyfin",
-  "jellyfinImportMappingCorrupt": "O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente."
+  "jellyfinImportMappingCorrupt": "O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.",
+  "jellyfinImportDestinationRoot": "Raiz de destino no {service}",
+  "jellyfinImportSelectedDestination": "Raiz selecionada no {service}: {root}",
+  "jellyfinImportDetectedSource": "Detectada nas configurações do Jellyfin. Edite se necessário.",
+  "jellyfinImportUnknownSource": "Não foi possível verificar a raiz do Jellyfin. Informe o prefixo da biblioteca, não o caminho de um título.",
+  "jellyfinImportSavedSource": "Raiz do Jellyfin salva. Edite se necessário.",
+  "jellyfinImportCheckingSource": "Consultando as configurações do Jellyfin. Você pode informar a raiz manualmente."
 }

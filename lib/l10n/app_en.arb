@@ -3241,10 +3241,19 @@
   "jellyfinImportConflict": "Conflicting title or path. Existing titles were not modified.",
   "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.",
   "jellyfinImportMapping": "Root mapping",
-  "jellyfinImportMappingHint": "Only configure a mapping if the automatic path is not found or is ambiguous. Use folder roots, not individual title paths. The destination must be inside the selected root.",
-  "jellyfinImportMappingSource": "Jellyfin source root",
-  "jellyfinImportMappingTarget": "Target mapped root",
+  "jellyfinImportMappingHint": "Optional. Import checks file paths automatically. Configure a mapping only when different server mounts prevent automatic matching.",
+  "jellyfinImportMappingSource": "Jellyfin library root",
+  "jellyfinImportMappingTarget": "{service} mapped root",
   "jellyfinImportMappingError": "Could not read or save the root mapping. Try again before importing.",
   "jellyfinImportMappingExample": "Path reported by Jellyfin",
-  "jellyfinImportMappingCorrupt": "The saved mapping is invalid. Replace it with valid roots or delete it before retrying."
+  "jellyfinImportMappingCorrupt": "The saved mapping is invalid. Replace it with valid roots or delete it before retrying.",
+  "@jellyfinImportMappingTarget": {"placeholders": {"service": {"type": "String"}}},
+  "jellyfinImportDestinationRoot": "{service} destination root",
+  "@jellyfinImportDestinationRoot": {"placeholders": {"service": {"type": "String"}}},
+  "jellyfinImportSelectedDestination": "Selected {service} root: {root}",
+  "@jellyfinImportSelectedDestination": {"placeholders": {"service": {"type": "String"}, "root": {"type": "String"}}},
+  "jellyfinImportDetectedSource": "Detected from Jellyfin library settings. Edit if needed.",
+  "jellyfinImportUnknownSource": "Jellyfin library root could not be verified. Enter the root prefix, not the individual title path.",
+  "jellyfinImportSavedSource": "Saved Jellyfin root. Edit if needed.",
+  "jellyfinImportCheckingSource": "Checking Jellyfin settings. You can enter the root manually."
 }
