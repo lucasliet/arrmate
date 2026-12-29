@@ -5328,6 +5328,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
 
   @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'Esta pasta já pertence a \"$title\" no catálogo, mas o Jellyfin identificou o conteúdo como outro título. Confira a identificação no Jellyfin e se o arquivo baixado é o correto. Nada foi modificado.';
+  }
+
+  @override
   String get jellyfinImportUnverified =>
       'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
 
@@ -10907,6 +10912,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportConflict =>
       'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
+
+  @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'Esta pasta já pertence a \"$title\" no catálogo, mas o Jellyfin identificou o conteúdo como outro título. Confira a identificação no Jellyfin e se o arquivo baixado é o correto. Nada foi modificado.';
+  }
 
   @override
   String get jellyfinImportUnverified =>

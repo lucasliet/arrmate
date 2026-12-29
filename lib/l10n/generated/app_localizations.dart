@@ -8087,6 +8087,12 @@ abstract class AppLocalizations {
   /// **'Conflicting title or path. Existing titles were not modified.'**
   String get jellyfinImportConflict;
 
+  /// No description provided for @jellyfinImportFolderInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder already belongs to \"{title}\" in the catalog, but Jellyfin identified its content as another title. Check the match in Jellyfin and whether the downloaded file is the right one. Nothing was modified.'**
+  String jellyfinImportFolderInUse(String title);
+
   /// No description provided for @jellyfinImportUnverified.
   ///
   /// In en, this message translates to:

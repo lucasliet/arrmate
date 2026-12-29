@@ -371,6 +371,20 @@ void main() {
         });
       }
 
+      testWidgets('names the title that already owns the folder', (
+        tester,
+      ) async {
+        final catalog = FakeCatalog()
+          ..failures[1] = const JellyfinFolderInUseException('Other (2001)');
+        await _pump(tester, type, _library(1), catalog);
+        await _import(tester);
+        expect(
+          find.textContaining('already belongs to "Other (2001)"'),
+          findsOneWidget,
+        );
+        expect(find.text('Root mapping'), findsNothing);
+      });
+
       testWidgets('should show the failure reason and retry it', (
         tester,
       ) async {

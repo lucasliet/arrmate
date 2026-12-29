@@ -205,6 +205,21 @@ class JellyfinImportNotFoundException implements Exception {
   String toString() => 'No title matches the external ids of the item';
 }
 
+/// Raised when the folder of an item already belongs to another title.
+///
+/// Usually the file in the folder is not the title Radarr or Sonarr expects,
+/// or Jellyfin matched it to the wrong one.
+class JellyfinFolderInUseException implements Exception {
+  /// Title, with the year when known, that owns the folder in the catalog.
+  final String catalogTitle;
+
+  /// Creates the exception.
+  const JellyfinFolderInUseException(this.catalogTitle);
+
+  @override
+  String toString() => 'The folder already belongs to "$catalogTitle"';
+}
+
 /// The server could not safely associate all source files.
 enum JellyfinLinkFailure implements Exception {
   invalidPath,

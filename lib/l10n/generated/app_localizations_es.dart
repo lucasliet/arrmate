@@ -5248,6 +5248,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Conflicto de título o ruta. Los títulos existentes no se modificaron.';
 
   @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'Esta carpeta ya pertenece a \"$title\" en el catálogo, pero Jellyfin identificó su contenido como otro título. Comprueba la identificación en Jellyfin y si el archivo descargado es el correcto. No se modificó nada.';
+  }
+
+  @override
   String get jellyfinImportUnverified =>
       'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.';
 

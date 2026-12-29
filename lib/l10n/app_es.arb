@@ -1331,6 +1331,7 @@
   "jellyfinImportMultipleVersions": "Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.",
   "jellyfinImportInaccessible": "El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.",
   "jellyfinImportConflict": "Conflicto de título o ruta. Los títulos existentes no se modificaron.",
+  "jellyfinImportFolderInUse": "Esta carpeta ya pertenece a \"{title}\" en el catálogo, pero Jellyfin identificó su contenido como otro título. Comprueba la identificación en Jellyfin y si el archivo descargado es el correcto. No se modificó nada.",
   "jellyfinImportUnverified": "El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.",
   "jellyfinImportMapping": "Asignar carpetas raíz",
   "jellyfinImportMappingHint": "Opcional. La importación comprueba las rutas automáticamente. Configura una asignación solo cuando diferentes montajes impidan encontrarlas.",

@@ -5157,6 +5157,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Conflicting title or path. Existing titles were not modified.';
 
   @override
+  String jellyfinImportFolderInUse(String title) {
+    return 'This folder already belongs to \"$title\" in the catalog, but Jellyfin identified its content as another title. Check the match in Jellyfin and whether the downloaded file is the right one. Nothing was modified.';
+  }
+
+  @override
   String get jellyfinImportUnverified =>
       'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.';
 
