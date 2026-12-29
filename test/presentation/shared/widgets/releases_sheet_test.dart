@@ -11,12 +11,61 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../helpers/localized_app.dart';
+import '../../../helpers/progress_evidence.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('search, refresh failure and retry retain prior results', (
+    tester,
+  ) async {
+    await prepareProgressEvidence(tester);
+    var request = Completer<List<Release>>();
+    final release = _release(rejected: false);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          movieReleasesProvider(1).overrideWith((ref) => request.future),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: testLocalizationsDelegates,
+          supportedLocales: testSupportedLocales,
+          locale: testLocale,
+          home: Scaffold(
+            body: ReleasesSheet(id: 1, isMovie: true, title: 'Example Movie'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Searching indexers for releases…'), findsOneWidget);
+    await captureProgress(tester, 'release-initial');
+    request.complete([release]);
+    await tester.pumpAndSettle();
+    expect(find.text(release.title), findsOneWidget);
+    request = Completer<List<Release>>();
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pump();
+    expect(find.text('Searching indexers for releases…'), findsOneWidget);
+    expect(find.text(release.title), findsOneWidget);
+    await captureProgress(tester, 'release-refresh');
+    request.completeError(Exception('Unavailable'));
+    await tester.pumpAndSettle();
+    expect(find.text(release.title), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    await captureProgress(tester, 'release-error');
+    request = Completer<List<Release>>();
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    request.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.text(release.title), findsNothing);
+    expect(find.text('Searching indexers for releases…'), findsNothing);
+    await captureProgress(tester, 'release-empty');
   });
 
   testWidgets('should keep every download action enabled for a rejected '

@@ -293,7 +293,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _messages(AssistantState state) {
-    if (state.messages.isEmpty) {
+    if (state.messages.isEmpty && !state.isGenerating) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -326,8 +326,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.all(16),
-          itemCount: state.messages.length,
+          itemCount: state.messages.length + (state.isGenerating ? 1 : 0),
           itemBuilder: (context, index) {
+            if (index == state.messages.length) {
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.all(14),
+                  constraints: BoxConstraints(maxWidth: messageWidth),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.l10n.assistantPreparingReply),
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(),
+                    ],
+                  ),
+                ),
+              );
+            }
             final m = state.messages[index];
             final isUser = m.role == AssistantMessageRole.user;
             final theme = Theme.of(context);

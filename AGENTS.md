@@ -72,7 +72,14 @@ and **qBittorrent** (for downloads).
     id; series a TVDB, IMDb or TMDB id. Anything else is listed as left out,
     with the reason. Items are added unmonitored unless "Monitor imported
     items" is on, which never inherits the choice saved by the add forms and
-    never covers a movie's collection. No search is ever requested. The library
+    never covers a movie's collection. No search is ever requested. The import
+    derives candidate folders from Jellyfin media paths, checks for one exact
+    file inventory match under the selected Radarr/Sonarr root, and confirms file records after a rescan. An optional root mapping editor names the Jellyfin source and Radarr/Sonarr destination; it suggests a source root only when declared library locations identify one unambiguous location for the relevant items. A saved explicit mapping is scoped to source ID, target ID and root, and takes precedence when applicable, with no automatic fallback if stale. Existing titles
+    are excluded regardless of file status. Only confirmed additions in the
+    current import run may be rescanned on retry; existing paths are never changed.
+    Multiple distinct files for the same movie or episode and non-normalizable
+    visible video paths are rejected before adding the title. Unverified file
+    links never count as success. The library
     is read in pages, items are sent one at a time in the Jellyfin name order,
     and a retry sends only the failures with the options of the import. Missing
     profiles or root folders are explained and can be reloaded; no write is

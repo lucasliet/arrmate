@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:apple_foundation_models/apple_foundation_models.dart';
 import 'package:arrmate/core/platform/platform_capabilities.dart';
 import 'package:arrmate/core/services/assistant_apple_intelligence_service.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/localized_app.dart';
+import '../../../helpers/progress_evidence.dart';
 
 class _AssistantNotifier extends AssistantNotifier {
   _AssistantNotifier({
@@ -19,6 +21,7 @@ class _AssistantNotifier extends AssistantNotifier {
     this.appleIntelligenceAvailability,
     this.messages = const [],
     this.errorKind,
+    this.reply,
   });
 
   final bool isGenerating;
@@ -26,6 +29,7 @@ class _AssistantNotifier extends AssistantNotifier {
   final AppleFoundationModelsAvailability? appleIntelligenceAvailability;
   final List<AssistantMessage> messages;
   final AssistantErrorKind? errorKind;
+  final Future<String>? reply;
   String? lastMessage;
   int appleIntelligenceRequests = 0;
 
@@ -62,6 +66,38 @@ class _AssistantNotifier extends AssistantNotifier {
   @override
   Future<void> sendMessage(String content) async {
     lastMessage = content;
+    if (reply != null) {
+      state = state.copyWith(
+        messages: [
+          AssistantMessage(
+            id: 'user',
+            role: AssistantMessageRole.user,
+            content: content,
+            createdAt: DateTime(2026),
+          ),
+        ],
+        isGenerating: true,
+      );
+      try {
+        final text = await reply!;
+        state = state.copyWith(
+          messages: [
+            ...state.messages,
+            AssistantMessage(
+              id: 'reply',
+              role: AssistantMessageRole.assistant,
+              content: text,
+              createdAt: DateTime(2026),
+            ),
+          ],
+          isGenerating: false,
+        );
+      } catch (_) {
+        state = state
+            .copyWith(isGenerating: false)
+            .withError(AssistantErrorKind.generateFailed);
+      }
+    }
   }
 }
 
@@ -88,6 +124,36 @@ Widget _assistantApp(
 }
 
 void main() {
+  testWidgets(
+    'pending reply is visible in conversation and replaced by answer',
+    (tester) async {
+      await prepareProgressEvidence(tester);
+      final reply = Completer<String>();
+      await tester.pumpWidget(
+        _assistantApp(
+          PlatformCapabilities.forPlatform(
+            isWeb: false,
+            targetPlatform: TargetPlatform.linux,
+          ),
+          notifier: _AssistantNotifier(reply: reply.future),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'How do I find releases?');
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Preparing a reply…'), findsOneWidget);
+      expect(find.text('How do I find releases?'), findsOneWidget);
+      await captureProgress(tester, 'assistant-pending');
+      reply.complete('Open Interactive Search.');
+      await tester.pumpAndSettle();
+      expect(find.text('Preparing a reply…'), findsNothing);
+      expect(find.text('Open Interactive Search.'), findsOneWidget);
+      await captureProgress(tester, 'assistant-answer');
+    },
+  );
+
   for (final platform in [
     TargetPlatform.windows,
     TargetPlatform.linux,

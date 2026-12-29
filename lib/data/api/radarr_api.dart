@@ -68,6 +68,15 @@ class RadarrApi {
     return Movie.fromJson(response as Map<String, dynamic>);
   }
 
+  /// Reads the target server's visible video files without modifying them.
+  Future<List<String>> getVisibleMediaPaths(String path) async {
+    final response = await _client.get(
+      '/filesystem/mediafiles',
+      queryParameters: {'path': path},
+    );
+    return (response as List).map((e) => (e as Map)['path'] as String).toList();
+  }
+
   /// Updates an existing movie.
   ///
   /// [moveFiles] - If true, moves files to the new path if the path has changed.

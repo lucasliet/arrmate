@@ -76,7 +76,7 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 **Tocar em uma pessoa (elenco ou equipe):**
 - Funciona na prévia antes de adicionar e na tela de detalhes. Abre uma folha **"In your library"** com os **outros** filmes e séries da sua biblioteca em que a pessoa aparece; o título de origem fica de fora.
 - Tocar em um resultado abre os detalhes dele; voltar retorna para onde você estava.
-- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. Os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
+- O Sonarr não informa elenco, então na primeira vez o app consulta série por série no servidor público de metadados, mostrando **"Checking the cast of your series: X of Y"**. A barra usa a quantidade real de séries verificadas sobre o total, incluindo falhas; os resultados aparecem aos poucos e ficam guardados no aparelho por 30 dias. Fechar a folha pausa a consulta; ela continua na próxima abertura.
 - Séries são comparadas só pelo nome, então homônimos podem aparecer juntos. Só o elenco conta para séries, não a equipe.
 - Na versão web, só filmes são listados.
 
@@ -95,8 +95,8 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 **Observações:**
 - A importação usa o ID externo (TMDB ou IMDb), sem busca por título. Itens sem ID compatível ficam em **"items left out"**, com o motivo. Um filme que só tem TVDB aparece como sem ID compatível, porque o Radarr não aceita esse ID.
 - Os itens entram **sem monitoramento**. **"Monitor imported items"** vem sempre desligado, mesmo que a última adição manual tenha sido monitorada. Ligar monitora só o filme, nunca a coleção. Com ele ligado, o Radarr pode baixar o item quando surgir um lançamento.
-- A importação nunca dispara busca automática e não vincula arquivos que já existem no disco.
-- A data de adição é a do momento da importação, não a do Jellyfin.
+- A importação associa os arquivos físicos existentes sem mover, copiar ou baixar nada. O aplicativo verifica os caminhos automaticamente. Se montagens diferentes impedirem a correspondência, use o remapeamento opcional de raízes, com origem Jellyfin e destino Radarr/Sonarr claramente identificados. A raiz do Jellyfin é sugerida apenas quando a configuração da biblioteca permite verificá-la sem ambiguidade; caso contrário, informe o prefixo da biblioteca, não o caminho de um título. O mapeamento salvo é editável por par de servidores e raiz de destino. O aplicativo verifica os arquivos visíveis e os registros após a varredura; caminhos ambíguos, conflitos ou arquivos não reconhecidos são falhas, não sucessos. Títulos que já existem no catálogo são excluídos, mesmo sem arquivos. Uma tentativa interrompida pode repetir a verificação apenas dos títulos confirmadamente adicionados na mesma execução. Pastas com vídeos extras ou caminhos inválidos, raízes do sistema de arquivos e filmes ou episódios com múltiplas versões de arquivo são recusados antes de cadastrar o título.
+- A data de adição de novos títulos é a do momento da importação, não a do Jellyfin.
 - Sair da tela durante a importação não interrompe o envio; o resumo continua lá na volta. Sair após concluir o envio fecha o resumo, e reabrir a tela consulta a biblioteca de novo.
 - Se não houver pasta raiz ou perfil de qualidade, configure a opção no servidor e toque em Retry; a importação fica desativada até que ambas estejam disponíveis.
 
@@ -344,3 +344,5 @@ Use o **Purge** quando quiser remover completamente um filme **e** liberar o esp
 - O score é calculado pelo Radarr com base no seu perfil de qualidade; nem sempre a release com maior score é a melhor (considere seeders e tamanho também).
 - Uma vez "grabbed", a release entra na fila de download e geralmente é importada automaticamente quando concluída.
 - Se a importação falhar automaticamente, você pode usar **Manual Import** em Atividade → Queue.
+
+The interactive release list shows an indeterminate “Searching indexers for releases” stage. Refresh preserves previous results while waiting; a failed refresh keeps them visible and offers Retry. Download and detail actions resume when fresh results arrive. Playback preparation shows Jellyfin authentication, library matching, scan request/indexing when needed, and session preparation. Closing it cancels opening the player, not an already-requested server scan.
