@@ -140,6 +140,28 @@ void main() {
         );
       });
 
+      testWidgets('should tell an empty library from a complete catalog', (
+        tester,
+      ) async {
+        await _pump(tester, type, FakeJellyfin([]), FakeCatalog());
+
+        final name = type == JellyfinImportType.movie ? 'movies' : 'series';
+        expect(find.text('Nothing to import'), findsOneWidget);
+        expect(find.text('No $name were found in Jellyfin.'), findsOneWidget);
+        expect(find.textContaining('already has every item'), findsNothing);
+      });
+
+      testWidgets('should say when the catalog has the whole library', (
+        tester,
+      ) async {
+        await _pump(tester, type, _library(1), FakeCatalog({1}));
+
+        expect(
+          find.text('$service already has every item with a compatible ID.'),
+          findsOneWidget,
+        );
+      });
+
       testWidgets('should name the instance of the import in its summary', (
         tester,
       ) async {
