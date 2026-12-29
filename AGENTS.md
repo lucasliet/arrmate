@@ -73,8 +73,8 @@ and **qBittorrent** (for downloads).
     with the reason. Items are added unmonitored unless "Monitor imported
     items" is on, which never inherits the choice saved by the add forms and
     never covers a movie's collection. No search is ever requested. The import
-    maps explicit source roots onto target roots, checks exact files visible
-    to Radarr/Sonarr, and confirms file records after a rescan. Existing titles
+    derives candidate folders from Jellyfin media paths, checks for one exact
+    file inventory match under the selected Radarr/Sonarr root, and confirms file records after a rescan. Existing titles
     are excluded regardless of file status. Only confirmed additions in the
     current import run may be rescanned on retry; existing paths are never changed.
     Multiple distinct files for the same movie or episode and non-normalizable

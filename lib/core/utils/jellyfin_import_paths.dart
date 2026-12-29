@@ -52,46 +52,59 @@ class JellyfinImportPaths {
   final Set<String> files;
   const JellyfinImportPaths._(this.folder, this.normalizedFolder, this.files);
 
-  /// Maps an explicit Jellyfin root onto the selected destination root.
-  static JellyfinImportPaths resolve(
+  /// Enumerates destination folders from the actual Jellyfin media paths.
+  /// Only the leading mount prefix may differ. The title folder and each
+  /// file's relative path remain intact; the caller must verify every
+  /// candidate against the target's inventory before choosing one.
+  static List<JellyfinImportPaths> candidates(
     JellyfinImportCandidate candidate,
     JellyfinImportOptions options,
     JellyfinImportType type,
   ) {
     Never invalid() => throw JellyfinLinkFailure.invalidPath;
     final root = normalizedImportPath(options.rootFolderPath) ?? invalid();
-    final source =
-        normalizedImportPath(options.sourceRootPath ?? root) ?? invalid();
-    // Do not import directly from a filesystem root; require a media root.
-    if (root == '/' ||
-        source == '/' ||
-        root.endsWith(':') ||
-        source.endsWith(':')) {
+    if (root == '/' || root.endsWith(':')) invalid();
+    final item = candidate.item;
+    final String sourceFolder;
+    final Set<String> sourceFiles;
+    if (type == JellyfinImportType.movie) {
+      final file = singleImportMediaPath(item);
+      sourceFolder = file.substring(0, file.lastIndexOf('/'));
+      sourceFiles = {file};
+    } else {
+      sourceFolder = normalizedImportPath(item.path) ?? invalid();
+      sourceFiles = candidate.episodePaths
+          .map((raw) => normalizedImportPath(raw) ?? invalid())
+          .toSet();
+    }
+    if (sourceFolder.isEmpty ||
+        sourceFolder == '/' ||
+        sourceFolder.endsWith(':') ||
+        sourceFiles.isEmpty ||
+        sourceFiles.any((file) => !file.startsWith('$sourceFolder/'))) {
       invalid();
     }
-    String map(String? raw) {
-      final p = normalizedImportPath(raw) ?? invalid();
-      if (!p.startsWith('$source/')) invalid();
-      return '$root/${p.substring(source.length + 1)}';
-    }
-
-    final item = candidate.item;
-    final mapped = <String>{};
-    final String folder;
-    if (type == JellyfinImportType.movie) {
-      mapped.add(map(singleImportMediaPath(item)));
-      folder = mapped.single.substring(0, mapped.single.lastIndexOf('/'));
-    } else {
-      folder = map(item.path);
-      mapped.addAll(candidate.episodePaths.map(map));
-      if (mapped.isEmpty || mapped.any((f) => !f.startsWith('$folder/'))) {
-        invalid();
-      }
-    }
-    if (!folder.startsWith('$root/')) invalid();
-    final destination = options.rootFolderPath.contains('\\')
-        ? folder.replaceAll('/', '\\')
-        : folder;
-    return JellyfinImportPaths._(destination, folder, mapped);
+    final parts = sourceFolder.split('/').where((p) => p.isNotEmpty).toList();
+    if (parts.first.endsWith(':')) parts.removeAt(0);
+    if (parts.isEmpty || parts.length > 32) invalid();
+    final folders = <String>{
+      if (sourceFolder.startsWith('$root/')) sourceFolder,
+      for (var i = parts.length - 1; i >= 0; i--)
+        '$root/${parts.skip(i).join('/')}',
+    };
+    return [
+      for (final folder in folders)
+        JellyfinImportPaths._(
+          options.rootFolderPath.contains('\\')
+              ? folder.replaceAll('/', '\\')
+              : folder,
+          folder,
+          sourceFiles
+              .map(
+                (file) => '$folder/${file.substring(sourceFolder.length + 1)}',
+              )
+              .toSet(),
+        ),
+    ];
   }
 }

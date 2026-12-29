@@ -227,8 +227,8 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   required Future<T> Function(T, String) add,
   required Future<void> Function(int) rescan,
 }) async {
-  final manifest = JellyfinImportPaths.resolve(candidate, options, type);
-  bool matches(List<MediaFile> records) {
+  final candidates = JellyfinImportPaths.candidates(candidate, options, type);
+  bool matches(List<MediaFile> records, JellyfinImportPaths manifest) {
     final paths = records
         .where((r) => r.id > 0 && r.size > 0)
         .map(
@@ -252,6 +252,31 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   if (existing != null && conflict(existing)) {
     throw JellyfinLinkFailure.conflictingPath;
   }
+  final ownership = session._added[candidate.id];
+  if (existing != null && ownership?.id != id(existing)) {
+    final folder = normalizedImportPath(path(existing));
+    final matching = candidates.where((c) => c.normalizedFolder == folder);
+    if (matching.length == 1 &&
+        matches(await files(id(existing)), matching.single)) {
+      return JellyfinImportOutcome.alreadyInCatalog;
+    }
+    throw JellyfinLinkFailure.conflictingPath;
+  }
+  var plausible = 0;
+  final confirmed = <JellyfinImportPaths>[];
+  for (final candidate in candidates) {
+    final available = (await visible(
+      candidate.folder,
+    )).map(normalizedImportPath).toSet();
+    if (available.containsAll(candidate.files)) {
+      plausible++;
+      if (available.every(candidate.files.contains)) confirmed.add(candidate);
+    }
+  }
+  if (plausible > 1) throw JellyfinLinkFailure.invalidPath;
+  if (confirmed.isEmpty) throw JellyfinLinkFailure.inaccessible;
+  if (confirmed.length != 1) throw JellyfinLinkFailure.invalidPath;
+  final manifest = confirmed.single;
   for (final other in all) {
     if (existing != null && id(other) == id(existing)) continue;
     final otherPath = normalizedImportPath(path(other));
@@ -260,7 +285,6 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
       throw JellyfinLinkFailure.conflictingPath;
     }
   }
-  final ownership = session._added[candidate.id];
   if (existing != null) {
     final sameFolder =
         normalizedImportPath(path(existing)) == manifest.normalizedFolder;
@@ -269,7 +293,7 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     final createdHere =
         ownership?.id == id(existing) &&
         ownership?.folder == manifest.normalizedFolder;
-    if (matches(prior)) {
+    if (matches(prior, manifest)) {
       return createdHere
           ? JellyfinImportOutcome.added
           : JellyfinImportOutcome.alreadyInCatalog;
@@ -318,7 +342,7 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
   );
   await rescan(id(media));
   for (var attempt = 0; attempt < 12; attempt++) {
-    if (matches(await files(id(media)))) {
+    if (matches(await files(id(media)), manifest)) {
       return JellyfinImportOutcome.added;
     }
     if (attempt != 11) await Future<void>.delayed(const Duration(seconds: 2));

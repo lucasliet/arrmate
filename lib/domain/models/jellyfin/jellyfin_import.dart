@@ -155,24 +155,15 @@ class JellyfinImportOptions extends Equatable {
   /// Whether the added items are monitored.
   final bool monitored;
 
-  /// Jellyfin root to replace with the selected target root (blank means identical paths).
-  final String? sourceRootPath;
-
   /// Creates import options.
   const JellyfinImportOptions({
     required this.qualityProfileId,
     required this.rootFolderPath,
     this.monitored = false,
-    this.sourceRootPath,
   });
 
   @override
-  List<Object?> get props => [
-    qualityProfileId,
-    rootFolderPath,
-    monitored,
-    sourceRootPath,
-  ];
+  List<Object?> get props => [qualityProfileId, rootFolderPath, monitored];
 }
 
 /// How sending one item ended without an error.

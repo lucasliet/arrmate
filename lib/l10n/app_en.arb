@@ -3235,12 +3235,9 @@
   "operationSucceeded": "Completed",
   "operationFailed": "Failed",
   "operationNotAttempted": "Not attempted",
-  "jellyfinImportSourceRoot": "Jellyfin root (optional)",
-  "jellyfinImportSourceRootHint": "Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.",
-  "jellyfinImportInvalidPath": "Source path is missing, ambiguous or outside the mapped root. Check the root mapping.",
+  "jellyfinImportInvalidPath": "Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.",
   "jellyfinImportMultipleVersions": "Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.",
   "jellyfinImportInaccessible": "Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.",
   "jellyfinImportConflict": "Conflicting title or path. Existing titles were not modified.",
-  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.",
-  "jellyfinImportMapPath": "Map path"
+  "jellyfinImportUnverified": "The title may be registered but the scan has not confirmed all files. Check the target and retry within this import."
 }

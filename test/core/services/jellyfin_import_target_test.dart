@@ -43,10 +43,9 @@ void main() {
       const options = JellyfinImportOptions(
         qualityProfileId: 4,
         rootFolderPath: '/library',
-        sourceRootPath: '/jellyfin',
       );
       test(
-        'maps explicit roots, scans, and checks linked file records',
+        'infers mount roots, scans, and checks linked file records',
         () async {
           final fake = server();
           expect(
@@ -64,14 +63,87 @@ void main() {
           ]);
         },
       );
-      test('rejects paths not under the explicit source root', () async {
+      test(
+        'infers shared paths and preserves nested relative layout',
+        () async {
+          final fake = server()
+            ..visiblePaths = ['/library/Category/Title/video.mkv']
+            ..linkedPaths = ['/library/Category/Title/video.mkv'];
+          expect(
+            await target(
+              fake,
+            ).add(candidate('/mnt/jellyfin/Category'), options),
+            JellyfinImportOutcome.added,
+          );
+          expect(fake.addedBodies.single['path'], '/library/Category/Title');
+        },
+      );
+      test('keeps an identical path reported by Jellyfin', () async {
         final fake = server();
+        expect(
+          await target(fake).add(candidate('/library'), options),
+          JellyfinImportOutcome.added,
+        );
+        expect(fake.addedBodies.single['path'], '/library/Title');
+      });
+      test('refuses ambiguous matching folders before writes', () async {
+        final fake = server()
+          ..visiblePaths = [
+            '/library/Title/video.mkv',
+            '/library/jellyfin/Title/video.mkv',
+          ];
         await expectLater(
-          target(fake).add(candidate('/elsewhere'), options),
+          target(fake).add(candidate('/jellyfin'), options),
           throwsA(JellyfinLinkFailure.invalidPath),
         );
         expect(fake.addedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
       });
+      test('rejects a competing inventory with additional media', () async {
+        final fake = server()
+          ..visiblePaths = [
+            '/library/Title/video.mkv',
+            '/library/jellyfin/Title/video.mkv',
+            '/library/jellyfin/Title/extra.mkv',
+          ];
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.invalidPath),
+        );
+        expect(fake.addedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
+      });
+      test('rejects relative source paths', () async {
+        final fake = server();
+        await expectLater(
+          target(fake).add(candidate('relative'), options),
+          throwsA(JellyfinLinkFailure.invalidPath),
+        );
+        expect(fake.paths, isEmpty);
+        expect(fake.addedBodies, isEmpty);
+      });
+      test('rejects missing target folders before lookup or writes', () async {
+        final fake = server()..visiblePaths = [];
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.inaccessible),
+        );
+        expect(fake.lookupTerms, isEmpty);
+        expect(fake.addedBodies, isEmpty);
+        expect(fake.commandNames, isEmpty);
+      });
+      for (final status in [404, 503]) {
+        test('fails closed when inventory returns HTTP $status', () async {
+          final fake = server()..visibleStatus = status;
+          await expectLater(
+            target(fake).add(candidate('/jellyfin'), options),
+            throwsA(isA<ApiError>()),
+          );
+          expect(fake.lookupTerms, isEmpty);
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        });
+      }
       test('rejects unavailable or extra files before writes', () async {
         final fake = server()..visiblePaths = ['/library/Title/unrelated.mkv'];
         await expectLater(
@@ -599,6 +671,7 @@ class _FakeArr implements HttpClientAdapter {
   bool linkMode = true;
   bool scanned = false;
   bool failCommand = false;
+  int? visibleStatus;
   List<String> visiblePaths = ['/library/Title/video.mkv'];
   List<String> priorPaths = [];
   List<String> linkedPaths = ['/library/Title/video.mkv'];
@@ -614,6 +687,16 @@ class _FakeArr implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     paths.add(options.uri.path);
+    if (visibleStatus != null &&
+        options.uri.path.endsWith('/filesystem/mediafiles')) {
+      return ResponseBody.fromString(
+        '{"message":"mock inventory unavailable"}',
+        visibleStatus!,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (failCommand && options.uri.path.endsWith('/command')) {
       return ResponseBody.fromString(
         '{"message":"mock failure"}',
@@ -639,7 +722,11 @@ class _FakeArr implements HttpClientAdapter {
       return lookupResults[term] ?? const [];
     }
     if (linkMode && options.uri.path.endsWith('/filesystem/mediafiles')) {
-      return visiblePaths.map((p) => {'path': p}).toList();
+      final folder = options.uri.queryParameters['path']!;
+      return visiblePaths
+          .where((p) => p.startsWith('$folder/') || p.startsWith('$folder\\'))
+          .map((p) => {'path': p})
+          .toList();
     }
     if (linkMode && options.uri.path.endsWith('/command')) {
       commandNames.add((options.data as Map)['name'] as String);

@@ -5137,15 +5137,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operationNotAttempted => 'Not attempted';
 
   @override
-  String get jellyfinImportSourceRoot => 'Jellyfin root (optional)';
-
-  @override
-  String get jellyfinImportSourceRootHint =>
-      'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.';
-
-  @override
   String get jellyfinImportInvalidPath =>
-      'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.';
+      'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.';
 
   @override
   String get jellyfinImportMultipleVersions =>
@@ -5162,7 +5155,4 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.';
-
-  @override
-  String get jellyfinImportMapPath => 'Map path';
 }

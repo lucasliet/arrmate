@@ -5228,15 +5228,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get operationNotAttempted => 'No intentado';
 
   @override
-  String get jellyfinImportSourceRoot => 'Carpeta raíz de Jellyfin (opcional)';
-
-  @override
-  String get jellyfinImportSourceRootHint =>
-      'Déjala vacía si los servidores usan las mismas rutas. Si no, indica la raíz de Jellyfin correspondiente al destino.';
-
-  @override
   String get jellyfinImportInvalidPath =>
-      'Ruta de origen ausente, ambigua o fuera de la raíz asignada. Comprueba la asignación.';
+      'Jellyfin no informó una ruta válida o se encontró más de una carpeta coincidente en la raíz seleccionada.';
 
   @override
   String get jellyfinImportMultipleVersions =>
@@ -5253,7 +5246,4 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.';
-
-  @override
-  String get jellyfinImportMapPath => 'Asignar';
 }

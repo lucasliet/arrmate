@@ -44,19 +44,16 @@ void main() {
         expect(find.text('2 items added'), findsOneWidget);
       });
 
-      testWidgets('passes explicit source root mapping for selected items', (
+      testWidgets('imports without asking for a Jellyfin source path', (
         tester,
       ) async {
         final catalog = FakeCatalog();
         await _pump(tester, type, _library(1), catalog);
-        await tester.tap(find.text('Map path'));
-        await tester.pumpAndSettle();
-        expect(find.text('Jellyfin root (optional)'), findsOneWidget);
-        await tester.enterText(find.byType(TextFormField), '/jellyfin');
-        await tester.tap(find.text('Save'));
-        await tester.pumpAndSettle();
+        expect(find.text('Map path'), findsNothing);
+        expect(find.byType(TextFormField), findsNothing);
         await _import(tester);
-        expect(catalog.sentOptions.single.sourceRootPath, '/jellyfin');
+        expect(catalog.sentOptions.single.rootFolderPath, isNotEmpty);
+        expect(find.text('1 item added'), findsOneWidget);
       });
 
       testWidgets('excludes existing titles from the selection', (

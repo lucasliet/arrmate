@@ -5308,15 +5308,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get operationNotAttempted => 'Não processado';
 
   @override
-  String get jellyfinImportSourceRoot => 'Pasta raiz do Jellyfin (opcional)';
-
-  @override
-  String get jellyfinImportSourceRootHint =>
-      'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
-
-  @override
   String get jellyfinImportInvalidPath =>
-      'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
+      'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
 
   @override
   String get jellyfinImportMultipleVersions =>
@@ -5333,9 +5326,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get jellyfinImportUnverified =>
       'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
-
-  @override
-  String get jellyfinImportMapPath => 'Mapear';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10642,15 +10632,8 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get operationNotAttempted => 'Não processado';
 
   @override
-  String get jellyfinImportSourceRoot => 'Pasta raiz do Jellyfin (opcional)';
-
-  @override
-  String get jellyfinImportSourceRootHint =>
-      'Deixe vazio se os servidores usarem os mesmos caminhos. Caso contrário, informe a raiz do Jellyfin correspondente à raiz de destino.';
-
-  @override
   String get jellyfinImportInvalidPath =>
-      'Caminho de origem ausente, ambíguo ou fora da raiz mapeada. Verifique o mapeamento.';
+      'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
 
   @override
   String get jellyfinImportMultipleVersions =>
@@ -10667,7 +10650,4 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportUnverified =>
       'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
-
-  @override
-  String get jellyfinImportMapPath => 'Mapear';
 }

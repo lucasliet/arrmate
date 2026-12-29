@@ -8057,22 +8057,10 @@ abstract class AppLocalizations {
   /// **'Not attempted'**
   String get operationNotAttempted;
 
-  /// No description provided for @jellyfinImportSourceRoot.
-  ///
-  /// In en, this message translates to:
-  /// **'Jellyfin root (optional)'**
-  String get jellyfinImportSourceRoot;
-
-  /// No description provided for @jellyfinImportSourceRootHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave blank if the servers share paths. Otherwise enter the Jellyfin root corresponding to the selected target root.'**
-  String get jellyfinImportSourceRootHint;
-
   /// No description provided for @jellyfinImportInvalidPath.
   ///
   /// In en, this message translates to:
-  /// **'Source path is missing, ambiguous or outside the mapped root. Check the root mapping.'**
+  /// **'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.'**
   String get jellyfinImportInvalidPath;
 
   /// No description provided for @jellyfinImportMultipleVersions.
@@ -8098,12 +8086,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The title may be registered but the scan has not confirmed all files. Check the target and retry within this import.'**
   String get jellyfinImportUnverified;
-
-  /// No description provided for @jellyfinImportMapPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Map path'**
-  String get jellyfinImportMapPath;
 }
 
 class _AppLocalizationsDelegate

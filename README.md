@@ -120,8 +120,8 @@ do not apply to native requests.
   without triggering any search. With Jellyfin configured, the library add
   button offers search or import. Done returns to the corresponding library.
   Verify existing file links after scanning;
-  optionally map Jellyfin paths to the target's root without moving the
-  original files. Existing catalog entries are excluded. Ambiguous roots, unexpected or invalid video paths, and multiple file versions of a movie or episode are rejected before adding the title.
+  automatically match Jellyfin's reported paths under the target root without
+  moving the original files or requesting a source path. Existing catalog entries are excluded. Ambiguous roots, unexpected or invalid video paths, and multiple file versions of a movie or episode are rejected before adding the title.
 - **Manual Import**: Match and import files from the queue with file selection
   and quality mapping.
 - **Files & Metadata**: View detailed file information (quality, codecs, size)
