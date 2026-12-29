@@ -1076,6 +1076,56 @@ class JellyfinService {
     }
   }
 
+  /// Lists one page of the whole library, in the server's name order.
+  ///
+  /// [itemType] is the Jellyfin type to list (`Movie`, `Series`). Unlike the
+  /// search helpers, a refused or failed request throws, so a partial listing
+  /// is never mistaken for a complete one. The user scope is applied when
+  /// there is one, so only libraries that user can open are listed.
+  Future<JellyfinItemPage> getLibraryPage({
+    required String itemType,
+    required int startIndex,
+    required int limit,
+  }) async {
+    await _ensureAuthenticated();
+    final response = await _request<dynamic>(
+      '/Items',
+      queryParameters: {
+        'Recursive': 'true',
+        'IncludeItemTypes': itemType,
+        'Fields': 'ProviderIds',
+        'SortBy': 'SortName',
+        'SortOrder': 'Ascending',
+        'CollapseBoxSetItems': 'false',
+        'EnableImages': 'false',
+        'EnableTotalRecordCount': 'true',
+        'StartIndex': '$startIndex',
+        'Limit': '$limit',
+        'userId': ?_userId,
+      },
+    );
+    return _parseLibraryPage(response);
+  }
+
+  /// Reads a `/Items` answer, throwing when it is not a listing.
+  JellyfinItemPage _parseLibraryPage(Response<dynamic> response) {
+    final statusCode = response.statusCode;
+    if (statusCode == 401 || statusCode == 403) throw const UnauthorizedError();
+    final data = response.data;
+    final items = data is Map ? data['Items'] : null;
+    final totalCount = data is Map ? data['TotalRecordCount'] : null;
+    if (statusCode != 200 || items is! List || totalCount is! num) {
+      throw const UnexpectedResponseError();
+    }
+    return JellyfinItemPage(
+      items: [
+        for (final entry in items.whereType<Map<dynamic, dynamic>>())
+          JellyfinItem.fromJson(Map<String, dynamic>.from(entry)),
+      ],
+      totalCount: totalCount.toInt(),
+    );
+  }
+
   /// Locates the Jellyfin item backing a Radarr/Sonarr media file.
   ///
   /// Jellyfin's server-side filters are treated as hints only:

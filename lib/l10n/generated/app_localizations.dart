@@ -2021,6 +2021,168 @@ abstract class AppLocalizations {
   /// **'Validation failed: {error}'**
   String instanceValidationFailed(String error);
 
+  /// No description provided for @jellyfinImportAddedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item added} other{{count} items added}}'**
+  String jellyfinImportAddedCount(int count);
+
+  /// No description provided for @jellyfinImportCandidateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item can be imported} other{{count} items can be imported}}'**
+  String jellyfinImportCandidateCount(int count);
+
+  /// No description provided for @jellyfinImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get jellyfinImportDone;
+
+  /// No description provided for @jellyfinImportEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} already has every item with a compatible ID.'**
+  String jellyfinImportEmptySubtitle(String service);
+
+  /// No description provided for @jellyfinImportEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import'**
+  String get jellyfinImportEmptyTitle;
+
+  /// No description provided for @jellyfinImportExcludedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item left out} other{{count} items left out}}'**
+  String jellyfinImportExcludedCount(int count);
+
+  /// No description provided for @jellyfinImportExcludedDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated: another Jellyfin item has the same ID'**
+  String get jellyfinImportExcludedDuplicate;
+
+  /// No description provided for @jellyfinImportExcludedNoCompatibleId.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible ID: {service} accepts {providers}'**
+  String jellyfinImportExcludedNoCompatibleId(String service, String providers);
+
+  /// No description provided for @jellyfinImportExcludedNoExternalId.
+  ///
+  /// In en, this message translates to:
+  /// **'No external ID in Jellyfin'**
+  String get jellyfinImportExcludedNoExternalId;
+
+  /// No description provided for @jellyfinImportExistingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item already in {service}} other{{count} items already in {service}}}'**
+  String jellyfinImportExistingCount(int count, String service);
+
+  /// No description provided for @jellyfinImportFailedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item failed} other{{count} items failed}}'**
+  String jellyfinImportFailedCount(int count);
+
+  /// No description provided for @jellyfinImportFinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import finished'**
+  String get jellyfinImportFinishedTitle;
+
+  /// No description provided for @jellyfinImportLoadingCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the {service} catalog…'**
+  String jellyfinImportLoadingCatalog(String service);
+
+  /// No description provided for @jellyfinImportMonitorItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor imported items'**
+  String get jellyfinImportMonitorItems;
+
+  /// No description provided for @jellyfinImportMonitorOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Items are added without monitoring.'**
+  String get jellyfinImportMonitorOffHint;
+
+  /// No description provided for @jellyfinImportMonitorWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} may download these items as soon as a release appears.'**
+  String jellyfinImportMonitorWarning(String service);
+
+  /// No description provided for @jellyfinImportNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No {service} instance is configured'**
+  String jellyfinImportNoTarget(String service);
+
+  /// No description provided for @jellyfinImportNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No title was found with this item\'s external IDs.'**
+  String get jellyfinImportNotFound;
+
+  /// No description provided for @jellyfinImportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing: {done} of {total}'**
+  String jellyfinImportProgress(int done, int total);
+
+  /// No description provided for @jellyfinImportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed items'**
+  String get jellyfinImportRetry;
+
+  /// No description provided for @jellyfinImportRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source} to {target}'**
+  String jellyfinImportRoute(String source, String target);
+
+  /// No description provided for @jellyfinImportScanProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the Jellyfin library: {scanned} of {total}'**
+  String jellyfinImportScanProgress(int scanned, int total);
+
+  /// No description provided for @jellyfinImportSelectItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Select items to import'**
+  String get jellyfinImportSelectItems;
+
+  /// No description provided for @jellyfinImportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Import 1 item} other{Import {count} items}}'**
+  String jellyfinImportSubmit(int count);
+
+  /// No description provided for @jellyfinImportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add movies and series missing from Radarr and Sonarr'**
+  String get jellyfinImportSubtitle;
+
+  /// No description provided for @jellyfinImportTargetRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} is no longer configured, so the failed items cannot be retried.'**
+  String jellyfinImportTargetRemoved(String target);
+
+  /// No description provided for @jellyfinImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Jellyfin'**
+  String get jellyfinImportTitle;
+
   /// No description provided for @jellyfinSetupApiKeyRequired.
   ///
   /// In en, this message translates to:

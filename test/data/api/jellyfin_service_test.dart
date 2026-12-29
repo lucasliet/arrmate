@@ -2300,6 +2300,100 @@ void main() {
       },
     );
   });
+
+  group('JellyfinService getLibraryPage', () {
+    test('asks for one page in name order and reads the total', () async {
+      // Given
+      final adapter = _RecordingAdapter(
+        (options) => {
+          'Items': [
+            {
+              'Id': 'm1',
+              'Name': 'The Matrix',
+              'ProviderIds': {'Tmdb': '603'},
+            },
+          ],
+          'TotalRecordCount': 41,
+        },
+      );
+      final service = _serviceApiKey(adapter);
+
+      // When
+      final page = await service.getLibraryPage(
+        itemType: 'Movie',
+        startIndex: 40,
+        limit: 20,
+      );
+
+      // Then
+      expect(page.items.single.providerIds, {'tmdb': '603'});
+      expect(page.totalCount, 41);
+      final request = adapter.requests.single;
+      expect(request.path, '/Items');
+      expect(
+        request.queryParameters,
+        containsPair('IncludeItemTypes', 'Movie'),
+      );
+      expect(request.queryParameters, containsPair('StartIndex', '40'));
+      expect(request.queryParameters, containsPair('Limit', '20'));
+      expect(request.queryParameters, containsPair('SortBy', 'SortName'));
+      expect(request.queryParameters, isNot(contains('userId')));
+    });
+
+    test('scopes the listing to the signed-in user', () async {
+      // Given
+      final adapter = _RecordingAdapter((options) {
+        if (options.uri.path == '/Users/AuthenticateByName') {
+          return {
+            'AccessToken': 'token-123',
+            'User': {'Id': 'user-9', 'Name': 'admin'},
+          };
+        }
+        return {'Items': <Object>[], 'TotalRecordCount': 0};
+      });
+      final service = _serviceUserPassword(adapter);
+
+      // When
+      await service.getLibraryPage(
+        itemType: 'Series',
+        startIndex: 0,
+        limit: 20,
+      );
+
+      // Then
+      expect(
+        adapter.requests.last.queryParameters,
+        containsPair('userId', 'user-9'),
+      );
+    });
+
+    test('throws instead of passing a failure off as an empty page', () async {
+      Future<void> load(Object? answer) => _serviceApiKey(
+        _RecordingAdapter((_) => answer),
+      ).getLibraryPage(itemType: 'Movie', startIndex: 0, limit: 20);
+
+      await expectLater(
+        load(const _StatusBody(401, 'Unauthorized')),
+        throwsA(isA<UnauthorizedError>()),
+      );
+      await expectLater(
+        load(const _StatusBody(404, 'Not found')),
+        throwsA(isA<UnexpectedResponseError>()),
+      );
+      await expectLater(
+        load(const _StatusBody(200, '<html></html>')),
+        throwsA(isA<UnexpectedResponseError>()),
+      );
+      await expectLater(
+        load({'Items': <Object>[]}),
+        throwsA(isA<UnexpectedResponseError>()),
+      );
+      await expectLater(
+        load(const _TransportFailure()),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
 }
 
 /// Jellyfin item JSON used across playback search assertions.
