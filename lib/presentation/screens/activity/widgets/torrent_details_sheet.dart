@@ -128,7 +128,10 @@ class _TorrentDetailsBody extends ConsumerWidget {
                       children: [
                         TorrentStatusBadge(
                           status: torrent.status,
-                          hue: _getStatusColor(context),
+                          colors: torrentStatusColors(
+                            _getStatusColor(context),
+                            context.colorScheme.surface,
+                          ),
                         ),
                         const Spacer(),
                         IconButton(

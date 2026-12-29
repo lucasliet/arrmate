@@ -137,7 +137,7 @@ class TorrentListItem extends StatelessWidget {
                 children: [
                   TorrentStatusBadge(
                     status: torrent.status,
-                    hue: torrent.status.color,
+                    colors: _statusColors(context),
                     isCompact: true,
                   ),
                   const SizedBox(width: 8),
@@ -328,11 +328,7 @@ class TorrentListItem extends StatelessWidget {
         icon = Icons.question_mark;
     }
 
-    final colors = TorrentStatusBadge.colorsOf(
-      context,
-      torrent.status,
-      torrent.status.color,
-    );
+    final colors = _statusColors(context);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -447,5 +443,18 @@ class TorrentListItem extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // Paused remains visually neutral, but uses the theme's contrasting
+  // opaque surface/foreground pair rather than a fixed mid-grey on a tint.
+  TorrentStatusColors _statusColors(BuildContext context) {
+    final scheme = context.colorScheme;
+    if (torrent.status.isPaused) {
+      return (
+        background: scheme.surfaceContainerHighest,
+        foreground: scheme.onSurface,
+      );
+    }
+    return torrentStatusColors(torrent.status.color, scheme.surfaceContainer);
   }
 }

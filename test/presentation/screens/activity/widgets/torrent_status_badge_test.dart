@@ -10,6 +10,46 @@ import '../../../../helpers/contrast.dart';
 import '../../../../helpers/localized_app.dart';
 
 void main() {
+  test('keeps a hue that is already readable', () {
+    const surface = Color(0xFF111318);
+
+    final colors = torrentStatusColors(Colors.orange, surface);
+
+    expect(colors.foreground, Colors.orange);
+  });
+
+  for (final status in TorrentStatus.values) {
+    test('keeps the hue of ${status.name} on light and dark surfaces', () {
+      for (final surface in [Colors.white, Colors.black]) {
+        final original = HSLColor.fromColor(status.color);
+
+        final colors = torrentStatusColors(status.color, surface);
+
+        final adjusted = HSLColor.fromColor(colors.foreground);
+        expect(adjusted.hue, closeTo(original.hue, 1));
+        expect(adjusted.saturation, closeTo(original.saturation, 0.01));
+      }
+    });
+  }
+
+  testWidgets('paused torrent stays orange in the details of every theme', (
+    tester,
+  ) async {
+    for (final theme in appThemes) {
+      await _pump(
+        tester,
+        TorrentDetailsSheet(torrent: _torrent(TorrentStatus.pausedDL)),
+        theme,
+      );
+
+      final label = tester.widget<Text>(find.text('PAUSED (DL)'));
+      expect(
+        HSLColor.fromColor(label.style!.color!).hue,
+        closeTo(HSLColor.fromColor(Colors.orange).hue, 1),
+      );
+    }
+  });
+
   final hosts = <String, Widget Function(Torrent)>{
     'torrent card': (torrent) => TorrentListItem(torrent: torrent),
     'torrent details': (torrent) => TorrentDetailsSheet(torrent: torrent),
