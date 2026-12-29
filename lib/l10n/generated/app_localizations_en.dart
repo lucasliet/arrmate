@@ -5141,6 +5141,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.';
 
   @override
+  String get jellyfinImportNoMediaFiles =>
+      'Jellyfin has no episode files for this series. Its folder may be empty.';
+
+  @override
   String get jellyfinImportMultipleVersions =>
       'Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.';
 

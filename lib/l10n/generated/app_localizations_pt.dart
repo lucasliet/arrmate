@@ -5312,6 +5312,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
 
   @override
+  String get jellyfinImportNoMediaFiles =>
+      'O Jellyfin não tem nenhum arquivo de episódio para esta série. A pasta pode estar vazia.';
+
+  @override
   String get jellyfinImportMultipleVersions =>
       'Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.';
 
@@ -10887,6 +10891,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get jellyfinImportInvalidPath =>
       'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
+
+  @override
+  String get jellyfinImportNoMediaFiles =>
+      'O Jellyfin não tem nenhum arquivo de episódio para esta série. A pasta pode estar vazia.';
 
   @override
   String get jellyfinImportMultipleVersions =>

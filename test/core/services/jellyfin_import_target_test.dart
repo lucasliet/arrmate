@@ -365,6 +365,21 @@ void main() {
         },
       );
       if (type == JellyfinImportType.series) {
+        test('reports a series without episode files before writes', () async {
+          final fake = server();
+          await expectLater(
+            target(fake).add(
+              JellyfinImportCandidate(
+                item: candidate('/jellyfin').item,
+                ids: service.candidate.ids,
+              ),
+              options,
+            ),
+            throwsA(JellyfinLinkFailure.noMediaFiles),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        });
         test(
           'a partial scan is not reported as success and can be retried',
           () async {

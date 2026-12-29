@@ -118,11 +118,11 @@ class JellyfinImportPaths {
       sourceFiles = candidate.episodePaths
           .map((raw) => normalizedImportPath(raw) ?? invalid())
           .toSet();
+      if (sourceFiles.isEmpty) throw JellyfinLinkFailure.noMediaFiles;
     }
     if (sourceFolder.isEmpty ||
         sourceFolder == '/' ||
         sourceFolder.endsWith(':') ||
-        sourceFiles.isEmpty ||
         sourceFiles.any((file) => !file.startsWith('$sourceFolder/'))) {
       invalid();
     }

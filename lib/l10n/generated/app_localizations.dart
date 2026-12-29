@@ -8063,6 +8063,12 @@ abstract class AppLocalizations {
   /// **'Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.'**
   String get jellyfinImportInvalidPath;
 
+  /// No description provided for @jellyfinImportNoMediaFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin has no episode files for this series. Its folder may be empty.'**
+  String get jellyfinImportNoMediaFiles;
+
   /// No description provided for @jellyfinImportMultipleVersions.
   ///
   /// In en, this message translates to:

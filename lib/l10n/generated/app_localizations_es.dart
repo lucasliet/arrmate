@@ -5232,6 +5232,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Jellyfin no informó una ruta válida o se encontró más de una carpeta coincidente en la raíz seleccionada.';
 
   @override
+  String get jellyfinImportNoMediaFiles =>
+      'Jellyfin no tiene ningún archivo de episodio para esta serie. La carpeta puede estar vacía.';
+
+  @override
   String get jellyfinImportMultipleVersions =>
       'Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.';
 

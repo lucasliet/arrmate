@@ -3236,6 +3236,7 @@
   "operationFailed": "Failed",
   "operationNotAttempted": "Not attempted",
   "jellyfinImportInvalidPath": "Jellyfin did not report a valid media path, or more than one matching folder was found under the selected root.",
+  "jellyfinImportNoMediaFiles": "Jellyfin has no episode files for this series. Its folder may be empty.",
   "jellyfinImportMultipleVersions": "Multiple file versions were found for a movie or episode. Import requires one file per movie or episode.",
   "jellyfinImportInaccessible": "Target cannot see exactly the expected files in this folder. Check mounts, permissions and extra media.",
   "jellyfinImportConflict": "Conflicting title or path. Existing titles were not modified.",

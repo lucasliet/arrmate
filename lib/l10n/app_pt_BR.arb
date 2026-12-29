@@ -1327,6 +1327,7 @@
   "operationFailed": "Falhou",
   "operationNotAttempted": "Não processado",
   "jellyfinImportInvalidPath": "O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.",
+  "jellyfinImportNoMediaFiles": "O Jellyfin não tem nenhum arquivo de episódio para esta série. A pasta pode estar vazia.",
   "jellyfinImportMultipleVersions": "Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.",
   "jellyfinImportInaccessible": "O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.",
   "jellyfinImportConflict": "Conflito de título ou caminho. Os títulos existentes não foram modificados.",

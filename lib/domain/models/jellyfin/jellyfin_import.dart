@@ -208,6 +208,9 @@ class JellyfinImportNotFoundException implements Exception {
 /// The server could not safely associate all source files.
 enum JellyfinLinkFailure implements Exception {
   invalidPath,
+
+  /// Jellyfin lists the series but no episode file in it.
+  noMediaFiles,
   multipleVersions,
   inaccessible,
   mappingUnavailable,
