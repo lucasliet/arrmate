@@ -1,7 +1,0 @@
-com o token                            200
-sem token                              403
-token errado                           403
-de uma página web (Origin)            403
-nome de host trocado (DNS rebinding)   403
-por outra interface (127.0.0.1)        000
-por outra interface (192.0.2.2)        000

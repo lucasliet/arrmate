@@ -1,0 +1,126 @@
+
+##### sdk-novo protocolo 2025-11-25 { name: 'arrmate-logs', version: '1.0.0' }
+tools: list_log_sources, read_logs, search_logs
+app: Arrmate (app)
+9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
+71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
+
+--- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 52ms
+Filmes: page 1, 6 of 6 entries
+[2026-12-29T20:16:08.278455Z] INFO ConfigService: Saved {"apiKey":"***MASKED***","password":"***MASKED***"}
+[2026-12-29T20:16:08.278454Z] ERROR TorrentDownloader: Tracker refused https://[host]/***MASKED***/announce for The.Matrix.1999.1080p
+[2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https://[host]/api?[redacted]
+[2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
+System.IO.FileNotFoundException: Could not find file '/downloads/radarr/Gone.mkv'.
+[2026-12-29T20:13:08.276780Z] WARN IndexerStatusService: Indexer TorrentDay (Prowlarr) is temporarily disabled due to recent failures.
+[2026-12-29T20:11:08.276780Z] INFO Bootstrap: Radarr starting with the Arrmate media lab library.
+
+--- search_logs {"query":"failed","level":"warn"} 166ms
+5 matching entries
+Arrmate [2026-12-29T20:16:25.049817Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
+SocketException: Connection failed (OS Error: No such file or directory, errno = 2), address = /run/user/0/bus, port = 0
+#0      _NativeSocket.startConnect (dart:io-patch/socket_patch.dart:817:35)
+#1      _NativeSocket.connect (dart:io-patch/socket_patch.dart:1142:12)
+#2      _RawSocket.connect (dart:io-patch/socket_patch.dart:2256:26)
+#3      RawSocket.connect (dart:io-patch/socket_patch.dart:31:23)
+#4      DBusClient._openSocket (package:dbus/src/dbus_client.dart:784:31)
+#5      DBusClient._connect (package:dbus/src/dbus_client.dart:804:11)
+#6      DBusClient.callMethod (package:dbus/src/dbus_client.dart:624:11)
+#7      DBusRemoteObject.callMethod (package:dbus/src/dbus_remote_object.dart:188:19)
+#8      WakelockPlusLinuxPlugin.toggle (package:wakelock_plus/src/wakelock_plus_linux_plugin.dart:60:12)
+<asynchronous suspension>
+#9      LogAccessNotifier._keepScreenOn (package:arrmate/presentation/providers/log_access_provider.dart:203:7)
+<asynchronous suspension>
+
+Séries [2026-12-29T20:16:08.278458Z] ERROR XbmcService: Notification failed: http://[host]:8080/jsonrpc timed out
+Filmes [2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https://[host]/api?[redacted]
+Filmes [2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
+System.IO.FileNotFoundException: Could n
+
+--- search_logs {"query":"rss sync 299"} 101ms
+1 matching entries
+Séries [2026-12-29T14:17:08.276780Z] INFO RssSyncService: RSS sync 299 completed
+
+--- search_logs {"query":"hunter2"} 167ms
+0 matching entries
+
+--- search_logs {"query":"arrmate-radarr"} 104ms
+0 matching entries
+
+--- read_logs {"source":"app","page_size":2} 34ms
+Arrmate: page 1, 2 of 66 entries
+[2026-12-29T20:16:39.037152Z] DEBUG Internal: [API] Response: 200 /log
+Body type: _Map<String, dynamic>
+[2026-12-29T20:16:38.984931Z] DEBUG Internal: [API] Request: GET /log
+Query: {page: 2, pageSize: 250}
+Headers: {X-Api-Key: ***MASKED***}
+Body type: none
+
+--- read_logs {"source":"nope"} 17ms ERRO
+Unknown source "nope". Available sources:
+app: Arrmate (app)
+9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
+71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
+
+##### sdk-antigo protocolo 2025-11-25 { name: 'arrmate-logs', version: '1.0.0' }
+tools: list_log_sources, read_logs, search_logs
+app: Arrmate (app)
+9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
+71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
+
+--- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 44ms
+Filmes: page 1, 6 of 6 entries
+[2026-12-29T20:16:08.278455Z] INFO ConfigService: Saved {"apiKey":"***MASKED***","password":"***MASKED***"}
+[2026-12-29T20:16:08.278454Z] ERROR TorrentDownloader: Tracker refused https://[host]/***MASKED***/announce for The.Matrix.1999.1080p
+[2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https://[host]/api?[redacted]
+[2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
+System.IO.FileNotFoundException: Could not find file '/downloads/radarr/Gone.mkv'.
+[2026-12-29T20:13:08.276780Z] WARN IndexerStatusService: Indexer TorrentDay (Prowlarr) is temporarily disabled due to recent failures.
+[2026-12-29T20:11:08.276780Z] INFO Bootstrap: Radarr starting with the Arrmate media lab library.
+
+--- search_logs {"query":"failed","level":"warn"} 99ms
+5 matching entries
+Arrmate [2026-12-29T20:16:25.049817Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
+SocketException: Connection failed (OS Error: No such file or directory, errno = 2), address = /run/user/0/bus, port = 0
+#0      _NativeSocket.startConnect (dart:io-patch/socket_patch.dart:817:35)
+#1      _NativeSocket.connect (dart:io-patch/socket_patch.dart:1142:12)
+#2      _RawSocket.connect (dart:io-patch/socket_patch.dart:2256:26)
+#3      RawSocket.connect (dart:io-patch/socket_patch.dart:31:23)
+#4      DBusClient._openSocket (package:dbus/src/dbus_client.dart:784:31)
+#5      DBusClient._connect (package:dbus/src/dbus_client.dart:804:11)
+#6      DBusClient.callMethod (package:dbus/src/dbus_client.dart:624:11)
+#7      DBusRemoteObject.callMethod (package:dbus/src/dbus_remote_object.dart:188:19)
+#8      WakelockPlusLinuxPlugin.toggle (package:wakelock_plus/src/wakelock_plus_linux_plugin.dart:60:12)
+<asynchronous suspension>
+#9      LogAccessNotifier._keepScreenOn (package:arrmate/presentation/providers/log_access_provider.dart:203:7)
+<asynchronous suspension>
+
+Séries [2026-12-29T20:16:08.278458Z] ERROR XbmcService: Notification failed: http://[host]:8080/jsonrpc timed out
+Filmes [2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https://[host]/api?[redacted]
+Filmes [2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
+System.IO.FileNotFoundException: Could n
+
+--- search_logs {"query":"rss sync 299"} 119ms
+1 matching entries
+Séries [2026-12-29T14:17:08.276780Z] INFO RssSyncService: RSS sync 299 completed
+
+--- search_logs {"query":"hunter2"} 99ms
+0 matching entries
+
+--- search_logs {"query":"arrmate-radarr"} 135ms
+0 matching entries
+
+--- read_logs {"source":"app","page_size":2} 5ms
+Arrmate: page 1, 2 of 92 entries
+[2026-12-29T20:16:39.704880Z] DEBUG Internal: [API] Response: 200 /log
+Body type: _Map<String, dynamic>
+[2026-12-29T20:16:39.651510Z] DEBUG Internal: [API] Request: GET /log
+Query: {page: 2, pageSize: 250}
+Headers: {X-Api-Key: ***MASKED***}
+Body type: none
+
+--- read_logs {"source":"nope"} 5ms ERRO
+Unknown source "nope". Available sources:
+app: Arrmate (app)
+9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
+71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
