@@ -1,0 +1,9 @@
+200 = aceito, 403 e 404 = recusado, 000 = nem conecta
+endereco completo                      200
+sem o codigo                           404
+codigo errado                          404
+so os 6 primeiros caracteres           404
+caminho comum (/mcp)                   404
+pagina web (Origin)                    403
+outro nome de host (DNS rebinding)     403
+depois de Encerrar pelo player         000
