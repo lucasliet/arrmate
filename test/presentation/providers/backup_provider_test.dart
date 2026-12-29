@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arrmate/core/services/backup_file_service.dart';
 import 'package:arrmate/core/services/backup_service.dart';
 import 'package:arrmate/core/services/google_auth.dart';
@@ -93,6 +95,58 @@ void main() {
       verify(() => oauthService.restoreSession()).called(1);
     });
 
+    test(
+      'late OAuth restore cannot overwrite an active file export phase',
+      () async {
+        final oauth = Completer<GoogleAccount?>();
+        final preparation = Completer<BackupPayload>();
+        final fileWrite = Completer<String?>();
+        when(
+          () => oauthService.restoreSession(),
+        ).thenAnswer((_) => oauth.future);
+        when(
+          () => backupService.createPayload(),
+        ).thenAnswer((_) => preparation.future);
+        when(
+          () => fileService.exportBackup(any()),
+        ).thenAnswer((_) => fileWrite.future);
+        createContainer(
+          overrides: [backupConfiguredProvider.overrideWithValue(true)],
+        );
+        final notifier = container.read(backupProvider.notifier);
+        await Future<void>.delayed(Duration.zero);
+        final operation = notifier.exportToFile();
+        expect(
+          container.read(backupProvider).progressPhase,
+          BackupProgressPhase.preparing,
+        );
+        oauth.complete(const GoogleAccount(email: 'mock@example.test'));
+        await Future<void>.delayed(Duration.zero);
+        expect(container.read(backupProvider).isSignedIn, isTrue);
+        expect(container.read(backupProvider).isWorking, isTrue);
+        expect(
+          container.read(backupProvider).progressPhase,
+          BackupProgressPhase.preparing,
+        );
+        final payload = BackupPayload(
+          schema: 1,
+          appVersion: '1',
+          platform: 'linux',
+          createdAt: DateTime.utc(2026),
+          preferences: const {},
+        );
+        preparation.complete(payload);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          container.read(backupProvider).progressPhase,
+          BackupProgressPhase.savingFile,
+        );
+        fileWrite.complete('mock.json');
+        expect(await operation, 'mock.json');
+        expect(container.read(backupProvider).progressPhase, isNull);
+      },
+    );
+
     test('shouldSignInSuccessfully', () async {
       // Given
       createContainer();
@@ -152,6 +206,67 @@ void main() {
         () => driveService.uploadBackup(payload.toEncodedJson()),
       ).called(1);
     });
+
+    test(
+      'reports real foreground backup phases and clears them on failure',
+      () async {
+        createContainer();
+        when(() => oauthService.signIn()).thenAnswer(
+          (_) async => const GoogleAccount(email: 'mock@example.test'),
+        );
+        await container.read(backupProvider.notifier).signIn();
+        final payload = BackupPayload(
+          schema: 1,
+          appVersion: '1',
+          platform: 'linux',
+          createdAt: DateTime.utc(2026),
+          preferences: const {},
+        );
+        final preparation = Completer<BackupPayload>();
+        final upload = Completer<DriveBackupInfo>();
+        when(
+          () => backupService.createPayload(),
+        ).thenAnswer((_) => preparation.future);
+        when(
+          () => driveService.uploadBackup(any()),
+        ).thenAnswer((_) => upload.future);
+        final phases = <BackupProgressPhase?>[];
+        final subscription = container.listen(backupProvider, (previous, next) {
+          if (previous?.progressPhase != next.progressPhase) {
+            phases.add(next.progressPhase);
+          }
+        });
+        addTearDown(subscription.close);
+        final operation = container.read(backupProvider.notifier).backupNow();
+        expect(
+          container.read(backupProvider).progressPhase,
+          BackupProgressPhase.preparing,
+        );
+        preparation.complete(payload);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          container.read(backupProvider).progressPhase,
+          BackupProgressPhase.uploading,
+        );
+        upload.complete(
+          DriveBackupInfo(id: 'fake', modifiedTime: payload.createdAt),
+        );
+        await operation;
+        expect(phases, [
+          BackupProgressPhase.preparing,
+          BackupProgressPhase.uploading,
+          BackupProgressPhase.synchronizing,
+          null,
+        ]);
+        expect(container.read(backupProvider).isWorking, isFalse);
+        when(
+          () => backupService.createPayload(),
+        ).thenThrow(StateError('mock failure'));
+        await container.read(backupProvider.notifier).backupNow();
+        expect(container.read(backupProvider).progressPhase, isNull);
+        expect(container.read(backupProvider).errorKind, isNotNull);
+      },
+    );
 
     test('shouldRefuseBackup_whenSignedOut', () async {
       // Given

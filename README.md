@@ -119,6 +119,9 @@ do not apply to native requests.
   Radarr/Sonarr lack, matched by external ID, unmonitored by default and
   without triggering any search. With Jellyfin configured, the library add
   button offers search or import. Done returns to the corresponding library.
+  Verify existing file links after scanning;
+  automatically match Jellyfin's reported paths under the target root without
+  moving the original files. A saved optional root mapping can resolve different mounts; Jellyfin library metadata suggests the source root only when unambiguous, while the destination is labeled Radarr/Sonarr. Mappings are scoped to each Jellyfin/target pair and selected root. Explicit mappings take precedence and are verified before writing. Existing catalog entries are excluded. Ambiguous roots, unexpected or invalid video paths, and multiple file versions of a movie or episode are rejected before adding the title.
 - **Manual Import**: Match and import files from the queue with file selection
   and quality mapping.
 - **Files & Metadata**: View detailed file information (quality, codecs, size)

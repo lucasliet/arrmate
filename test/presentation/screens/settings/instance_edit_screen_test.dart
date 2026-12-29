@@ -26,7 +26,11 @@ class _DelayedInstancesNotifier extends InstancesNotifier {
   }
 
   @override
-  Future<Instance> validateAndSaveInstance(Instance instance) {
+  Future<Instance> validateAndSaveInstance(
+    Instance instance, {
+    void Function(InstanceSavePhase)? onProgress,
+  }) {
+    onProgress?.call(InstanceSavePhase.validating);
     return saveCompleter.future;
   }
 }

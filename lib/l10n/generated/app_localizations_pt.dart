@@ -5308,6 +5308,200 @@ class AppLocalizationsPt extends AppLocalizations {
   String get operationNotAttempted => 'Não processado';
 
   @override
+  String get jellyfinImportInvalidPath =>
+      'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
+
+  @override
+  String get jellyfinImportMultipleVersions =>
+      'Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
+
+  @override
+  String get jellyfinImportMapping => 'Mapeamento de pastas raiz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Opcional. A importação verifica os caminhos automaticamente. Configure o remapeamento apenas quando montagens diferentes impedirem a correspondência automática.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raiz da biblioteca Jellyfin';
+
+  @override
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raiz mapeada no $service';
+  }
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raiz de destino no $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raiz selecionada no $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada nas configurações do Jellyfin. Edite se necessário.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Não foi possível verificar a raiz do Jellyfin. Informe o prefixo da biblioteca, não o caminho de um título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raiz do Jellyfin salva. Edite se necessário.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Consultando as configurações do Jellyfin. Você pode informar a raiz manualmente.';
+
+  @override
+  String get releasesSearchingIndexers =>
+      'Consultando indexadores por releases…';
+
+  @override
+  String get assistantPreparingReply => 'Preparando uma resposta…';
+
+  @override
+  String get playbackPreparing => 'Preparando reprodução';
+
+  @override
+  String get playbackAuthenticating => 'Autenticando no Jellyfin…';
+
+  @override
+  String get playbackRequestingScan =>
+      'Solicitando uma varredura da biblioteca Jellyfin…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Aguardando o Jellyfin indexar o arquivo…';
+
+  @override
+  String get playbackScanDenied =>
+      'O usuário do Jellyfin não pode iniciar uma varredura';
+
+  @override
+  String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
+
+  @override
+  String get healthProgressChecking => 'Verificando saúde dos servidores…';
+
+  @override
+  String get healthProgressWaiting => 'Aguardando verificações do servidor…';
+
+  @override
+  String get healthPreviousResults => 'Resultados anteriores de saúde';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Consultar novamente o status de $service';
+  }
+
+  @override
+  String get progressSigningIn => 'Entrando…';
+
+  @override
+  String get progressSigningOut => 'Saindo…';
+
+  @override
+  String get progressWorking => 'Processando…';
+
+  @override
+  String get backupProgressPreparing => 'Preparando backup…';
+
+  @override
+  String get backupProgressUploading => 'Enviando backup ao Google Drive…';
+
+  @override
+  String get backupProgressDownloading => 'Baixando backup do Google Drive…';
+
+  @override
+  String get backupProgressChoosingFile => 'Escolha um arquivo de backup…';
+
+  @override
+  String get backupProgressSavingFile => 'Escolha o destino e salve o backup…';
+
+  @override
+  String get backupProgressChecking => 'Verificando conteúdo do backup…';
+
+  @override
+  String get backupProgressRestoring => 'Restaurando configurações e conexões…';
+
+  @override
+  String get backupProgressSynchronizing =>
+      'Atualizando estado do backup e recarregando dados…';
+
+  @override
+  String get instanceProgressAuthenticating => 'Autenticando conexão…';
+
+  @override
+  String get instanceProgressValidating => 'Validando servidor e metadados…';
+
+  @override
+  String get instanceProgressSaving => 'Salvando instância neste dispositivo…';
+
+  @override
+  String get instanceProgressRemovingConnectors =>
+      'Removendo conectores Jellyfin deste dispositivo…';
+
+  @override
+  String get instanceProgressRevokingKey =>
+      'Verificando propriedade e revogando chave de API…';
+
+  @override
+  String get instanceProgressSigningOut =>
+      'Verificando e encerrando sessão Jellyfin…';
+
+  @override
+  String get instanceProgressRemoving =>
+      'Removendo instância neste dispositivo…';
+
+  @override
   String get operationRetryFailedItems => 'Tentar novamente itens com falha';
 
   @override
@@ -10641,6 +10835,200 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get operationNotAttempted => 'Não processado';
+
+  @override
+  String get jellyfinImportInvalidPath =>
+      'O Jellyfin não informou um caminho válido ou mais de uma pasta correspondente foi encontrada na raiz de destino.';
+
+  @override
+  String get jellyfinImportMultipleVersions =>
+      'Foram encontradas várias versões de arquivo para um filme ou episódio. A importação exige um arquivo por filme ou episódio.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'O destino não vê exatamente os arquivos esperados na pasta. Verifique montagens, permissões e mídias extras.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflito de título ou caminho. Os títulos existentes não foram modificados.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'O título pode estar cadastrado, mas a varredura não confirmou todos os arquivos. Verifique o destino e tente novamente nesta importação.';
+
+  @override
+  String get jellyfinImportMapping => 'Mapeamento de pastas raiz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Opcional. A importação verifica os caminhos automaticamente. Configure o remapeamento apenas quando montagens diferentes impedirem a correspondência automática.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raiz da biblioteca Jellyfin';
+
+  @override
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raiz mapeada no $service';
+  }
+
+  @override
+  String get jellyfinImportMappingError =>
+      'Não foi possível ler ou salvar o mapeamento de raízes. Tente novamente antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Caminho informado pelo Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'O mapeamento salvo é inválido. Substitua por raízes válidas ou exclua-o antes de tentar novamente.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raiz de destino no $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raiz selecionada no $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada nas configurações do Jellyfin. Edite se necessário.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'Não foi possível verificar a raiz do Jellyfin. Informe o prefixo da biblioteca, não o caminho de um título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raiz do Jellyfin salva. Edite se necessário.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Consultando as configurações do Jellyfin. Você pode informar a raiz manualmente.';
+
+  @override
+  String get releasesSearchingIndexers =>
+      'Consultando indexadores por releases…';
+
+  @override
+  String get assistantPreparingReply => 'Preparando uma resposta…';
+
+  @override
+  String get playbackPreparing => 'Preparando reprodução';
+
+  @override
+  String get playbackAuthenticating => 'Autenticando no Jellyfin…';
+
+  @override
+  String get playbackRequestingScan =>
+      'Solicitando uma varredura da biblioteca Jellyfin…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Aguardando o Jellyfin indexar o arquivo…';
+
+  @override
+  String get playbackScanDenied =>
+      'O usuário do Jellyfin não pode iniciar uma varredura';
+
+  @override
+  String get playbackPreparingSession => 'Preparando a sessão de reprodução…';
+
+  @override
+  String get healthProgressIndexers => 'Testando indexadores';
+
+  @override
+  String get healthProgressClients => 'Testando clientes de download';
+
+  @override
+  String get healthProgressLoading => 'Carregando estado de saúde';
+
+  @override
+  String get healthProgressCompleted => 'Estado recebido';
+
+  @override
+  String get healthProgressFailed => 'Falha na solicitação';
+
+  @override
+  String get diagnosticsPreviousResults => 'Resultados anteriores';
+
+  @override
+  String get healthProgressStarting => 'Iniciando verificação…';
+
+  @override
+  String get healthProgressChecking => 'Verificando saúde dos servidores…';
+
+  @override
+  String get healthProgressWaiting => 'Aguardando verificações do servidor…';
+
+  @override
+  String get healthPreviousResults => 'Resultados anteriores de saúde';
+
+  @override
+  String healthRetryStatus(String service) {
+    return 'Consultar novamente o status de $service';
+  }
+
+  @override
+  String get progressSigningIn => 'Entrando…';
+
+  @override
+  String get progressSigningOut => 'Saindo…';
+
+  @override
+  String get progressWorking => 'Processando…';
+
+  @override
+  String get backupProgressPreparing => 'Preparando backup…';
+
+  @override
+  String get backupProgressUploading => 'Enviando backup ao Google Drive…';
+
+  @override
+  String get backupProgressDownloading => 'Baixando backup do Google Drive…';
+
+  @override
+  String get backupProgressChoosingFile => 'Escolha um arquivo de backup…';
+
+  @override
+  String get backupProgressSavingFile => 'Escolha o destino e salve o backup…';
+
+  @override
+  String get backupProgressChecking => 'Verificando conteúdo do backup…';
+
+  @override
+  String get backupProgressRestoring => 'Restaurando configurações e conexões…';
+
+  @override
+  String get backupProgressSynchronizing =>
+      'Atualizando estado do backup e recarregando dados…';
+
+  @override
+  String get instanceProgressAuthenticating => 'Autenticando conexão…';
+
+  @override
+  String get instanceProgressValidating => 'Validando servidor e metadados…';
+
+  @override
+  String get instanceProgressSaving => 'Salvando instância neste dispositivo…';
+
+  @override
+  String get instanceProgressRemovingConnectors =>
+      'Removendo conectores Jellyfin deste dispositivo…';
+
+  @override
+  String get instanceProgressRevokingKey =>
+      'Verificando propriedade e revogando chave de API…';
+
+  @override
+  String get instanceProgressSigningOut =>
+      'Verificando e encerrando sessão Jellyfin…';
+
+  @override
+  String get instanceProgressRemoving =>
+      'Removendo instância neste dispositivo…';
 
   @override
   String get operationRetryFailedItems => 'Tentar novamente itens com falha';

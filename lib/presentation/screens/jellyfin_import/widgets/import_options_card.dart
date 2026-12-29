@@ -111,7 +111,9 @@ class ImportOptionsCard extends StatelessWidget {
       key: ValueKey('folder-$rootFolderPath'),
       initialValue: rootFolderPath,
       isExpanded: true,
-      decoration: InputDecoration(labelText: context.l10n.commonRootFolder),
+      decoration: InputDecoration(
+        labelText: context.l10n.jellyfinImportDestinationRoot(serviceName),
+      ),
       items: [
         for (final folder in rootFolders)
           DropdownMenuItem(

@@ -7,6 +7,8 @@ description: Backup e restauração no Google Drive nos apps nativos e via arqui
 
 > **Onde tudo fica:** o backup fica em uma tela própria, a **Backup & Restore** (Configurações → seção "System" → "Backup & Restore", rota `/settings/backup`). Nos apps nativos (Android, iOS, macOS, Windows e Linux) ele guarda as configurações e as instâncias de duas formas: na **pasta privada do app no Google Drive** do próprio usuário (com login Google) ou em um **arquivo JSON local**. Na **versão web** só existe o arquivo local — não há login Google, backup no Drive nem backup automático.
 
+Durante ações manuais, a barra na parte inferior mostra a etapa em execução: preparar, enviar/baixar, escolher destino/arquivo, conferir o backup, restaurar ou atualizar o estado local. A barra é indeterminada porque a transferência não fornece uma porcentagem confiável; o status final indica sucesso ou erro, e a restauração informa as quantidades realmente confirmadas.
+
 ## O que entra no backup — configurações e instâncias
 
 **Onde fica:** Configurações → seção "System" → "Backup & Restore".
