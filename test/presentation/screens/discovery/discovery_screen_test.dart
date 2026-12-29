@@ -1,3 +1,4 @@
+import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/screens/discovery/discovery_screen.dart';
 import 'package:flutter/material.dart';
@@ -134,6 +135,56 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/series');
     },
   );
+
+  for (final type in ['movie', 'series']) {
+    testWidgets('should open the Jellyfin import for $type', (tester) async {
+      final router = GoRouter(
+        initialLocation: '/discover',
+        routes: [
+          GoRoute(
+            path: '/discover',
+            builder: (context, state) => DiscoveryScreen(initialType: type),
+          ),
+          GoRoute(
+            path: '/settings/jellyfin-import',
+            builder: (context, state) =>
+                Text('Import ${state.uri.queryParameters['type']}'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentRadarrInstanceProvider.overrideWithValue(null),
+            currentSonarrInstanceProvider.overrideWithValue(null),
+            currentJellyfinInstanceProvider.overrideWithValue(
+              Instance(type: InstanceType.jellyfin),
+            ),
+          ],
+          child: MaterialApp.router(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            routerConfig: router,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byTooltip('Import from Jellyfin'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import $type'), findsOneWidget);
+    });
+  }
+
+  testWidgets('should not offer the Jellyfin import without Jellyfin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const DiscoveryScreen()));
+
+    expect(find.byTooltip('Import from Jellyfin'), findsNothing);
+  });
 }
 
 Widget _wrap(Widget child) {
@@ -141,6 +192,7 @@ Widget _wrap(Widget child) {
     overrides: [
       currentRadarrInstanceProvider.overrideWithValue(null),
       currentSonarrInstanceProvider.overrideWithValue(null),
+      currentJellyfinInstanceProvider.overrideWithValue(null),
     ],
     child: MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,

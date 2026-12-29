@@ -26,8 +26,12 @@ void main() {
 
     expect(find.text('System Management'), findsOneWidget);
     expect(find.text('Server'), findsOneWidget);
-    expect(find.text('Torrent Protection'), findsOneWidget);
     expect(find.text('Logs'), findsOneWidget);
+    expect(find.text('Import from Jellyfin'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Minimum seeding days'), 200);
+
+    expect(find.text('Torrent Protection'), findsOneWidget);
     expect(find.text('Minimum seeding days'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('App Maintenance'), 200);
@@ -56,6 +60,7 @@ void main() {
           ),
         ),
       );
+      await tester.scrollUntilVisible(find.text('Minimum seeding days'), 200);
       await tester.tap(find.text('Minimum seeding days'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), days);

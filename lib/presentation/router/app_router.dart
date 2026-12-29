@@ -4,6 +4,7 @@ import '../../core/extensions/context_extensions.dart';
 
 import '../../domain/models/models.dart';
 import '../screens/assistant/assistant_screen.dart';
+import '../screens/jellyfin_import/jellyfin_import_screen.dart';
 import '../screens/movies/movies_screen.dart';
 import '../screens/movies/movie_details_screen.dart';
 import '../screens/player/media_player_screen.dart';
@@ -219,6 +220,15 @@ void initializeRouter(String initialLocation) {
               GoRoute(
                 path: 'quality-profiles',
                 builder: (context, state) => const QualityProfilesScreen(),
+              ),
+              GoRoute(
+                path: 'jellyfin-import',
+                builder: (context, state) => JellyfinImportScreen(
+                  initialType:
+                      JellyfinImportType.values
+                          .asNameMap()[state.uri.queryParameters['type']] ??
+                      JellyfinImportType.movie,
+                ),
               ),
               GoRoute(
                 path: 'notifications',

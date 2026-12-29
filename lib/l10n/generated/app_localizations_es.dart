@@ -1183,6 +1183,161 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String jellyfinImportAddedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos añadidos',
+      one: '1 elemento añadido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jellyfinImportCandidateCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos se pueden importar',
+      one: '1 elemento se puede importar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportDone => 'Listo';
+
+  @override
+  String jellyfinImportEmptySubtitle(String service) {
+    return '$service ya tiene todos los elementos con un ID compatible.';
+  }
+
+  @override
+  String get jellyfinImportEmptyTitle => 'Nada que importar';
+
+  @override
+  String jellyfinImportExcludedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos excluidos',
+      one: '1 elemento excluido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportExcludedDuplicate =>
+      'Repetido: otro elemento de Jellyfin tiene el mismo ID';
+
+  @override
+  String jellyfinImportExcludedNoCompatibleId(
+    String service,
+    String providers,
+  ) {
+    return 'Sin ID compatible: $service acepta $providers';
+  }
+
+  @override
+  String get jellyfinImportExcludedNoExternalId => 'Sin ID externo en Jellyfin';
+
+  @override
+  String jellyfinImportExistingCount(int count, String service) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos ya en $service',
+      one: '1 elemento ya en $service',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jellyfinImportFailedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos fallaron',
+      one: '1 elemento falló',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportFinishedTitle => 'Importación finalizada';
+
+  @override
+  String jellyfinImportLoadingCatalog(String service) {
+    return 'Cargando el catálogo de $service…';
+  }
+
+  @override
+  String get jellyfinImportMonitorItems => 'Monitorizar elementos importados';
+
+  @override
+  String get jellyfinImportMonitorOffHint =>
+      'Los elementos se añaden sin monitorización.';
+
+  @override
+  String jellyfinImportMonitorWarning(String service) {
+    return '$service puede descargar estos elementos en cuanto aparezca un lanzamiento.';
+  }
+
+  @override
+  String jellyfinImportNoTarget(String service) {
+    return 'No hay ninguna instancia de $service configurada';
+  }
+
+  @override
+  String get jellyfinImportNotFound =>
+      'No se encontró ningún título con los ID externos de este elemento.';
+
+  @override
+  String jellyfinImportProgress(int done, int total) {
+    return 'Importando: $done de $total';
+  }
+
+  @override
+  String get jellyfinImportRetry => 'Reintentar los que fallaron';
+
+  @override
+  String jellyfinImportRoute(String source, String target) {
+    return 'De $source a $target';
+  }
+
+  @override
+  String jellyfinImportScanProgress(int scanned, int total) {
+    return 'Leyendo la biblioteca de Jellyfin: $scanned de $total';
+  }
+
+  @override
+  String get jellyfinImportSelectItems =>
+      'Selecciona los elementos que quieres importar';
+
+  @override
+  String jellyfinImportSubmit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Importar $count elementos',
+      one: 'Importar 1 elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jellyfinImportSubtitle =>
+      'Añadir películas y series que faltan en Radarr y Sonarr';
+
+  @override
+  String jellyfinImportTargetRemoved(String target) {
+    return '$target ya no está configurado, así que no se pueden reintentar los elementos que fallaron.';
+  }
+
+  @override
+  String get jellyfinImportTitle => 'Importar de Jellyfin';
+
+  @override
   String get jellyfinSetupApiKeyRequired =>
       'Se necesita una API Key de Jellyfin para actualizar la biblioteca automáticamente: introduce una API Key en el campo o inicia sesión con una cuenta de administrador (Basic Auth)';
 

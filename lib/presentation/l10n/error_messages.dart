@@ -5,6 +5,7 @@ import '../../core/network/api_error.dart';
 import '../../core/security/vault_key_store.dart';
 import '../../core/services/file_dialog.dart';
 import '../../core/utils/sensitive_data_redactor.dart';
+import '../../domain/models/models.dart';
 
 /// English message of [UnknownApiError] when a request is cancelled.
 ///
@@ -21,7 +22,8 @@ const _requestCancelledMessage = 'Request cancelled';
 /// download client has its own HTTP client) is translated by
 /// [_describeDioError], and a [FileDialogUnavailableError] gets its own
 /// explanation. A [VaultKeyUnavailable] tells the user the change was not
-/// saved. Any other error falls back to `error.toString()`.
+/// saved, and a [JellyfinImportNotFoundException] that no title matched. Any
+/// other error falls back to `error.toString()`.
 String describeError(Object error, AppLocalizations l10n) {
   if (error is DioException) return _describeDioError(error, l10n);
   if (error is FileDialogUnavailableError) {
@@ -29,6 +31,9 @@ String describeError(Object error, AppLocalizations l10n) {
   }
   if (error is VaultKeyUnavailable) {
     return l10n.errorCredentialVaultUnavailable;
+  }
+  if (error is JellyfinImportNotFoundException) {
+    return l10n.jellyfinImportNotFound;
   }
   if (error is! ApiError) {
     return _presentServerMessage(error.toString(), l10n);

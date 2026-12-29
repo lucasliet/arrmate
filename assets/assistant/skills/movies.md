@@ -1,6 +1,6 @@
 ---
 name: movies
-description: Adicionar/detalhes/editar/deletar filme, discover busca por título ID URL TMDB IMDb, deletar arquivo, purge (remover filme + arquivos + torrents no qBittorrent), import exclusion, buscar release
+description: Adicionar/detalhes/editar/deletar filme, discover busca por título ID URL TMDB IMDb, deletar arquivo, purge (remover filme + arquivos + torrents no qBittorrent), importar do Jellyfin, import exclusion, buscar release
 ---
 
 # Filmes
@@ -83,6 +83,21 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 **Observações:**
 - O tipo de mídia do Discover vem do parâmetro `type` do deep link: `arrmate:///discover?type=movie` ou `arrmate:///search?q=<termo>&type=movie` (o padrão é `movie` quando o parâmetro é omitido).
 - A extração de ID funciona para os formatos de URL mais comuns do IMDb e TMDB.
+
+## Importar do Jellyfin — filmes que faltam no Radarr
+
+**Onde fica:** Configurações → seção "System" → "System Management" → seção "Server" → **"Import from Jellyfin"**, ou o ícone de importar no topo do **Discover** (aparece quando há uma instância Jellyfin).
+
+1. A aba **Movies** lê a biblioteca do Jellyfin aos poucos e lista só o que ainda não está no Radarr.
+2. Escolher **Quality Profile** e **Root Folder**, marcar os itens (ou **"Select all"**) e tocar em **"Import N items"**.
+3. No fim aparece o resumo. **"Retry failed items"** reenvia só os que falharam, com as mesmas opções.
+
+**Observações:**
+- A importação usa o ID externo (TMDB ou IMDb), sem busca por título. Itens sem ID compatível ficam em **"items left out"**, com o motivo. Um filme que só tem TVDB aparece como sem ID compatível, porque o Radarr não aceita esse ID.
+- Os itens entram **sem monitoramento**. **"Monitor imported items"** vem sempre desligado, mesmo que a última adição manual tenha sido monitorada. Ligar monitora só o filme, nunca a coleção. Com ele ligado, o Radarr pode baixar o item quando surgir um lançamento.
+- A importação nunca dispara busca automática e não vincula arquivos que já existem no disco.
+- A data de adição é a do momento da importação, não a do Jellyfin.
+- Sair da tela não interrompe a importação; o resumo continua lá na volta.
 
 ## Detalhes do filme — sinopse arquivos histórico ações
 
