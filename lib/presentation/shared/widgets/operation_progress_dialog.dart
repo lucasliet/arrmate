@@ -5,6 +5,18 @@ import '../../../core/extensions/context_extensions.dart';
 /// Status of an item attempted by an operation.
 enum OperationItemState { pending, verifying, running, succeeded, failed }
 
+/// Cumulative, in-memory outcomes for one logical operation across explicit retries.
+class OperationProgressLedger {
+  /// Original labels in selection order; they never shrink on retry.
+  final List<String> labels;
+  List<OperationItemState> _states;
+
+  /// Creates the ledger for the original selection.
+  OperationProgressLedger(List<String> labels)
+    : labels = List.unmodifiable(labels),
+      _states = List.filled(labels.length, OperationItemState.pending);
+}
+
 /// A modal progress presentation for work whose completion can be observed.
 ///
 /// Each completed item advances the bar exactly once. A single server-side
@@ -13,7 +25,10 @@ enum OperationItemState { pending, verifying, running, succeeded, failed }
 class OperationProgressDialog {
   final NavigatorState _navigator;
   final String title;
-  final List<String> labels;
+  final OperationProgressLedger _ledger;
+
+  /// Original labels of the operation.
+  List<String> get labels => _ledger.labels;
   final ValueNotifier<List<OperationItemState>> _states;
   late final DialogRoute<bool> _route;
   bool _closed = false;
@@ -21,10 +36,8 @@ class OperationProgressDialog {
   bool _retryAvailable = false;
   bool _manualVerification = false;
 
-  OperationProgressDialog._(this._navigator, this.title, this.labels)
-    : _states = ValueNotifier(
-        List.filled(labels.length, OperationItemState.pending),
-      );
+  OperationProgressDialog._(this._navigator, this.title, this._ledger)
+    : _states = ValueNotifier(List.of(_ledger._states));
 
   /// Opens a progress dialog; provide labels only for individually observed
   /// operations (not for a batch processed internally by a remote server).
@@ -32,11 +45,12 @@ class OperationProgressDialog {
     NavigatorState navigator, {
     required String title,
     List<String> labels = const [],
+    OperationProgressLedger? ledger,
   }) {
     final progress = OperationProgressDialog._(
       navigator,
       title,
-      List.unmodifiable(labels),
+      ledger ?? OperationProgressLedger(labels),
     );
     progress._route = DialogRoute<bool>(
       context: navigator.context,
@@ -64,6 +78,7 @@ class OperationProgressDialog {
     if (_closed || !_route.isActive) return;
     final states = [..._states.value];
     states[index] = state;
+    _ledger._states = states;
     _states.value = states;
   }
 
@@ -82,7 +97,7 @@ class OperationProgressDialog {
     _result = message;
     _retryAvailable = retryFailed;
     _manualVerification = manualVerification;
-    _states.value = [
+    _ledger._states = [
       for (final state in _states.value)
         if (state == OperationItemState.running ||
             state == OperationItemState.verifying)
@@ -90,6 +105,7 @@ class OperationProgressDialog {
         else
           state,
     ];
+    _states.value = _ledger._states;
     return await _route.popped ?? false;
   }
 

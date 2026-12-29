@@ -499,6 +499,9 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
               instance.type == InstanceType.sonarr,
         )
         .toList();
+    final ledger = OperationProgressLedger([
+      for (final instance in arrInstances) instance.label,
+    ]);
     var targets = arrInstances;
     var source = saved;
     final l10n = context.l10n;
@@ -515,7 +518,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         final progress = OperationProgressDialog.show(
           navigator,
           title: l10n.instanceLibraryAutoUpdateSetupTitle,
-          labels: [for (final instance in targets) instance.label],
+          ledger: ledger,
         );
         try {
           final outcomes = <int, bool>{};
@@ -525,11 +528,14 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
                 jellyfinInstance: source,
                 instances: targets,
                 onProgress: (index, succeeded) {
+                  final progressIndex = arrInstances.indexWhere(
+                    (original) => original.id == targets[index].id,
+                  );
                   if (succeeded == null) {
-                    progress.start(index);
+                    progress.start(progressIndex);
                   } else {
                     outcomes[index] = succeeded;
-                    progress.finish(index, succeeded: succeeded);
+                    progress.finish(progressIndex, succeeded: succeeded);
                   }
                 },
               );

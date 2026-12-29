@@ -193,12 +193,12 @@ void main() {
           await captureRetryEvidence(tester, '$prefix-blocked');
         } else {
           expect(calls, ['a', 'b', 'b']);
-          expect(find.text('0 of 1 processed'), findsOneWidget);
+          expect(find.text('1 of 2 processed'), findsOneWidget);
           await captureRetryEvidence(tester, '$prefix-running');
           retryGate.complete();
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('1 succeeded · 0 failed'), findsOneWidget);
+          expect(find.text('2 succeeded · 0 failed'), findsOneWidget);
           expect(
             find.textContaining('Fixture Sonarr configured'),
             findsOneWidget,

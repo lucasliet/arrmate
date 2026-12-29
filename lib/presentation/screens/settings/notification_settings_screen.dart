@@ -423,6 +423,9 @@ class _NotificationSettingsScreenState
     final originalSettings =
         settings ?? ref.read(settingsProvider).notifications;
     final results = <NotificationSetupResult>[];
+    final ledger = OperationProgressLedger([
+      for (final instance in instances) instance.label,
+    ]);
     var targets = instances;
     while (mounted) {
       final progress = silent
@@ -430,7 +433,7 @@ class _NotificationSettingsScreenState
           : OperationProgressDialog.show(
               Navigator.of(context, rootNavigator: true),
               title: l10n.notificationSettingsAutoConfiguring,
-              labels: [for (final instance in targets) instance.label],
+              ledger: ledger,
             );
       final failed = <Instance>[];
       final attemptResults = <NotificationSetupResult>[];
@@ -438,13 +441,16 @@ class _NotificationSettingsScreenState
       try {
         for (var index = 0; index < targets.length; index++) {
           final instance = targets[index];
-          progress?.start(index);
+          final progressIndex = instances.indexWhere(
+            (original) => original.id == instance.id,
+          );
+          progress?.start(progressIndex);
           final result = await service.configureInstance(
             instance,
             settings: originalSettings,
           );
           attemptResults.add(result);
-          progress?.finish(index, succeeded: result.isSuccess);
+          progress?.finish(progressIndex, succeeded: result.isSuccess);
           if (!result.isSuccess) failed.add(instance);
         }
       } catch (e, st) {

@@ -45,5 +45,8 @@ when the failed item can be revalidated:
   result and cannot offer per-item retry.
 
 Retry never means rollback or cancellation. Counts represent acknowledged
-work in the current attempt; do not infer physical filesystem state beyond
-the server's reported metadata.
+or verified outcomes across the original selection. Retrying does not drop previous successes or unattempted rows;
+only failed rows can change. A route switch between configured primary and
+alternative URLs uses the current repository for the same logical instance;
+changes to configured URLs, credentials or identity still block writes.
+Do not infer physical filesystem state beyond the server's reported metadata.

@@ -28,6 +28,7 @@ final _radarr = Instance(
   type: InstanceType.radarr,
   label: 'Fixture Radarr',
   url: 'http://radarr.invalid',
+  alternativeUrl: 'http://radarr-alt.invalid',
   apiKey: 'fixture',
 );
 final _sonarr = Instance(
@@ -35,6 +36,7 @@ final _sonarr = Instance(
   type: InstanceType.sonarr,
   label: 'Fixture Sonarr',
   url: 'http://sonarr.invalid',
+  alternativeUrl: 'http://sonarr-alt.invalid',
   apiKey: 'fixture',
 );
 
@@ -62,8 +64,13 @@ void main() {
   for (final movies in [true, false]) {
     for (final scenario in [
       'monitor',
+      'network-monitor',
+      'network-delete',
+      'network-delete-files',
       'already-applied',
       'instance-changed',
+      'credentials-changed',
+      'alternate-config-changed',
       'delete',
       'delete-files',
       'new-file',
@@ -86,6 +93,10 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final mr = _MovieRepo();
         final sr = _SeriesRepo();
+        final mrAlt = _MovieRepo();
+        final srAlt = _SeriesRepo();
+        final alternateWrites = <int>[];
+        final networkScenario = scenario.startsWith('network-');
         final instances = _Instances();
         final ms = TourMockData.movies().take(3).toList();
         final ss = TourMockData.series().take(3).toList();
@@ -159,6 +170,18 @@ void main() {
 
         Future<void> write(int id) async {
           writes.add(id);
+          if (networkScenario) {
+            expect(
+              writes,
+              hasLength(1),
+              reason: 'primary repository must not handle later items',
+            );
+            final instance = movies ? _radarr : _sonarr;
+            instances.replace(
+              instance.copyWith(activeUrl: instance.alternativeUrl),
+            );
+            return;
+          }
           if (id == failedId && !secondFailed) {
             secondFailed = true;
             throw StateError('Fixture refusal');
@@ -257,14 +280,87 @@ void main() {
           singleFileWrites.add(inv.positionalArguments.first as int);
           await retryGate.future;
         });
+        if (networkScenario) {
+          when(mrAlt.getMovies).thenAnswer((_) async => ms);
+          when(srAlt.getSeries).thenAnswer((_) async => ss);
+          when(() => mrAlt.getMovie(any())).thenAnswer(
+            (inv) async => ms.firstWhere(
+              (item) => item.id == inv.positionalArguments.first,
+            ),
+          );
+          when(() => srAlt.getSeriesById(any())).thenAnswer(
+            (inv) async => ss.firstWhere(
+              (item) => item.id == inv.positionalArguments.first,
+            ),
+          );
+          when(
+            () => mrAlt.getMovieFiles(any()),
+          ).thenAnswer((_) async => [fileA]);
+          when(
+            () => srAlt.getSeriesFiles(any()),
+          ).thenAnswer((_) async => [fileA]);
+          Future<void> alternateWrite(int id) async {
+            writes.add(id);
+            alternateWrites.add(id);
+          }
+
+          when(() => mrAlt.updateMovie(any())).thenAnswer((inv) async {
+            final item = inv.positionalArguments.first as Movie;
+            await alternateWrite(item.id);
+            return item;
+          });
+          when(() => srAlt.updateSeries(any())).thenAnswer((inv) async {
+            final item = inv.positionalArguments.first as Series;
+            await alternateWrite(item.id);
+            return item;
+          });
+          when(
+            () => mrAlt.deleteMovie(
+              any(),
+              deleteFiles: false,
+              addExclusion: false,
+            ),
+          ).thenAnswer(
+            (inv) => alternateWrite(inv.positionalArguments.first as int),
+          );
+          when(
+            () => srAlt.deleteSeries(
+              any(),
+              deleteFiles: false,
+              addExclusion: false,
+            ),
+          ).thenAnswer(
+            (inv) => alternateWrite(inv.positionalArguments.first as int),
+          );
+          when(() => mrAlt.deleteMovieFiles(any())).thenAnswer((inv) async {
+            await alternateWrite(inv.positionalArguments.first as int);
+            return 1;
+          });
+          when(() => srAlt.deleteSeriesFiles(any())).thenAnswer((inv) async {
+            await alternateWrite(inv.positionalArguments.first as int);
+            return 1;
+          });
+        }
         await tester.pumpWidget(
           RepaintBoundary(
             key: retryEvidenceCapture,
             child: ProviderScope(
               overrides: [
                 instancesProvider.overrideWith(() => instances),
-                movieRepositoryProvider.overrideWithValue(mr),
-                seriesRepositoryProvider.overrideWithValue(sr),
+                movieRepositoryProvider.overrideWith((ref) {
+                  final active = ref.watch(currentRadarrInstanceProvider);
+                  return networkScenario &&
+                          active?.activeUrl == _radarr.alternativeUrl
+                      ? mrAlt
+                      : mr;
+                }),
+                seriesRepositoryProvider.overrideWith((ref) {
+                  final active = ref.watch(currentSonarrInstanceProvider);
+                  return networkScenario &&
+                          active?.activeUrl == _sonarr.alternativeUrl
+                      ? srAlt
+                      : sr;
+                }),
               ],
               child: MaterialApp(
                 theme: ThemeData(
@@ -303,6 +399,8 @@ void main() {
         await tester.pumpAndSettle();
         if ([
               'delete',
+              'network-delete',
+              'network-delete-files',
               'delete-files',
               'new-file',
               'exclusion',
@@ -316,6 +414,7 @@ void main() {
               ListTile,
               [
                     'delete-files',
+                    'network-delete-files',
                     'new-file',
                     'initial-target-change',
                   ].contains(scenario)
@@ -341,6 +440,20 @@ void main() {
           await tester.tap(find.text('Unmonitor'));
         }
         await tester.pumpAndSettle();
+        if (networkScenario) {
+          expect(writes, selectedOrder);
+          expect(alternateWrites, selectedOrder.skip(1).toList());
+          expect(find.text('3 of 3 processed'), findsOneWidget);
+          expect(find.text('3 succeeded · 0 failed'), findsOneWidget);
+          expect(find.text('Retry failed items'), findsNothing);
+          await captureRetryEvidence(
+            tester,
+            '${movies ? 'movies' : 'series'}-$scenario-complete',
+          );
+          await tester.tap(find.text('Close'));
+          await tester.pumpAndSettle();
+          return;
+        }
         if (scenario == 'initial-target-change') {
           expect(writes, isEmpty);
           expect(singleFileWrites, isEmpty);
@@ -374,12 +487,21 @@ void main() {
           return;
         }
         expect(find.text('Retry failed items'), findsOneWidget);
-        if (scenario == 'instance-changed') {
-          instances.replace(
-            (movies ? _radarr : _sonarr).copyWith(
-              url: 'http://different.invalid',
+        if ([
+          'instance-changed',
+          'credentials-changed',
+          'alternate-config-changed',
+        ].contains(scenario)) {
+          final instance = movies ? _radarr : _sonarr;
+          instances.replace(switch (scenario) {
+            'credentials-changed' => instance.copyWith(
+              apiKey: 'changed-fixture',
             ),
-          );
+            'alternate-config-changed' => instance.copyWith(
+              alternativeUrl: 'http://different-alt.invalid',
+            ),
+            _ => instance.copyWith(url: 'http://different.invalid'),
+          });
         }
         await tester.tap(find.text('Retry failed items'));
         if (scenario == 'delete-files') {
@@ -431,12 +553,23 @@ void main() {
             expect(remainingIds, isNot(contains(failedId)));
             expect(remainingIds, isNot(contains(firstId)));
           }
+          expect(find.text('Not attempted'), findsOneWidget);
+          expect(
+            find.text(
+              absent ? '2 succeeded · 0 failed' : '1 succeeded · 1 failed',
+            ),
+            findsOneWidget,
+          );
           await captureRetryEvidence(tester, '$prefix-verification-result');
+          await tester.tap(find.text('Close'));
+          await tester.pumpAndSettle();
           return;
         }
         if ([
           'already-applied',
           'instance-changed',
+          'credentials-changed',
+          'alternate-config-changed',
           'new-file',
         ].contains(scenario)) {
           expect(writes, [firstId, failedId]);
@@ -449,7 +582,18 @@ void main() {
             ),
             findsOneWidget,
           );
+          expect(find.text('Not attempted'), findsOneWidget);
+          expect(
+            find.text(
+              scenario == 'already-applied'
+                  ? '2 succeeded · 0 failed'
+                  : '1 succeeded · 1 failed',
+            ),
+            findsOneWidget,
+          );
           await captureRetryEvidence(tester, '$prefix-blocked');
+          await tester.tap(find.text('Close'));
+          await tester.pumpAndSettle();
           return;
         }
         if (['delete', 'delete-files'].contains(scenario)) {
@@ -458,12 +602,21 @@ void main() {
           await tester.tap(find.text('Confirm'));
           await tester.pumpAndSettle();
         }
-        expect(find.text('0 of 1 processed'), findsOneWidget);
+        expect(find.text('1 of 3 processed'), findsOneWidget);
         await captureRetryEvidence(tester, '$prefix-running');
         retryGate.complete();
         await tester.pumpAndSettle();
-        expect(find.text('1 of 1 processed'), findsOneWidget);
-        expect(find.text('1 succeeded · 0 failed'), findsOneWidget);
+        expect(find.text('2 of 3 processed'), findsOneWidget);
+        expect(find.text('2 succeeded · 0 failed'), findsOneWidget);
+        expect(find.text('Not attempted'), findsOneWidget);
+        expect(
+          find.text(
+            movies
+                ? ms.firstWhere((item) => item.id == selectedOrder[2]).title
+                : ss.firstWhere((item) => item.id == selectedOrder[2]).title,
+          ),
+          findsWidgets,
+        );
         if (scenario == 'delete-files') {
           expect(writes, [firstId, failedId]);
           expect(singleFileWrites, [20]);

@@ -407,7 +407,11 @@ before creating new widgets or screens:
   Offer an explicit **Retry failed items** action when failures are individually
   known and still pending on the original target. Re-read remote state and
   preserve the original options; exclude successes and unattempted items,
-  reconfirm destructive writes, and block ambiguous or changed targets.
+  reconfirm destructive writes, and block ambiguous or changed targets. Keep
+  the original selection and cumulative outcomes visible across retries,
+  including unattempted items. A switch between configured primary and
+  alternative URLs is not a change of logical instance; use the current
+  repository for the same verified configuration without replaying writes.
 - Preserve explicit confirmations, prevent accidental duplicate submissions
   and close only the operation's own route. Cancellation must not imply
   rollback when remote work cannot be cancelled.
