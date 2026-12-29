@@ -109,7 +109,7 @@ A aba Torrents mostra **todos os torrents do qBittorrent** configurado:
    - **Keep seeding** — exclui só os que já cumpriram o mínimo; os outros continuam no qBittorrent com seus arquivos.
    - **Delete all** — exclui todos os selecionados.
    - Com o mínimo em 0 dias o aviso não aparece.
-7. Snackbar confirma, ex.: **"Deleted 3 torrents and files"** ou **"Deleted 2 torrents and files (kept 1 still seeding)"**. A seleção é limpa ao final; cancelar qualquer um dos diálogos mantém a seleção, e uma exclusão que falha (nada foi removido) também a mantém para tentar de novo.
+7. Durante a exclusão, o diálogo indica que está aguardando a resposta do qBittorrent. A API processa o lote numa chamada só, sem progresso por torrent disponível. Snackbar confirma, ex.: **"Deleted 3 torrents and files"** ou **"Deleted 2 torrents and files (kept 1 still seeding)"**. A seleção é limpa ao final; cancelar qualquer um dos diálogos mantém a seleção, e uma exclusão que falha (nada foi removido) também a mantém para tentar de novo.
 
 **Observações:**
 - A exclusão remove o torrent do qBittorrent **e apaga os arquivos do disco** (não há opção de manter arquivos neste fluxo; para isso use "Remove Torrent" no sheet de detalhes de um torrent).
@@ -182,7 +182,7 @@ A aba Torrents mostra **todos os torrents do qBittorrent** configurado:
      - **Mapeamento automático** aparece (ex: "Season 2, Episode 5" para séries).
    - **Botão "Import"** (azul, topo-direito): importa arquivos selecionados.
 
-8. Tocar **"Import"** para confirmar.
+8. Tocar **"Import"** para confirmar. Um diálogo de progresso indeterminado mostra que aguarda a resposta do servidor, que processa os arquivos em uma única chamada sem contagem observável.
 9. Snackbar confirma **"X file(s) imported successfully"**.
 10. Sheets fecham e você volta à lista de torrents.
 

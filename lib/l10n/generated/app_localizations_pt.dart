@@ -5278,6 +5278,34 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get widgetsUnknownFile => 'Arquivo desconhecido';
+
+  @override
+  String get operationWaitingForServer => 'Aguardando resposta do servidor…';
+
+  @override
+  String operationProgressCount(int completed, int total) {
+    return '$completed de $total processados';
+  }
+
+  @override
+  String operationProgressSummary(int succeeded, int failed) {
+    return '$succeeded concluídos · $failed com falha';
+  }
+
+  @override
+  String get operationPending => 'Pendente';
+
+  @override
+  String get operationRunning => 'Processando';
+
+  @override
+  String get operationSucceeded => 'Concluído';
+
+  @override
+  String get operationFailed => 'Falhou';
+
+  @override
+  String get operationNotAttempted => 'Não processado';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10554,4 +10582,32 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get widgetsUnknownFile => 'Arquivo desconhecido';
+
+  @override
+  String get operationWaitingForServer => 'Aguardando resposta do servidor…';
+
+  @override
+  String operationProgressCount(int completed, int total) {
+    return '$completed de $total processados';
+  }
+
+  @override
+  String operationProgressSummary(int succeeded, int failed) {
+    return '$succeeded concluídos · $failed com falha';
+  }
+
+  @override
+  String get operationPending => 'Pendente';
+
+  @override
+  String get operationRunning => 'Processando';
+
+  @override
+  String get operationSucceeded => 'Concluído';
+
+  @override
+  String get operationFailed => 'Falhou';
+
+  @override
+  String get operationNotAttempted => 'Não processado';
 }

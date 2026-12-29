@@ -172,7 +172,13 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
     BuildContext context,
     Future<BatchActionResult?> Function(BatchActionsHandler handler) action,
   ) async {
-    final handler = BatchActionsHandler(ref);
+    final handler = BatchActionsHandler(
+      ref,
+      itemTitles: {
+        for (final movie in ref.read(moviesProvider).valueOrNull ?? [])
+          movie.id: movie.title,
+      },
+    );
     final result = await action(handler);
     if (!mounted || !context.mounted) return;
     if (result == null) return;

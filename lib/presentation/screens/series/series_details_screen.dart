@@ -16,6 +16,7 @@ import '../../shared/providers/formatted_options_provider.dart';
 import '../../shared/providers/media_preview_details_provider.dart';
 import '../../shared/providers/media_torrents_provider.dart';
 import '../../shared/widgets/batch_action_bar.dart';
+import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../shared/widgets/media_preview_details.dart';
 import '../../shared/widgets/media_torrents_section.dart';
 import '../../shared/widgets/person_library_sheet.dart';
@@ -781,21 +782,16 @@ class SeriesDetailsScreen extends ConsumerWidget {
     if (!context.mounted) return;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonDelete,
     );
 
     try {
       final count = await ref
           .read(seriesMetadataControllerProvider(seriesId))
           .deleteAllFiles();
-      navigator.pop();
+      progress.close();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -806,7 +802,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      navigator.pop();
+      progress.close();
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.seriesDeleteFilesFailed(describeError(e, l10n))),
@@ -893,14 +889,9 @@ class SeriesDetailsScreen extends ConsumerWidget {
     if (action == null || action == SeedingAction.cancel) return;
     if (!context.mounted) return;
 
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonPurge,
     );
 
     try {
@@ -910,7 +901,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
         minimumSeedingSeconds: minimumSeedingDays * 86400,
         approvedCrossSeedHashes: approvedCrossSeedHashes,
       );
-      navigator.pop();
+      progress.close();
       ref.invalidate(seriesProvider);
       ref.read(notificationActionsProvider.notifier).refresh();
       if (context.mounted) {
@@ -924,7 +915,7 @@ class SeriesDetailsScreen extends ConsumerWidget {
         );
       }
     } catch (e) {
-      navigator.pop();
+      progress.close();
       // The series may already be gone from the catalog when the purge fails.
       ref.invalidate(seriesProvider);
       messenger.showSnackBar(
@@ -956,7 +947,6 @@ class _SeasonsSection extends ConsumerStatefulWidget {
 
 class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
   final Set<int> _selectedSeasons = {};
-  bool _isLoadingVisible = false;
 
   bool get _isSelecting => _selectedSeasons.isNotEmpty;
 
@@ -990,7 +980,11 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final controller = ref.read(seriesControllerProvider(series.id));
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonUnmonitor,
+      labels: const [],
+    );
     try {
       final selectedSeasons = _selectedSeasons.toSet();
       await controller.setSeasonsMonitored(
@@ -998,16 +992,16 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         selectedSeasons,
         monitored: false,
       );
+      progress.close();
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.seriesUnmonitoredSeasons(_selectedSeasons.length)),
         ),
       );
     } catch (e) {
+      progress.close();
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.commonErrorWithDetails(describeError(e, l10n))),
@@ -1032,22 +1026,32 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     if (confirmed != true) return;
     if (!mounted) return;
 
-    _showLoading(navigator);
+    final seasons = _selectedSeasons.toList();
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.seriesDeleteFilesForSeasons(seasons.length),
+      labels: [for (final season in seasons) l10n.formatSeason(season)],
+    );
     try {
       var filesDeleted = 0;
-      for (final seasonNumber in _selectedSeasons.toList()) {
+      for (var index = 0; index < seasons.length; index++) {
+        final seasonNumber = seasons[index];
+        progress.start(index);
         filesDeleted += await metadataController.deleteAllFiles(
           seasonNumber: seasonNumber,
         );
+        progress.finish(index);
       }
+      await progress.showResult(l10n.seriesDeletedFilesCount(filesDeleted));
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.seriesDeletedFilesCount(filesDeleted))),
       );
     } catch (e) {
+      await progress.showResult(
+        l10n.seriesDeleteFilesFailed(describeError(e, l10n)),
+      );
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.seriesDeleteFilesFailed(describeError(e, l10n))),
@@ -1126,15 +1130,29 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     final controller = ref.read(seriesControllerProvider(series.id));
     final navigator = Navigator.of(context);
 
-    _showLoading(navigator);
+    final seasons = _selectedSeasons.toList();
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonAutomaticSearch,
+      labels: [for (final season in seasons) l10n.formatSeason(season)],
+    );
     try {
       await Future.wait(
-        _selectedSeasons.map(
-          (seasonNumber) => controller.seasonAutomaticSearch(seasonNumber),
-        ),
+        seasons.asMap().entries.map((entry) async {
+          progress.start(entry.key);
+          try {
+            await controller.seasonAutomaticSearch(entry.value);
+            progress.finish(entry.key);
+          } catch (_) {
+            progress.finish(entry.key, succeeded: false);
+            rethrow;
+          }
+        }),
+      );
+      await progress.showResult(
+        l10n.seriesSearchStartedForSeasons(seasons.length),
       );
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -1143,8 +1161,10 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         ),
       );
     } catch (e) {
+      await progress.showResult(
+        l10n.seriesSearchFailed(describeError(e, l10n)),
+      );
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.seriesSearchFailed(describeError(e, l10n))),
@@ -1308,11 +1328,18 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     if (!mounted) return;
 
     final purgedSeasons = _selectedSeasons.toList();
-    _showLoading(navigator);
+    final seasons = _selectedSeasons.toList();
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.seriesPurgeSeasonsTitle(seasons.length),
+      labels: [for (final season in seasons) l10n.formatSeason(season)],
+    );
     try {
       var filesDeleted = 0;
       final hashesDeleted = <String>{};
-      for (final seasonNumber in purgedSeasons) {
+      for (var index = 0; index < purgedSeasons.length; index++) {
+        final seasonNumber = purgedSeasons[index];
+        progress.start(index);
         final result = await purgeService.purgeSeason(
           series.id,
           seasonNumber,
@@ -1323,13 +1350,20 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
           scopeEpisodeIds: scopeEpisodeIds,
           approvedSharedPackHashes: approvedSharedPackHashes,
         );
+        progress.finish(index);
         filesDeleted += result.mediaFilesDeleted;
         hashesDeleted
           ..addAll(result.torrentHashesDeleted)
           ..addAll(result.crossSeedDuplicatesDeleted);
       }
+      await progress.showResult(
+        l10n.seriesPurgedSeasonsSummary(
+          seasons.length,
+          filesDeleted,
+          hashesDeleted.length,
+        ),
+      );
       if (!mounted) return;
-      _hideLoading(navigator);
       ref.read(notificationActionsProvider.notifier).refresh();
       messenger.showSnackBar(
         SnackBar(
@@ -1343,8 +1377,8 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         ),
       );
     } catch (e) {
+      await progress.showResult(l10n.seriesPurgeFailed(describeError(e, l10n)));
       if (!mounted) return;
-      _hideLoading(navigator);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.seriesPurgeFailed(describeError(e, l10n)))),
       );
@@ -1378,26 +1412,6 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         ],
       ),
     );
-  }
-
-  void _showLoading(NavigatorState navigator) {
-    if (_isLoadingVisible || !navigator.mounted) return;
-    _isLoadingVisible = true;
-    showDialog(
-      context: navigator.context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
-    ).whenComplete(() => _isLoadingVisible = false);
-  }
-
-  void _hideLoading(NavigatorState navigator) {
-    if (!_isLoadingVisible || !navigator.mounted) return;
-    _isLoadingVisible = false;
-    navigator.pop();
   }
 
   @override

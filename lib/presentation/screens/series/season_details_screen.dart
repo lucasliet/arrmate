@@ -10,6 +10,7 @@ import 'package:arrmate/presentation/providers/instances_provider.dart';
 import 'package:arrmate/presentation/widgets/common_widgets.dart';
 import 'package:arrmate/presentation/shared/widgets/releases_sheet.dart';
 import 'package:arrmate/presentation/shared/widgets/seeding_warning_dialog.dart';
+import 'package:arrmate/presentation/shared/widgets/operation_progress_dialog.dart';
 import 'package:arrmate/presentation/screens/series/providers/season_episodes_provider.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_metadata_provider.dart';
 import 'package:arrmate/presentation/screens/series/providers/series_provider.dart';
@@ -157,21 +158,16 @@ class SeasonDetailsScreen extends ConsumerWidget {
     if (confirm != true) return;
 
     if (!context.mounted) return;
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      Navigator.of(context),
+      title: l10n.commonDelete,
     );
 
     try {
       final count = await ref
           .read(seriesMetadataControllerProvider(series.id))
           .deleteAllFiles(seasonNumber: season.seasonNumber);
-      if (context.mounted) Navigator.of(context).pop();
+      progress.close();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -184,7 +180,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
         );
       }
     } catch (e) {
-      if (context.mounted) Navigator.of(context).pop();
+      progress.close();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -364,14 +360,9 @@ class SeasonDetailsScreen extends ConsumerWidget {
     if (action == null || action == SeedingAction.cancel) return;
     if (!context.mounted) return;
 
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonPurge,
     );
 
     try {
@@ -385,7 +376,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
         scopeEpisodeIds: scopeEpisodeIds,
         approvedSharedPackHashes: approvedSharedPackHashes,
       );
-      if (context.mounted) navigator.pop();
+      progress.close();
       ref.read(notificationActionsProvider.notifier).refresh();
       if (context.mounted) {
         messenger.showSnackBar(
@@ -400,7 +391,7 @@ class SeasonDetailsScreen extends ConsumerWidget {
         );
       }
     } catch (e) {
-      if (context.mounted) navigator.pop();
+      progress.close();
       if (context.mounted) {
         messenger.showSnackBar(
           SnackBar(

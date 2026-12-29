@@ -259,7 +259,7 @@ Use o **Purge** quando quiser remover completamente um filme **e** liberar o esp
    - Botões: "Cancel" e "Purge" (botão vermelho).
 5. Tocar **"Purge"** para confirmar.
 6. Se algum torrent tiver semeado **menos** que os "Minimum seeding days" configurados, aparece o diálogo **"Torrents still seeding"** listando esses torrents, com as opções "Cancel" (aborta tudo), "Keep seeding" (remove o filme e os arquivos, mas mantém esses torrents) e "Delete all" (apaga tudo). Ver `system.md` → "Proteção de torrents".
-7. Um **indicador de progresso** (spinner circular) aparece centralizado enquanto o fluxo completo roda — não feche o app durante a operação.
+7. Um diálogo com o título da operação e barra indeterminada informa que aguarda o servidor; a API não expõe percentual do trabalho interno. Aguarde o resultado.
 8. Snackbar confirma `Movie purged.` seguido de um resumo multi-linha:
    - `Queue items: N` — itens removidos da fila do Radarr.
    - `Media files: N` — arquivos de mídia que o filme tinha (contados antes da remoção no Radarr).

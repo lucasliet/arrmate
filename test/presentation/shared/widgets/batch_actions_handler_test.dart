@@ -207,6 +207,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Confirm'));
       await tester.pumpAndSettle();
+      final close = find.text('Close');
+      if (close.evaluate().isNotEmpty) {
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('movies: should report the partial result and refresh the '
@@ -341,6 +346,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Confirm'));
       await tester.pumpAndSettle();
+      final close = find.text('Close');
+      if (close.evaluate().isNotEmpty) {
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('should delete without the seeding warning when the minimum '

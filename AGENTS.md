@@ -382,6 +382,31 @@ before creating new widgets or screens:
 - **Images**: Cache patterns, placeholders, fallbacks
 - **Best Practices**: Spacing rules, theme usage, Riverpod patterns
 
+### Progress and loading feedback
+
+- A spinner alone is appropriate for a short fetch, thumbnail or simple
+  control; it is not sufficient feedback for a user-triggered long-running,
+  destructive, multi-step or batch operation.
+- Use the shared `OperationProgressDialog` for blocking operations, or an
+  equivalent inline progress surface when the user can continue working.
+  Show the operation title, current stage, observed completed/total count when
+  available, item states and the final result. Keep existing content during
+  read-only refreshes when possible.
+- Progress must be based on observed work, not elapsed time or invented
+  percentages. If the server processes one opaque request, show an explicit
+  indeterminate waiting stage. Distinguish request accepted from work
+  completed on the server. Show recoverable errors, partial results and
+  unattempted items separately; never retry destructive writes automatically.
+- Preserve explicit confirmations, prevent accidental duplicate submissions
+  and close only the operation's own route. Cancellation must not imply
+  rollback when remote work cannot be cancelled.
+- Follow the detailed loading policy in `DESIGN_GUIDELINE.md`. For every
+  modified user-facing flow, test its real entry point using isolated mocks
+  and attach evidence of the in-progress state and final outcome (including
+  representative failure/partial results). A screenshot of the shared
+  component alone is not evidence for all integrations. Identify any
+  unverified flows, and update matching assistant skills and documentation.
+
 ## Feature Parity
 
 - **Consistency**: When implementing features for **Movies (Radarr)**, always

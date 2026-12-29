@@ -19,6 +19,7 @@ import '../../shared/providers/person_library_provider.dart';
 import '../../shared/widgets/media_preview_details.dart';
 import '../../shared/widgets/person_library_sheet.dart';
 import '../../shared/widgets/releases_sheet.dart';
+import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../shared/widgets/seeding_warning_dialog.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/media/poster_viewer.dart';
@@ -559,21 +560,16 @@ class MovieDetailsScreen extends ConsumerWidget {
     if (!context.mounted) return;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonDelete,
     );
 
     try {
       final count = await ref
           .read(movieMetadataControllerProvider(movieId))
           .deleteAllFiles();
-      navigator.pop();
+      progress.close();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -584,7 +580,7 @@ class MovieDetailsScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      navigator.pop();
+      progress.close();
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.moviesDeleteFilesFailed(describeError(e, l10n))),
@@ -668,14 +664,9 @@ class MovieDetailsScreen extends ConsumerWidget {
     if (action == null || action == SeedingAction.cancel) return;
     if (!context.mounted) return;
 
-    showDialog(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.commonPurge,
     );
 
     try {
@@ -685,7 +676,7 @@ class MovieDetailsScreen extends ConsumerWidget {
         minimumSeedingSeconds: minimumSeedingDays * 86400,
         approvedCrossSeedHashes: approvedCrossSeedHashes,
       );
-      navigator.pop();
+      progress.close();
       ref.invalidate(moviesProvider);
       ref.read(notificationActionsProvider.notifier).refresh();
       if (context.mounted) {
@@ -699,7 +690,7 @@ class MovieDetailsScreen extends ConsumerWidget {
         );
       }
     } catch (e) {
-      navigator.pop();
+      progress.close();
       // The movie may already be gone from the catalog when the purge fails.
       ref.invalidate(moviesProvider);
       messenger.showSnackBar(

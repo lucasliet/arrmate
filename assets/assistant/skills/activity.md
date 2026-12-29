@@ -74,7 +74,7 @@ A aba Queue mostra itens **atualmente sendo baixados** no Radarr/Sonarr:
    - **Botão "Import"** (azul, no topo-direito) — habilitado apenas se há arquivos selecionados.
 
 7. **Selecionar arquivos** tocando nos checkboxes (geralmente todos estão pré-selecionados).
-8. Tocar **"Import"** para confirmar.
+8. Tocar **"Import"** para confirmar. Um diálogo de progresso indeterminado mostra que aguarda a resposta do servidor, que processa os arquivos em uma única chamada sem contagem observável.
 9. Snackbar confirma **"X file(s) imported successfully"**.
 10. A tela volta à fila, e o item desaparece (já foi importado).
 

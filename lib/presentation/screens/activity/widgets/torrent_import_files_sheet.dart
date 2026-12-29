@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/operation_progress_dialog.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
@@ -67,13 +68,7 @@ class _TorrentImportFilesSheetState
                   if (_fileMappings.isNotEmpty)
                     TextButton(
                       onPressed: _isImporting ? null : _handleImport,
-                      child: _isImporting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(context.l10n.commonImport),
+                      child: Text(context.l10n.commonImport),
                     ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -375,6 +370,10 @@ class _TorrentImportFilesSheetState
     }
 
     setState(() => _isImporting = true);
+    final progress = OperationProgressDialog.show(
+      Navigator.of(context),
+      title: context.l10n.commonImport,
+    );
 
     try {
       final controller = ref.read(
@@ -384,6 +383,7 @@ class _TorrentImportFilesSheetState
         _fileMappings.values.toList(),
         torrentHash: widget.torrent.hash,
       );
+      progress.close();
 
       if (mounted) {
         final message = context.l10n.torrentImportFilesImported(
@@ -393,6 +393,7 @@ class _TorrentImportFilesSheetState
         context.showSnackBar(message);
       }
     } catch (e) {
+      progress.close();
       if (mounted) {
         setState(() => _isImporting = false);
         context.showErrorSnackBar(

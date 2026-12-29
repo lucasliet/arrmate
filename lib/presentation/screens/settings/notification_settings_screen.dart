@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/logger_service.dart';
 import '../../../core/services/remote_notification_setup_service.dart';
@@ -409,14 +410,14 @@ class _NotificationSettingsScreenState
       return;
     }
 
-    if (!silent) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        useRootNavigator: true,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
-    } else {
+    final progress = silent
+        ? null
+        : OperationProgressDialog.show(
+            Navigator.of(context, rootNavigator: true),
+            title: l10n.notificationSettingsAutoConfiguring,
+            labels: [for (final instance in instances) instance.label],
+          );
+    if (silent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.notificationSettingsAutoConfiguring),
@@ -429,12 +430,15 @@ class _NotificationSettingsScreenState
     final results = <NotificationSetupResult>[];
 
     try {
-      for (final instance in instances) {
+      for (var index = 0; index < instances.length; index++) {
+        final instance = instances[index];
+        progress?.start(index);
         final result = await service.configureInstance(
           instance,
           settings: settings,
         );
         results.add(result);
+        progress?.finish(index, succeeded: result.isSuccess);
       }
     } catch (e, st) {
       logger.error(
@@ -448,9 +452,7 @@ class _NotificationSettingsScreenState
         ),
       );
     } finally {
-      if (!silent && mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
+      progress?.close();
     }
 
     if (!mounted) return;

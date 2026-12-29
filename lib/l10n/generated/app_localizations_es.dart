@@ -5198,4 +5198,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetsUnknownFile => 'Archivo desconocido';
+
+  @override
+  String get operationWaitingForServer => 'Esperando respuesta del servidor…';
+
+  @override
+  String operationProgressCount(int completed, int total) {
+    return '$completed de $total procesados';
+  }
+
+  @override
+  String operationProgressSummary(int succeeded, int failed) {
+    return '$succeeded completados · $failed fallidos';
+  }
+
+  @override
+  String get operationPending => 'Pendiente';
+
+  @override
+  String get operationRunning => 'Procesando';
+
+  @override
+  String get operationSucceeded => 'Completado';
+
+  @override
+  String get operationFailed => 'Error';
+
+  @override
+  String get operationNotAttempted => 'No intentado';
 }

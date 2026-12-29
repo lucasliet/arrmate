@@ -16,6 +16,7 @@ import '../../screens/activity/providers/qbittorrent_provider.dart';
 import '../../screens/movies/providers/movies_provider.dart';
 import '../../screens/series/providers/series_provider.dart';
 import 'seeding_warning_dialog.dart';
+import 'operation_progress_dialog.dart';
 
 /// Result of a batch action, carrying a user-facing summary message and
 /// whether the catalog list should be refreshed.
@@ -44,9 +45,10 @@ class BatchActionResult {
 /// `null` when the user cancels.
 class BatchActionsHandler {
   final WidgetRef _ref;
-  bool _isLoadingVisible = false;
 
-  BatchActionsHandler(this._ref);
+  final Map<int, String> itemTitles;
+
+  BatchActionsHandler(this._ref, {this.itemTitles = const {}});
 
   /// Batch-deletes movies from Radarr.
   ///
@@ -74,38 +76,59 @@ class BatchActionsHandler {
     if (options == null) return null;
     if (!context.mounted) return null;
 
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
+      labels: _movieLabels(movieIds),
+    );
 
     var deleted = 0;
     try {
-      for (final id in movieIds) {
-        if (!context.mounted) return null;
+      for (var index = 0; index < movieIds.length; index++) {
+        final id = movieIds[index];
+        progress.start(index);
+        if (!context.mounted) {
+          progress.close();
+          return null;
+        }
         await repository.deleteMovie(
           id,
           deleteFiles: deleteFiles,
           addExclusion: options.addExclusion,
         );
         deleted++;
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(moviesProvider);
-      return BatchActionResult(
-        message: deleteFiles
-            ? l10n.sharedBatchDeletedMoviesAndFiles(deleted)
-            : l10n.sharedBatchDeletedMovies(deleted),
-        refreshCatalog: true,
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: deleteFiles
+              ? l10n.sharedBatchDeletedMoviesAndFiles(deleted)
+              : l10n.sharedBatchDeletedMovies(deleted),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeleteMoviesPartial(
-          deleted,
-          movieIds.length,
-          describeError(e, l10n),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(moviesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeleteMoviesPartial(
+            deleted,
+            movieIds.length,
+            describeError(e, l10n),
+          ),
+          refreshCatalog: deleted > 0,
         ),
-        refreshCatalog: deleted > 0,
       );
     }
   }
@@ -131,25 +154,47 @@ class BatchActionsHandler {
     if (confirmed != true) return null;
     if (!context.mounted) return null;
 
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchDeleteMovieFilesTitle(movieIds.length),
+      labels: _movieLabels(movieIds),
+    );
 
     var filesDeleted = 0;
     try {
-      for (final id in movieIds) {
-        if (!context.mounted) return null;
+      for (var index = 0; index < movieIds.length; index++) {
+        final id = movieIds[index];
+        progress.start(index);
+        if (!context.mounted) {
+          progress.close();
+          return null;
+        }
         filesDeleted += await repository.deleteMovieFiles(id);
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeletedFiles(filesDeleted),
-        refreshCatalog: true,
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(moviesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeletedFiles(filesDeleted),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(moviesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
+        ),
       );
     }
   }
@@ -232,7 +277,11 @@ class BatchActionsHandler {
       );
     }
     if (!context.mounted) return null;
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchPurgeMoviesTitle(movieIds.length),
+      labels: _movieLabels(movieIds),
+    );
 
     try {
       final result = await purgeService.purgeMovies(
@@ -240,28 +289,45 @@ class BatchActionsHandler {
         action: action,
         minimumSeedingSeconds: minimumSeedingDays * 86400,
         approvedCrossSeedHashes: approvedCrossSeedHashes,
+        onProgress: (index, succeeded) {
+          if (succeeded == null) {
+            progress.start(index);
+          } else {
+            progress.finish(index, succeeded: succeeded);
+          }
+        },
       );
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(moviesProvider);
       _ref.read(notificationActionsProvider.notifier).refresh();
-      return BatchActionResult(
-        message: _purgeMessage(
-          l10n,
-          result,
-          total: movieIds.length,
-          purgedLabel: l10n.sharedBatchPurgedMovies(movieIds.length),
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: _purgeMessage(
+            l10n,
+            result,
+            total: movieIds.length,
+            purgedLabel: l10n.sharedBatchPurgedMovies(movieIds.length),
+          ),
+          refreshCatalog: true,
         ),
-        refreshCatalog: true,
       );
     } catch (e) {
       // Catalog entries may be gone already, so the list must not keep them.
       _ref.invalidate(moviesProvider);
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchPurgeFailed(describeError(e, l10n)),
-        refreshCatalog: true,
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchPurgeFailed(describeError(e, l10n)),
+          refreshCatalog: true,
+        ),
       );
     }
   }
@@ -303,33 +369,51 @@ class BatchActionsHandler {
 
     final navigator = Navigator.of(context);
     if (!context.mounted) return null;
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
+      labels: movies.map((movie) => movie.title).toList(),
+    );
 
     var updated = 0;
     try {
-      for (final movie in movies) {
+      for (var index = 0; index < movies.length; index++) {
+        final movie = movies[index];
+        progress.start(index);
         await repository.updateMovie(movie.copyWith(monitored: monitored));
         updated++;
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(moviesProvider);
-      return BatchActionResult(
-        message: monitored
-            ? l10n.sharedBatchMonitoredMovies(updated)
-            : l10n.sharedBatchUnmonitoredMovies(updated),
-        refreshCatalog: true,
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: monitored
+              ? l10n.sharedBatchMonitoredMovies(updated)
+              : l10n.sharedBatchUnmonitoredMovies(updated),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchUpdateMoviesPartial(
-          updated,
-          movies.length,
-          describeError(e, l10n),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(moviesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchUpdateMoviesPartial(
+            updated,
+            movies.length,
+            describeError(e, l10n),
+          ),
+          refreshCatalog: updated > 0,
         ),
-        refreshCatalog: updated > 0,
       );
     }
   }
@@ -358,38 +442,59 @@ class BatchActionsHandler {
     if (options == null) return null;
     if (!context.mounted) return null;
 
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
+      labels: _seriesLabels(seriesIds),
+    );
 
     var deleted = 0;
     try {
-      for (final id in seriesIds) {
-        if (!context.mounted) return null;
+      for (var index = 0; index < seriesIds.length; index++) {
+        final id = seriesIds[index];
+        progress.start(index);
+        if (!context.mounted) {
+          progress.close();
+          return null;
+        }
         await repository.deleteSeries(
           id,
           deleteFiles: deleteFiles,
           addExclusion: options.addExclusion,
         );
         deleted++;
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(seriesProvider);
-      return BatchActionResult(
-        message: deleteFiles
-            ? l10n.sharedBatchDeletedSeriesAndFiles(deleted)
-            : l10n.sharedBatchDeletedSeries(deleted),
-        refreshCatalog: true,
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: deleteFiles
+              ? l10n.sharedBatchDeletedSeriesAndFiles(deleted)
+              : l10n.sharedBatchDeletedSeries(deleted),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeleteSeriesPartial(
-          deleted,
-          seriesIds.length,
-          describeError(e, l10n),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(seriesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeleteSeriesPartial(
+            deleted,
+            seriesIds.length,
+            describeError(e, l10n),
+          ),
+          refreshCatalog: deleted > 0,
         ),
-        refreshCatalog: deleted > 0,
       );
     }
   }
@@ -413,25 +518,47 @@ class BatchActionsHandler {
     if (confirmed != true) return null;
     if (!context.mounted) return null;
 
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchDeleteSeriesFilesTitle(seriesIds.length),
+      labels: _seriesLabels(seriesIds),
+    );
 
     var filesDeleted = 0;
     try {
-      for (final id in seriesIds) {
-        if (!context.mounted) return null;
+      for (var index = 0; index < seriesIds.length; index++) {
+        final id = seriesIds[index];
+        progress.start(index);
+        if (!context.mounted) {
+          progress.close();
+          return null;
+        }
         filesDeleted += await repository.deleteSeriesFiles(id);
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeletedFiles(filesDeleted),
-        refreshCatalog: true,
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(seriesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeletedFiles(filesDeleted),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(seriesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchDeleteFilesFailed(describeError(e, l10n)),
+        ),
       );
     }
   }
@@ -514,7 +641,11 @@ class BatchActionsHandler {
       );
     }
     if (!context.mounted) return null;
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedBatchPurgeSeriesTitle(seriesIds.length),
+      labels: _seriesLabels(seriesIds),
+    );
 
     try {
       final result = await purgeService.purgeSeriesList(
@@ -522,28 +653,45 @@ class BatchActionsHandler {
         action: action,
         minimumSeedingSeconds: minimumSeedingDays * 86400,
         approvedCrossSeedHashes: approvedCrossSeedHashes,
+        onProgress: (index, succeeded) {
+          if (succeeded == null) {
+            progress.start(index);
+          } else {
+            progress.finish(index, succeeded: succeeded);
+          }
+        },
       );
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(seriesProvider);
       _ref.read(notificationActionsProvider.notifier).refresh();
-      return BatchActionResult(
-        message: _purgeMessage(
-          l10n,
-          result,
-          total: seriesIds.length,
-          purgedLabel: l10n.sharedBatchPurgedSeries(seriesIds.length),
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: _purgeMessage(
+            l10n,
+            result,
+            total: seriesIds.length,
+            purgedLabel: l10n.sharedBatchPurgedSeries(seriesIds.length),
+          ),
+          refreshCatalog: true,
         ),
-        refreshCatalog: true,
       );
     } catch (e) {
       // Catalog entries may be gone already, so the list must not keep them.
       _ref.invalidate(seriesProvider);
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchPurgeFailed(describeError(e, l10n)),
-        refreshCatalog: true,
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchPurgeFailed(describeError(e, l10n)),
+          refreshCatalog: true,
+        ),
       );
     }
   }
@@ -564,33 +712,51 @@ class BatchActionsHandler {
 
     final navigator = Navigator.of(context);
     if (!context.mounted) return null;
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
+      labels: seriesList.map((series) => series.title).toList(),
+    );
 
     var updated = 0;
     try {
-      for (final series in seriesList) {
+      for (var index = 0; index < seriesList.length; index++) {
+        final series = seriesList[index];
+        progress.start(index);
         await repository.updateSeries(series.copyWith(monitored: monitored));
         updated++;
+        progress.finish(index);
       }
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
       _ref.invalidate(seriesProvider);
-      return BatchActionResult(
-        message: monitored
-            ? l10n.sharedBatchMonitoredSeries(updated)
-            : l10n.sharedBatchUnmonitoredSeries(updated),
-        refreshCatalog: true,
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: monitored
+              ? l10n.sharedBatchMonitoredSeries(updated)
+              : l10n.sharedBatchUnmonitoredSeries(updated),
+          refreshCatalog: true,
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedBatchUpdateSeriesPartial(
-          updated,
-          seriesList.length,
-          describeError(e, l10n),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      _ref.invalidate(seriesProvider);
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedBatchUpdateSeriesPartial(
+            updated,
+            seriesList.length,
+            describeError(e, l10n),
+          ),
+          refreshCatalog: updated > 0,
         ),
-        refreshCatalog: updated > 0,
       );
     }
   }
@@ -664,7 +830,11 @@ class BatchActionsHandler {
     }
     if (!context.mounted) return null;
 
-    _showLoading(navigator);
+    final progress = OperationProgressDialog.show(
+      navigator,
+      title: l10n.sharedTorrentsDeleteTitle(toDelete.length),
+      labels: const [],
+    );
 
     try {
       await _ref
@@ -673,21 +843,39 @@ class BatchActionsHandler {
             toDelete.map((t) => t.hash).toList(),
             deleteFiles: true,
           );
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: kept > 0
-            ? l10n.sharedTorrentsDeletedKept(toDelete.length, kept)
-            : l10n.sharedTorrentsDeleted(toDelete.length),
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: kept > 0
+              ? l10n.sharedTorrentsDeletedKept(toDelete.length, kept)
+              : l10n.sharedTorrentsDeleted(toDelete.length),
+        ),
       );
     } catch (e) {
-      if (!context.mounted) return null;
-      _hideLoading(navigator);
-      return BatchActionResult(
-        message: l10n.sharedTorrentsDeleteFailed(describeError(e, l10n)),
-        keepSelection: true,
+      if (!context.mounted) {
+        progress.close();
+        return null;
+      }
+      return _showResult(
+        progress,
+        BatchActionResult(
+          message: l10n.sharedTorrentsDeleteFailed(describeError(e, l10n)),
+          keepSelection: true,
+        ),
       );
     }
+  }
+
+  Future<BatchActionResult> _showResult(
+    OperationProgressDialog progress,
+    BatchActionResult result,
+  ) async {
+    await progress.showResult(result.message);
+    return result;
   }
 
   // ---- helpers -----------------------------------------------------------
@@ -798,25 +986,13 @@ class BatchActionsHandler {
     );
   }
 
-  void _showLoading(NavigatorState navigator) {
-    if (_isLoadingVisible || !navigator.mounted) return;
-    _isLoadingVisible = true;
-    showDialog(
-      context: navigator.context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator()),
-      ),
-    ).whenComplete(() => _isLoadingVisible = false);
-  }
+  List<String> _movieLabels(List<int> ids) => [
+    for (final id in ids) itemTitles[id] ?? '#$id',
+  ];
 
-  void _hideLoading(NavigatorState navigator) {
-    if (!_isLoadingVisible || !navigator.mounted) return;
-    _isLoadingVisible = false;
-    navigator.pop();
-  }
+  List<String> _seriesLabels(List<int> ids) => [
+    for (final id in ids) itemTitles[id] ?? '#$id',
+  ];
 }
 
 class _BatchDeleteOptions {

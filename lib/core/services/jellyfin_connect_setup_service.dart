@@ -86,9 +86,12 @@ class JellyfinConnectSetupService {
   /// when omitted, the first configured instance of type [InstanceType.jellyfin]
   /// is used. [instances] overrides the configured instance list (used by
   /// tests). One failing *arr instance never aborts the others.
+  /// [onProgress] reports the start (null) or outcome (true/false) of each
+  /// target in source order, after credentials are resolved.
   Future<List<NotificationSetupResult>> configureForAllArrInstances({
     Instance? jellyfinInstance,
     List<Instance>? instances,
+    void Function(int index, bool? succeeded)? onProgress,
   }) async {
     final source = instances ?? _instancesSource();
     jellyfinInstance ??= source
@@ -120,14 +123,16 @@ class JellyfinConnectSetupService {
 
     final serverApiKey = await _resolveServerApiKey(jellyfinInstance);
     final results = <NotificationSetupResult>[];
-    for (final arrInstance in arrInstances) {
-      results.add(
-        await _configureArrInstance(
-          arrInstance,
-          jellyfinInstance: jellyfinInstance,
-          resolvedServerApiKey: serverApiKey,
-        ),
+    for (var index = 0; index < arrInstances.length; index++) {
+      final arrInstance = arrInstances[index];
+      onProgress?.call(index, null);
+      final result = await _configureArrInstance(
+        arrInstance,
+        jellyfinInstance: jellyfinInstance,
+        resolvedServerApiKey: serverApiKey,
       );
+      results.add(result);
+      onProgress?.call(index, result.isSuccess);
     }
     return results;
   }

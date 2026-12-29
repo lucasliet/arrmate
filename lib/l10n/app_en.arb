@@ -3224,5 +3224,15 @@
       }
     }
   },
-  "widgetsUnknownFile": "Unknown File"
+  "widgetsUnknownFile": "Unknown File",
+  "operationWaitingForServer": "Waiting for server response…",
+  "operationProgressCount": "{completed} of {total} processed",
+  "@operationProgressCount": {"placeholders": {"completed": {"type": "int"}, "total": {"type": "int"}}},
+  "operationProgressSummary": "{succeeded} succeeded · {failed} failed",
+  "@operationProgressSummary": {"placeholders": {"succeeded": {"type": "int"}, "failed": {"type": "int"}}},
+  "operationPending": "Pending",
+  "operationRunning": "Processing",
+  "operationSucceeded": "Completed",
+  "operationFailed": "Failed",
+  "operationNotAttempted": "Not attempted"
 }
