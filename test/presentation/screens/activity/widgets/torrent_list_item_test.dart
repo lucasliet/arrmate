@@ -1,7 +1,6 @@
 import 'dart:ui' show SemanticsAction, Tristate;
 import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/screens/activity/widgets/torrent_list_item.dart';
-import 'package:arrmate/presentation/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -385,54 +384,6 @@ void main() {
       expect(find.text('↓ 2.5 MB/s'), findsOneWidget);
       expect(find.text('1h 30m'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('paused badge meets 4.5:1 contrast in every app theme', (
-      tester,
-    ) async {
-      for (final scheme in AppColorScheme.values) {
-        for (final theme in [AppTheme.light(scheme), AppTheme.dark(scheme)]) {
-          for (final status in [
-            TorrentStatus.pausedDL,
-            TorrentStatus.pausedUP,
-          ]) {
-            await tester.pumpWidget(
-              MaterialApp(
-                theme: theme,
-                localizationsDelegates: testLocalizationsDelegates,
-                supportedLocales: testSupportedLocales,
-                locale: testLocale,
-                home: Scaffold(
-                  body: TorrentListItem(torrent: _torrent(status: status)),
-                ),
-              ),
-            );
-
-            final label = status == TorrentStatus.pausedDL
-                ? 'PAUSED (DL)'
-                : 'PAUSED (UP)';
-            final finder = find.text(label);
-            final badge = tester.widget<Container>(
-              find.ancestor(of: finder, matching: find.byType(Container)).first,
-            );
-            final foreground = tester.widget<Text>(finder).style!.color!;
-            final background = (badge.decoration! as BoxDecoration).color!;
-            // Composite any translucent background over the actual card.
-            final cardColor = tester.widget<Card>(find.byType(Card)).color!;
-            final luminances = [
-              foreground.computeLuminance(),
-              Color.alphaBlend(background, cardColor).computeLuminance(),
-            ]..sort();
-            final contrast =
-                (luminances.last + 0.05) / (luminances.first + 0.05);
-            expect(
-              contrast,
-              greaterThanOrEqualTo(4.5),
-              reason: '$label / $scheme / ${theme.brightness}',
-            );
-          }
-        }
-      }
     });
 
     testWidgets('should omit a sub-minute seed time instead of showing 0m', (

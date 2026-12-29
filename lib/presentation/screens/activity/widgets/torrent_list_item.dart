@@ -4,6 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
+import 'torrent_status_badge.dart';
 
 class TorrentListItem extends StatelessWidget {
   final Torrent torrent;
@@ -134,7 +135,11 @@ class TorrentListItem extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  _buildStatusBadge(context),
+                  TorrentStatusBadge(
+                    status: torrent.status,
+                    colors: _statusColors(context),
+                    isCompact: true,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -323,13 +328,14 @@ class TorrentListItem extends StatelessWidget {
         icon = Icons.question_mark;
     }
 
+    final colors = _statusColors(context);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: _statusBackground(context),
+        color: colors.background,
         shape: BoxShape.circle,
       ),
-      child: Icon(icon, color: _statusForeground(context), size: 20),
+      child: Icon(icon, color: colors.foreground, size: 20),
     );
   }
 
@@ -441,29 +447,14 @@ class TorrentListItem extends StatelessWidget {
 
   // Paused remains visually neutral, but uses the theme's contrasting
   // opaque surface/foreground pair rather than a fixed mid-grey on a tint.
-  Color _statusForeground(BuildContext context) => torrent.status.isPaused
-      ? context.colorScheme.onSurface
-      : torrent.status.color;
-
-  Color _statusBackground(BuildContext context) => torrent.status.isPaused
-      ? context.colorScheme.surfaceContainerHighest
-      : torrent.status.color.withValues(alpha: 0.1);
-
-  Widget _buildStatusBadge(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: _statusBackground(context),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        torrent.status.localizedLabel(context.l10n).toUpperCase(),
-        style: context.textTheme.labelSmall?.copyWith(
-          color: _statusForeground(context),
-          fontWeight: FontWeight.bold,
-          fontSize: 10,
-        ),
-      ),
-    );
+  TorrentStatusColors _statusColors(BuildContext context) {
+    final scheme = context.colorScheme;
+    if (torrent.status.isPaused) {
+      return (
+        background: scheme.surfaceContainerHighest,
+        foreground: scheme.onSurface,
+      );
+    }
+    return torrentStatusColors(torrent.status.color, scheme.surfaceContainer);
   }
 }
