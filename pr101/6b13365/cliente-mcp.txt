@@ -5,7 +5,7 @@ app: Arrmate (app)
 9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
 71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
 
---- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 52ms
+--- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 45ms
 Filmes: page 1, 6 of 6 entries
 [2026-12-29T20:16:08.278455Z] INFO ConfigService: Saved {"apiKey":"***MASKED***","password":"***MASKED***"}
 [2026-12-29T20:16:08.278454Z] ERROR TorrentDownloader: Tracker refused https://[host]/***MASKED***/announce for The.Matrix.1999.1080p
@@ -15,9 +15,9 @@ System.IO.FileNotFoundException: Could not find file '/downloads/radarr/Gone.mkv
 [2026-12-29T20:13:08.276780Z] WARN IndexerStatusService: Indexer TorrentDay (Prowlarr) is temporarily disabled due to recent failures.
 [2026-12-29T20:11:08.276780Z] INFO Bootstrap: Radarr starting with the Arrmate media lab library.
 
---- search_logs {"query":"failed","level":"warn"} 166ms
+--- search_logs {"query":"failed","level":"warn"} 163ms
 5 matching entries
-Arrmate [2026-12-29T20:16:25.049817Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
+Arrmate [2026-12-29T20:27:53.634977Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
 SocketException: Connection failed (OS Error: No such file or directory, errno = 2), address = /run/user/0/bus, port = 0
 #0      _NativeSocket.startConnect (dart:io-patch/socket_patch.dart:817:35)
 #1      _NativeSocket.connect (dart:io-patch/socket_patch.dart:1142:12)
@@ -37,26 +37,26 @@ Filmes [2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https
 Filmes [2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
 System.IO.FileNotFoundException: Could n
 
---- search_logs {"query":"rss sync 299"} 101ms
+--- search_logs {"query":"rss sync 299"} 69ms
 1 matching entries
 Séries [2026-12-29T14:17:08.276780Z] INFO RssSyncService: RSS sync 299 completed
 
---- search_logs {"query":"hunter2"} 167ms
+--- search_logs {"query":"hunter2"} 113ms
 0 matching entries
 
---- search_logs {"query":"arrmate-radarr"} 104ms
+--- search_logs {"query":"arrmate-radarr"} 127ms
 0 matching entries
 
---- read_logs {"source":"app","page_size":2} 34ms
-Arrmate: page 1, 2 of 66 entries
-[2026-12-29T20:16:39.037152Z] DEBUG Internal: [API] Response: 200 /log
+--- read_logs {"source":"app","page_size":2} 6ms
+Arrmate: page 1, 2 of 62 entries
+[2026-12-29T20:28:06.523571Z] DEBUG Internal: [API] Response: 200 /log
 Body type: _Map<String, dynamic>
-[2026-12-29T20:16:38.984931Z] DEBUG Internal: [API] Request: GET /log
+[2026-12-29T20:28:06.514739Z] DEBUG Internal: [API] Request: GET /log
 Query: {page: 2, pageSize: 250}
 Headers: {X-Api-Key: ***MASKED***}
 Body type: none
 
---- read_logs {"source":"nope"} 17ms ERRO
+--- read_logs {"source":"nope"} 31ms ERRO
 Unknown source "nope". Available sources:
 app: Arrmate (app)
 9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
@@ -68,7 +68,7 @@ app: Arrmate (app)
 9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)
 71fca565-a9d5-4bba-b70e-0bddbfacf89b: Séries (Sonarr)
 
---- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 44ms
+--- read_logs {"source":"9367b806-88e9-4764-85d1-35fd1a170b6e","page_size":6} 91ms
 Filmes: page 1, 6 of 6 entries
 [2026-12-29T20:16:08.278455Z] INFO ConfigService: Saved {"apiKey":"***MASKED***","password":"***MASKED***"}
 [2026-12-29T20:16:08.278454Z] ERROR TorrentDownloader: Tracker refused https://[host]/***MASKED***/announce for The.Matrix.1999.1080p
@@ -78,9 +78,9 @@ System.IO.FileNotFoundException: Could not find file '/downloads/radarr/Gone.mkv
 [2026-12-29T20:13:08.276780Z] WARN IndexerStatusService: Indexer TorrentDay (Prowlarr) is temporarily disabled due to recent failures.
 [2026-12-29T20:11:08.276780Z] INFO Bootstrap: Radarr starting with the Arrmate media lab library.
 
---- search_logs {"query":"failed","level":"warn"} 99ms
+--- search_logs {"query":"failed","level":"warn"} 96ms
 5 matching entries
-Arrmate [2026-12-29T20:16:25.049817Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
+Arrmate [2026-12-29T20:27:53.634977Z] WARNING Internal: [LogAccess] Could not change the screen wakelock
 SocketException: Connection failed (OS Error: No such file or directory, errno = 2), address = /run/user/0/bus, port = 0
 #0      _NativeSocket.startConnect (dart:io-patch/socket_patch.dart:817:35)
 #1      _NativeSocket.connect (dart:io-patch/socket_patch.dart:1142:12)
@@ -100,26 +100,26 @@ Filmes [2026-12-29T20:16:08.278451Z] WARN HttpIndexerBase: Request failed: https
 Filmes [2026-12-29T20:14:08.276780Z] ERROR DownloadedItemsImportService: Import failed for a download that no longer exists in the client.
 System.IO.FileNotFoundException: Could n
 
---- search_logs {"query":"rss sync 299"} 119ms
+--- search_logs {"query":"rss sync 299"} 140ms
 1 matching entries
 Séries [2026-12-29T14:17:08.276780Z] INFO RssSyncService: RSS sync 299 completed
 
---- search_logs {"query":"hunter2"} 99ms
+--- search_logs {"query":"hunter2"} 114ms
 0 matching entries
 
---- search_logs {"query":"arrmate-radarr"} 135ms
+--- search_logs {"query":"arrmate-radarr"} 97ms
 0 matching entries
 
 --- read_logs {"source":"app","page_size":2} 5ms
 Arrmate: page 1, 2 of 92 entries
-[2026-12-29T20:16:39.704880Z] DEBUG Internal: [API] Response: 200 /log
+[2026-12-29T20:28:07.189201Z] DEBUG Internal: [API] Response: 200 /log
 Body type: _Map<String, dynamic>
-[2026-12-29T20:16:39.651510Z] DEBUG Internal: [API] Request: GET /log
+[2026-12-29T20:28:07.180298Z] DEBUG Internal: [API] Request: GET /log
 Query: {page: 2, pageSize: 250}
 Headers: {X-Api-Key: ***MASKED***}
 Body type: none
 
---- read_logs {"source":"nope"} 5ms ERRO
+--- read_logs {"source":"nope"} 4ms ERRO
 Unknown source "nope". Available sources:
 app: Arrmate (app)
 9367b806-88e9-4764-85d1-35fd1a170b6e: Filmes (Radarr)

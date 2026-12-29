@@ -1,9 +1,0 @@
-200 = aceito, 403 = recusado, 000 = nem conecta
-cliente na rede local                    200
-página web (Origin)                     403
-página web (Origin nula)                403
-nome de host trocado (DNS rebinding)     403
-por 127.0.0.1                            000
-por outra interface (192.0.2.2)          000
-depois de Encerrar acesso                000
-aberto de novo, mesmo endereço          200
