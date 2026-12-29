@@ -137,45 +137,49 @@ void main() {
   );
 
   for (final type in ['movie', 'series']) {
-    testWidgets('should open the Jellyfin import for $type', (tester) async {
-      final router = GoRouter(
-        initialLocation: '/discover',
-        routes: [
-          GoRoute(
-            path: '/discover',
-            builder: (context, state) => DiscoveryScreen(initialType: type),
-          ),
-          GoRoute(
-            path: '/settings/jellyfin-import',
-            builder: (context, state) =>
-                Text('Import ${state.uri.queryParameters['type']}'),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            currentRadarrInstanceProvider.overrideWithValue(null),
-            currentSonarrInstanceProvider.overrideWithValue(null),
-            currentJellyfinInstanceProvider.overrideWithValue(
-              Instance(type: InstanceType.jellyfin),
+    testWidgets(
+      'should not expose a duplicate Jellyfin import icon for $type',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/discover',
+          routes: [
+            GoRoute(
+              path: '/discover',
+              builder: (context, state) => DiscoveryScreen(initialType: type),
+            ),
+            GoRoute(
+              path: '/settings/jellyfin-import',
+              builder: (context, state) =>
+                  Text('Import ${state.uri.queryParameters['type']}'),
             ),
           ],
-          child: MaterialApp.router(
-            localizationsDelegates: testLocalizationsDelegates,
-            supportedLocales: testSupportedLocales,
-            locale: testLocale,
-            routerConfig: router,
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currentRadarrInstanceProvider.overrideWithValue(null),
+              currentSonarrInstanceProvider.overrideWithValue(null),
+              currentJellyfinInstanceProvider.overrideWithValue(
+                Instance(type: InstanceType.jellyfin),
+              ),
+            ],
+            child: MaterialApp.router(
+              localizationsDelegates: testLocalizationsDelegates,
+              supportedLocales: testSupportedLocales,
+              locale: testLocale,
+              routerConfig: router,
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.byTooltip('Import from Jellyfin'));
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Import $type'), findsOneWidget);
-    });
+        expect(find.byTooltip('Import from Jellyfin'), findsNothing);
+        expect(find.byIcon(Icons.library_add_outlined), findsNothing);
+        expect(router.routeInformationProvider.value.uri.path, '/discover');
+      },
+    );
   }
 
   testWidgets('should not offer the Jellyfin import without Jellyfin', (

@@ -915,6 +915,10 @@
     }
   },
   "jellyfinImportTitle": "Import from Jellyfin",
+  "mediaAddSearchMovie": "Search for a movie",
+  "mediaAddSearchSeries": "Search for a series",
+  "mediaAddImportMovies": "Add movies missing from Radarr",
+  "mediaAddImportSeries": "Add series missing from Sonarr",
   "jellyfinSetupApiKeyRequired": "Jellyfin API key required for automatic library updates: set an API key in the field, or sign in with an administrator account (Add Basic Auth)",
   "jellyfinSetupNoConnection": "No Jellyfin connection configured in Arrmate.",
   "jellyfinSetupNotArrInstance": "{name} is not a Radarr or Sonarr instance.",

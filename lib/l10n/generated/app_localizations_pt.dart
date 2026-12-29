@@ -1352,6 +1352,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get jellyfinImportTitle => 'Importar do Jellyfin';
 
   @override
+  String get mediaAddSearchMovie => 'Buscar filme';
+
+  @override
+  String get mediaAddSearchSeries => 'Buscar série';
+
+  @override
+  String get mediaAddImportMovies => 'Adicionar filmes que faltam no Radarr';
+
+  @override
+  String get mediaAddImportSeries => 'Adicionar séries que faltam no Sonarr';
+
+  @override
   String get jellyfinSetupApiKeyRequired =>
       'API Key do Jellyfin necessária para atualizar a biblioteca automaticamente: informe uma API Key no campo ou entre com uma conta de administrador (Basic Auth)';
 
@@ -6606,6 +6618,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get jellyfinImportTitle => 'Importar do Jellyfin';
+
+  @override
+  String get mediaAddSearchMovie => 'Buscar filme';
+
+  @override
+  String get mediaAddSearchSeries => 'Buscar série';
+
+  @override
+  String get mediaAddImportMovies => 'Adicionar filmes que faltam no Radarr';
+
+  @override
+  String get mediaAddImportSeries => 'Adicionar séries que faltam no Sonarr';
 
   @override
   String get jellyfinSetupApiKeyRequired =>

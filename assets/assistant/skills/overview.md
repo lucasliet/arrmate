@@ -11,12 +11,13 @@ Arrmate é um app mobile companion para gerenciar servidores **Radarr** (filmes)
 
 Funcionalidades principais:
 - Biblioteca de filmes e séries: navegar, buscar, filtrar, ordenar, selecionar em lote, monitorar/desmonitorar e deletar.
-- **Discover:** Open with **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. It starts in the originating media type and supports titles, TMDB/IMDb/TVDB IDs, URLs, debounced search, sorting, and "Hide already added".
+- **Discover:** Open with **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. When Jellyfin is configured, the add button opens a choice between search and Import from Jellyfin; without Jellyfin it opens Discover directly. Discover starts in the originating media type and supports titles, TMDB/IMDb/TVDB IDs, URLs, debounced search, sorting, and "Hide already added".
 - Adicionar novos filmes e séries via busca online no Radarr/Sonarr.
 - Busca manual de releases (grab interativo) com filtro e seleção.
 - Calendário de próximos lançamentos e episódios, com **filtros** (instância, tipo, monitorados, estreias, ocultar especiais).
 - Monitoramento de fila de downloads e histórico de atividade.
 - Cliente qBittorrent integrado: listar, pausar, retomar, remover, adicionar torrents.
+- **Import from Jellyfin:** add movies/series missing from Radarr/Sonarr via the library add menu or System Management. The import summary offers retry and Done returns to the corresponding library. See movies.md and series.md.
 - **Jellyfin Streaming:** player de vídeo integrado que reproduz filmes e episódios direto do Jellyfin, com trilhas de áudio/legenda, qualidade (quando disponível) e abrir em player externo. Pareamento automático da biblioteca (caminho → provider IDs → scan/refresh sob demanda) e sincronização de progresso ("Continue Watching") com login e senha via Basic Auth (Advanced Settings); com API key, reproduz sem gravar estado de assistido. O conector automático mantém o catálogo do Jellyfin atualizado a cada import do Radarr/Sonarr (detalhes em `instances.md`).
 - **System Management:** tela única (Configurações → System → System Management) que reúne Logs, Health, Connection Diagnostics, System Overview, Quality Profiles, dias mínimos de seeding, Version History, limpar cache de imagens e resetar configurações.
 - **Connection Diagnostics:** teste de endpoints, latência, traces de requisições e export de relatório sanitizado (System Management → Server → Connection Diagnostics).

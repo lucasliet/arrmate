@@ -2195,6 +2195,30 @@ abstract class AppLocalizations {
   /// **'Import from Jellyfin'**
   String get jellyfinImportTitle;
 
+  /// No description provided for @mediaAddSearchMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a movie'**
+  String get mediaAddSearchMovie;
+
+  /// No description provided for @mediaAddSearchSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a series'**
+  String get mediaAddSearchSeries;
+
+  /// No description provided for @mediaAddImportMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Add movies missing from Radarr'**
+  String get mediaAddImportMovies;
+
+  /// No description provided for @mediaAddImportSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Add series missing from Sonarr'**
+  String get mediaAddImportSeries;
+
   /// No description provided for @jellyfinSetupApiKeyRequired.
   ///
   /// In en, this message translates to:

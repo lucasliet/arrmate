@@ -1323,6 +1323,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jellyfinImportTitle => 'Import from Jellyfin';
 
   @override
+  String get mediaAddSearchMovie => 'Search for a movie';
+
+  @override
+  String get mediaAddSearchSeries => 'Search for a series';
+
+  @override
+  String get mediaAddImportMovies => 'Add movies missing from Radarr';
+
+  @override
+  String get mediaAddImportSeries => 'Add series missing from Sonarr';
+
+  @override
   String get jellyfinSetupApiKeyRequired =>
       'Jellyfin API key required for automatic library updates: set an API key in the field, or sign in with an administrator account (Add Basic Auth)';
 

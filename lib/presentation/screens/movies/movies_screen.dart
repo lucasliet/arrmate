@@ -8,6 +8,7 @@ import '../../providers/instances_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../shared/widgets/batch_action_bar.dart';
 import '../../shared/widgets/batch_actions_handler.dart';
+import '../../shared/widgets/media_add_menu.dart';
 import '../../tour/app_tour_keys.dart';
 import '../../tour/tour_mock_data.dart';
 import '../../tour/tour_mockup_provider.dart';
@@ -390,7 +391,12 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
           floatingActionButton: _isSelecting || isWide
               ? null
               : FloatingActionButton(
-                  onPressed: () => context.push('/discover?type=movie'),
+                  onPressed: () => showMediaAddMenu(
+                    context,
+                    type: JellyfinImportType.movie,
+                    hasJellyfin:
+                        ref.read(currentJellyfinInstanceProvider) != null,
+                  ),
                   child: const Icon(Icons.add),
                 ),
         );
@@ -492,7 +498,11 @@ class _MoviesScreenState extends ConsumerState<MoviesScreen> {
       if (isWide) ...[
         const SizedBox(width: 8),
         FilledButton.icon(
-          onPressed: () => context.push('/discover?type=movie'),
+          onPressed: () => showMediaAddMenu(
+            context,
+            type: JellyfinImportType.movie,
+            hasJellyfin: ref.read(currentJellyfinInstanceProvider) != null,
+          ),
           icon: const Icon(Icons.add),
           label: Text(context.l10n.moviesAddMovieButton),
         ),

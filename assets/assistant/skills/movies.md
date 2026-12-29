@@ -7,13 +7,13 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 
 ## Adicionar filme — buscar e cadastrar no Radarr
 
-**Location:** **Movies** → **"Add movie"** in the wide toolbar, or **"+"** in the bottom-right corner on compact layouts. Both open **Discover** in movie mode.
+**Location:** **Movies** → **"Add movie"** in the wide toolbar, or **"+"** in the bottom-right corner on compact layouts. With Jellyfin configured, choose **Search for a movie** or **Import from Jellyfin**. Without Jellyfin, both open **Discover** in movie mode directly.
 
-> **Shortcut:** Both add controls open **Discover** in movie mode. See the discovery section below for title, ID, or URL search.
+> **Shortcut:** Choose **Search for a movie** in the add menu when Jellyfin is configured; otherwise the add control opens Discover directly. See the discovery section below for title, ID, or URL search.
 
 **Passo a passo:**
 1. Open **Movies** in bottom navigation or the sidebar.
-2. Select **"Add movie"** in the wide toolbar, or the **"+"** floating button on compact layouts.
+2. Select **"Add movie"** in the wide toolbar, or the **"+"** floating button on compact layouts. If Jellyfin is configured, choose **Search for a movie**.
 3. Abre a tela **Discover** com AppBar "Add Movie" e ícone **X** ("Close") à direita para sair.
 4. No campo **"Search"**, digite o título do filme (ex: "Inception", "The Matrix").
 5. A busca roda sozinha com debounce enquanto você digita; pressionar Enter dispara a busca imediatamente.
@@ -44,9 +44,9 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 
 ## Adicionar via Discover — busca por título ID ou URL
 
-**Location:** **Movies** → **"Add movie"** in the wide toolbar, or **"+"** in the bottom-right corner on compact layouts. Both open **Discover** in movie mode.
+**Location:** **Movies** → **"Add movie"** in the wide toolbar, or **"+"** in the bottom-right corner on compact layouts. With Jellyfin configured, choose **Search for a movie** or **Import from Jellyfin**. Without Jellyfin, both open **Discover** in movie mode directly.
 
-**Discover** opens in the media type of the originating library. Use **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. To change media type, open the other library first. Search accepts titles, identifiers, and URLs.
+**Discover** opens in the media type of the originating library. Use **"Add movie"** / **"Add series"** in wide toolbars or **"+"** in compact layouts. Choose the search option when the add menu appears. To change media type, open the other library first. Search accepts titles, identifiers, and URLs.
 
 **Layout da tela:**
 - **AppBar** com título "Add Movie" e ícone **X** ("Close").
@@ -86,11 +86,11 @@ description: Adicionar/detalhes/editar/deletar filme, discover busca por título
 
 ## Importar do Jellyfin — filmes que faltam no Radarr
 
-**Onde fica:** Configurações → seção "System" → "System Management" → seção "Server" → **"Import from Jellyfin"**, ou o ícone de importar no topo do **Discover** (aparece quando há uma instância Jellyfin).
+**Onde fica:** Configurações → seção "System" → "System Management" → seção "Server" → **"Import from Jellyfin"**, ou na aba **Filmes** → botão **+ / Add movie** → **Import from Jellyfin** (aparece quando há uma instância Jellyfin).
 
 1. A aba **Movies** lê a biblioteca do Jellyfin aos poucos e lista só o que ainda não está no Radarr.
 2. Escolher **Quality Profile** e **Root Folder**, marcar os itens (ou **"Select all"**) e tocar em **"Import N items"**.
-3. No fim aparece o resumo. **"Retry failed items"** reenvia só os que falharam, com as mesmas opções.
+3. No fim aparece o resumo. **"Retry failed items"** reenvia só os que falharam, com as mesmas opções. **"Done"** retorna à biblioteca de filmes com os itens atualizados.
 
 **Observações:**
 - A importação usa o ID externo (TMDB ou IMDb), sem busca por título. Itens sem ID compatível ficam em **"items left out"**, com o motivo. Um filme que só tem TVDB aparece como sem ID compatível, porque o Radarr não aceita esse ID.

@@ -117,7 +117,8 @@ do not apply to native requests.
   like grabs, imports, and failures.
 - **Import from Jellyfin**: Add the movies and series Jellyfin has and
   Radarr/Sonarr lack, matched by external ID, unmonitored by default and
-  without triggering any search.
+  without triggering any search. With Jellyfin configured, the library add
+  button offers search or import. Done returns to the corresponding library.
 - **Manual Import**: Match and import files from the queue with file selection
   and quality mapping.
 - **Files & Metadata**: View detailed file information (quality, codecs, size)

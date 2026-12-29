@@ -34,14 +34,14 @@ class AssistantKnowledgeService {
       id: 'movies',
       title: 'Filmes',
       description:
-          'Adicionar/detalhes/editar/deletar filme, deletar arquivo, buscar release, Discover',
+          'Adicionar/detalhes/editar/deletar filme, deletar arquivo, buscar release, Discover, importar do Jellyfin, import movies from Jellyfin, importar películas desde Jellyfin',
       assetPath: 'assets/assistant/skills/movies.md',
     ),
     AssistantSkill(
       id: 'series',
       title: 'Séries',
       description:
-          'Adicionar/detalhes/episódios/editar/deletar série, deletar arquivo, Discover',
+          'Adicionar/detalhes/episódios/editar/deletar série, deletar arquivo, Discover, importar do Jellyfin, import series from Jellyfin, importar series desde Jellyfin',
       assetPath: 'assets/assistant/skills/series.md',
     ),
     AssistantSkill(
@@ -88,7 +88,7 @@ class AssistantKnowledgeService {
       id: 'system',
       title: 'Sistema',
       description:
-          'Logs, health, perfis de qualidade, sobre o app, System Management, dias mínimos de seeding, limpar cache de imagens, resetar configurações',
+          'Logs, health, perfis de qualidade, sobre o app, System Management, dias mínimos de seeding, limpar cache de imagens, resetar configurações, importar do Jellyfin, import from Jellyfin, importar desde Jellyfin',
       assetPath: 'assets/assistant/skills/system.md',
     ),
     AssistantSkill(
