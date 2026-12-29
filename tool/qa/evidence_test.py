@@ -109,11 +109,21 @@ class EvidenceSafetyTests(unittest.TestCase):
 class WorkflowGateTests(unittest.TestCase):
     def test_every_privileged_job_checks_same_repo(self):
         workflow = Path(__file__).resolve().parents[2] / '.github/workflows/qa.yml'
-        jobs = yaml.load(workflow.read_text(), Loader=yaml.BaseLoader)['jobs']
+        definition = yaml.load(workflow.read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual(set(definition['on']), {'pull_request'})
+        self.assertEqual(definition['on']['pull_request']['branches'], ['main'])
+        self.assertEqual(set(definition['on']['pull_request']['types']),
+                         {'opened', 'synchronize', 'reopened', 'ready_for_review'})
+        self.assertEqual(definition['permissions'], {})
+        jobs = definition['jobs']
         condition='github.event.pull_request.head.repo.full_name == github.repository'
         self.assertEqual(set(jobs), {'plan','execute','publish'})
         for name in jobs:
             self.assertIn(condition, jobs[name]['if'])
+            checkout = jobs[name]['steps'][0]
+            self.assertTrue(checkout['uses'].startswith('actions/checkout@'))
+            self.assertEqual(checkout['with']['ref'], '${{ env.BASE_SHA }}')
+            self.assertEqual(checkout['with']['persist-credentials'], 'false')
         self.assertEqual(jobs['publish']['timeout-minutes'],'10')
 
     def test_context_truncation_is_explicit(self):
