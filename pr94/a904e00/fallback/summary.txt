@@ -1,0 +1,1 @@
+Mock widget tests: 48 focused, 2076 full-suite passed, 3 skipped; primary/alternate URL changes use same verified config, cumulative retry selection retained. No real servers or physical devices.

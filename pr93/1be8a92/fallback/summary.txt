@@ -1,0 +1,1 @@
+Mock widget tests: 14 focused, 2042 full-suite passed, 3 skipped; 4 negative reproductions without drag protection. No real servers or physical devices.
