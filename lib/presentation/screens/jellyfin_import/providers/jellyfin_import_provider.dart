@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/services/jellyfin_import_target.dart';
+import '../../../../core/services/jellyfin_root_mapping_store.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../../core/services/media_add_defaults_store.dart';
 import '../../../../core/utils/jellyfin_import_classifier.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../data/api/jellyfin_service.dart';
 import '../../../../domain/models/models.dart';
 import '../../../providers/data_providers.dart';
@@ -31,9 +33,11 @@ final jellyfinImportTargetProvider = Provider.autoDispose
       return instance.type == InstanceType.radarr
           ? radarrImportTarget(
               ref.watch(movieRepositoryForInstanceProvider(instance)),
+              api: ref.watch(radarrApiForInstanceProvider(instance)),
             )
           : sonarrImportTarget(
               ref.watch(seriesRepositoryForInstanceProvider(instance)),
+              api: ref.watch(sonarrApiForInstanceProvider(instance)),
             );
     });
 
@@ -90,6 +94,7 @@ class JellyfinImportNotifier
     extends AutoDisposeFamilyNotifier<JellyfinImportState, JellyfinImportType> {
   int _generation = 0;
   JellyfinImportClassifier? _classifier;
+  JellyfinImportSession? _importSession;
   KeepAliveLink? _runKeepAlive;
   bool _restartsAfterRun = false;
 
@@ -106,6 +111,7 @@ class JellyfinImportNotifier
       }
     });
     _classifier = null;
+    _importSession = null;
     _runKeepAlive = null;
     _restartsAfterRun = false;
     final jellyfinId = _followInstance(InstanceType.jellyfin);
@@ -178,10 +184,8 @@ class JellyfinImportNotifier
   Future<JellyfinImportClassifier> _createClassifier(
     JellyfinImportTarget<Object> target,
   ) async {
-    return JellyfinImportClassifier(
-      type: arg,
-      catalogIds: await target.loadCatalogIds(),
-    );
+    final catalog = await target.loadCatalogIds();
+    return JellyfinImportClassifier(type: arg, catalogIds: catalog);
   }
 
   Future<JellyfinItemPage> _loadPage(JellyfinService service) async {
@@ -238,6 +242,7 @@ class JellyfinImportNotifier
     final target = ref.read(currentInstanceProvider(arg.target));
     if (source == null || target == null) return;
     _runKeepAlive = ref.keepAlive();
+    _importSession = JellyfinImportSession();
     state = state.copyWith(
       run: () => JellyfinImportRun(
         source: source,
@@ -283,6 +288,7 @@ class JellyfinImportNotifier
       selectedIds: failedIds,
       run: () => null,
     );
+    _importSession = null;
     _runKeepAlive?.close();
     _runKeepAlive = null;
     if (_restartsAfterRun) ref.invalidateSelf();
@@ -293,8 +299,33 @@ class JellyfinImportNotifier
     Instance instance,
   ) async {
     final generation = _generation;
-    final options = state.run!.options;
+    final run = state.run!;
     final target = ref.read(jellyfinImportTargetProvider(instance));
+    JellyfinRootMapping? mapping;
+    try {
+      mapping = await const JellyfinRootMappingStore().load(
+        run.source.id,
+        run.target.id,
+        run.options.rootFolderPath,
+      );
+    } catch (error, stackTrace) {
+      logger.warning('Could not load Jellyfin root mapping', error, stackTrace);
+      if (generation != _generation) return;
+      for (final item in items) {
+        _updateRun(
+          (run) => run.withResult(
+            item.id,
+            const JellyfinImportResult.failure(
+              JellyfinLinkFailure.mappingUnavailable,
+            ),
+          ),
+        );
+      }
+      _updateRun((run) => run.finished());
+      return;
+    }
+    if (generation != _generation) return;
+    final options = run.options.withRootMapping(mapping);
     for (final item in items) {
       final result = await _sendItem(target, item, options);
       if (generation != _generation) return;
@@ -310,7 +341,35 @@ class JellyfinImportNotifier
     JellyfinImportOptions options,
   ) async {
     try {
-      return JellyfinImportResult.success(await target.add(item, options));
+      if (arg == JellyfinImportType.series && item.item.path != null) {
+        final service = ref.read(
+          jellyfinImportServiceProvider(state.run!.source),
+        );
+        final episodes = await service.getImportEpisodes(item.id);
+        final paths = <String>[];
+        final episodeFiles = <(int, int), String>{};
+        for (final episode in episodes) {
+          final path = singleImportMediaPath(episode);
+          final season = episode.parentIndexNumber;
+          final number = episode.indexNumber;
+          if (season != null && number != null) {
+            final previous = episodeFiles.putIfAbsent((
+              season,
+              number,
+            ), () => path);
+            if (previous != path) throw JellyfinLinkFailure.multipleVersions;
+          }
+          paths.add(path);
+        }
+        item = JellyfinImportCandidate(
+          item: item.item,
+          ids: item.ids,
+          episodePaths: paths,
+        );
+      }
+      return JellyfinImportResult.success(
+        await target.add(item, options, session: _importSession),
+      );
     } catch (error, stackTrace) {
       logger.warning(
         '[JellyfinImportNotifier] Could not import ${arg.name} '
@@ -330,7 +389,8 @@ class JellyfinImportNotifier
 
   void _reloadLibrary() {
     final run = state.run;
-    if (run == null || run.failedItems.length == run.items.length) return;
+    if (run == null) return;
+    // Even a failed verification can follow a successful catalog write.
     ref.invalidate(
       arg == JellyfinImportType.movie ? moviesProvider : seriesProvider,
     );

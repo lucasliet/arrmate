@@ -5228,6 +5228,107 @@ class AppLocalizationsEs extends AppLocalizations {
   String get operationNotAttempted => 'No intentado';
 
   @override
+  String get jellyfinImportInvalidPath =>
+      'Jellyfin no informó una ruta válida o se encontró más de una carpeta coincidente en la raíz seleccionada.';
+
+  @override
+  String get jellyfinImportMultipleVersions =>
+      'Se encontraron varias versiones de archivo para una película o episodio. La importación requiere un archivo por película o episodio.';
+
+  @override
+  String get jellyfinImportInaccessible =>
+      'El destino no ve exactamente los archivos esperados. Comprueba montajes, permisos y archivos adicionales.';
+
+  @override
+  String get jellyfinImportConflict =>
+      'Conflicto de título o ruta. Los títulos existentes no se modificaron.';
+
+  @override
+  String get jellyfinImportUnverified =>
+      'El título puede estar registrado, pero no se confirmaron todos los archivos. Comprueba el destino y reintenta en esta importación.';
+
+  @override
+  String get jellyfinImportMapping => 'Asignar carpetas raíz';
+
+  @override
+  String get jellyfinImportMappingHint =>
+      'Opcional. La importación comprueba las rutas automáticamente. Configura una asignación solo cuando diferentes montajes impidan encontrarlas.';
+
+  @override
+  String get jellyfinImportMappingSource => 'Raíz de la biblioteca Jellyfin';
+
+  @override
+  String jellyfinImportMappingTarget(String service) {
+    return 'Raíz asignada en $service';
+  }
+
+  @override
+  String get jellyfinImportMappingError =>
+      'No se pudo leer o guardar la asignación de raíces. Inténtalo de nuevo antes de importar.';
+
+  @override
+  String get jellyfinImportMappingExample => 'Ruta informada por Jellyfin';
+
+  @override
+  String get jellyfinImportMappingCorrupt =>
+      'La asignación guardada no es válida. Sustitúyela por raíces válidas o elimínala antes de reintentar.';
+
+  @override
+  String jellyfinImportDestinationRoot(String service) {
+    return 'Raíz de destino en $service';
+  }
+
+  @override
+  String jellyfinImportSelectedDestination(String service, String root) {
+    return 'Raíz seleccionada de $service: $root';
+  }
+
+  @override
+  String get jellyfinImportDetectedSource =>
+      'Detectada en la configuración de Jellyfin. Puedes editarla.';
+
+  @override
+  String get jellyfinImportUnknownSource =>
+      'No se pudo verificar la raíz de Jellyfin. Introduce el prefijo de la raíz, no la ruta de un título.';
+
+  @override
+  String get jellyfinImportSavedSource =>
+      'Raíz de Jellyfin guardada. Puedes editarla.';
+
+  @override
+  String get jellyfinImportCheckingSource =>
+      'Comprobando la configuración de Jellyfin. Puedes introducir la raíz manualmente.';
+
+  @override
+  String get releasesSearchingIndexers =>
+      'Buscando releases en los indexadores…';
+
+  @override
+  String get assistantPreparingReply => 'Preparando una respuesta…';
+
+  @override
+  String get playbackPreparing => 'Preparando reproducción';
+
+  @override
+  String get playbackAuthenticating => 'Autenticando en Jellyfin…';
+
+  @override
+  String get playbackRequestingScan =>
+      'Solicitando un escaneo de la biblioteca Jellyfin…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Esperando que Jellyfin indexe el archivo…';
+
+  @override
+  String get playbackScanDenied =>
+      'El usuario de Jellyfin no puede iniciar un escaneo';
+
+  @override
+  String get playbackPreparingSession =>
+      'Preparando la sesión de reproducción…';
+
+  @override
   String get healthProgressIndexers => 'Probando indexadores';
 
   @override

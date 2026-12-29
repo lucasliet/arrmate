@@ -7,7 +7,6 @@ import 'package:arrmate/domain/models/models.dart';
 import 'package:arrmate/presentation/l10n/error_messages.dart';
 import 'package:arrmate/presentation/shared/providers/releases_provider.dart';
 import 'package:arrmate/presentation/shared/widgets/filter_sections.dart';
-import 'package:arrmate/presentation/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -249,14 +248,18 @@ class _ReleasesSheetState extends ConsumerState<ReleasesSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final releaseListAsync = widget._isSeason
-        ? ref.watch(
-            seasonReleasesProvider(widget.seriesId!, widget.seasonNumber!),
-          )
+    final releaseProvider = widget._isSeason
+        ? seasonReleasesProvider(widget.seriesId!, widget.seasonNumber!)
         : widget.isMovie
-        ? ref.watch(movieReleasesProvider(widget.id))
-        : ref.watch(episodeReleasesProvider(widget.id));
-    final releases = releaseListAsync.valueOrNull ?? const <Release>[];
+        ? movieReleasesProvider(widget.id)
+        : episodeReleasesProvider(widget.id);
+    final releaseListAsync = ref.watch(releaseProvider);
+    void refresh() => ref.invalidate(releaseProvider);
+    final hasResults =
+        releaseListAsync.hasValue && !releaseListAsync.isReloading;
+    final releases = hasResults
+        ? releaseListAsync.requireValue
+        : const <Release>[];
     final visibleReleases = applyReleaseQuery(
       releases,
       _query,
@@ -299,6 +302,11 @@ class _ReleasesSheetState extends ConsumerState<ReleasesSheet> {
               centerTitle: true,
               automaticallyImplyLeading: false,
               actions: [
+                IconButton(
+                  tooltip: l10n.commonRefresh,
+                  icon: const Icon(Icons.refresh),
+                  onPressed: releaseListAsync.isLoading ? null : refresh,
+                ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(),
@@ -382,74 +390,105 @@ class _ReleasesSheetState extends ConsumerState<ReleasesSheet> {
                       child: Text(l10n.commonClear),
                     ),
                   const Spacer(),
-                  Text(
-                    hiddenCount == 0
-                        ? l10n.releasesResultCount(visibleReleases.length)
-                        : l10n.releasesResultCountHidden(
-                            visibleReleases.length,
-                            hiddenCount,
-                          ),
-                    key: const Key('releaseResultCount'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  if (hasResults)
+                    Text(
+                      hiddenCount == 0
+                          ? l10n.releasesResultCount(visibleReleases.length)
+                          : l10n.releasesResultCountHidden(
+                              visibleReleases.length,
+                              hiddenCount,
+                            ),
+                      key: const Key('releaseResultCount'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),
             const Divider(height: 1),
-            Expanded(
-              child: ValueListenableBuilder<String?>(
-                valueListenable: _grabbingGuid,
-                builder: (context, grabbingGuid, child) =>
-                    releaseListAsync.when(
-                      data: (items) {
-                        if (items.isEmpty) {
-                          return Center(child: Text(l10n.releasesNoneFound));
-                        }
-                        if (visibleReleases.isEmpty) {
-                          return Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(l10n.releasesNoMatch),
-                                const SizedBox(height: 8),
-                                TextButton(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    _updateQuery(_query.clearFilters());
-                                  },
-                                  child: Text(l10n.commonClearFilters),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-
-                        return ListView.builder(
-                          controller: scrollController,
-                          itemCount: visibleReleases.length,
-                          itemBuilder: (context, index) {
-                            final release = visibleReleases[index];
-                            return _ReleaseTile(
-                              release: release,
-                              isGrabbing: grabbingGuid == release.guid,
-                              isAnotherGrabRunning:
-                                  grabbingGuid != null &&
-                                  grabbingGuid != release.guid,
-                              onDetails: () => _showDetails(release),
-                              onDownload: () => _onDownload(release),
-                            );
-                          },
-                        );
-                      },
-                      loading: () => const Center(child: LoadingIndicator()),
-                      error: (error, stackTrace) => Center(
-                        child: Text(
-                          l10n.commonErrorWithDetails(
-                            describeError(error, l10n),
-                          ),
+            if (releaseListAsync.isLoading)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l10n.releasesSearchingIndexers),
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(),
+                  ],
+                ),
+              ),
+            if (releaseListAsync.hasError && !releaseListAsync.isLoading)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.commonErrorWithDetails(
+                          describeError(releaseListAsync.error!, l10n),
                         ),
                       ),
                     ),
+                    TextButton(
+                      onPressed: refresh,
+                      child: Text(l10n.commonRetry),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: ValueListenableBuilder<String?>(
+                valueListenable: _grabbingGuid,
+                builder: (context, grabbingGuid, child) => hasResults
+                    ? Builder(
+                        builder: (context) {
+                          if (releases.isEmpty) {
+                            return Center(child: Text(l10n.releasesNoneFound));
+                          }
+                          if (visibleReleases.isEmpty) {
+                            return Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(l10n.releasesNoMatch),
+                                  const SizedBox(height: 8),
+                                  TextButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      _updateQuery(_query.clearFilters());
+                                    },
+                                    child: Text(l10n.commonClearFilters),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          return ListView.builder(
+                            controller: scrollController,
+                            itemCount: visibleReleases.length,
+                            itemBuilder: (context, index) {
+                              final release = visibleReleases[index];
+                              return _ReleaseTile(
+                                release: release,
+                                isGrabbing: grabbingGuid == release.guid,
+                                isAnotherGrabRunning:
+                                    releaseListAsync.isLoading ||
+                                    releaseListAsync.hasError ||
+                                    (grabbingGuid != null &&
+                                        grabbingGuid != release.guid),
+                                onDetails:
+                                    releaseListAsync.isLoading ||
+                                        releaseListAsync.hasError
+                                    ? null
+                                    : () => _showDetails(release),
+                                onDownload: () => _onDownload(release),
+                              );
+                            },
+                          );
+                        },
+                      )
+                    : const SizedBox.shrink(),
               ),
             ),
           ],
@@ -667,7 +706,7 @@ class _ReleaseTile extends StatelessWidget {
   /// keeps this tile from starting a second grab at the same time.
   final bool isAnotherGrabRunning;
 
-  final VoidCallback onDetails;
+  final VoidCallback? onDetails;
   final VoidCallback onDownload;
 
   const _ReleaseTile({

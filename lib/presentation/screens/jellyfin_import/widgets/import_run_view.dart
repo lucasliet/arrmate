@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/jellyfin_import_paths.dart';
 import '../../../../domain/models/models.dart';
 import '../../../l10n/labels.dart';
 import '../../../providers/instances_provider.dart';
 import '../providers/jellyfin_import_provider.dart';
 import '../providers/jellyfin_import_state.dart';
 import 'import_item_title.dart';
+import 'root_mapping_dialog.dart';
 
 /// Shows the progress of an import and, at the end, its summary.
 class ImportRunView extends ConsumerWidget {
@@ -155,6 +157,54 @@ class ImportRunView extends ConsumerWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
+              if (isTargetConfigured &&
+                  run.failedItems.any(
+                    (item) =>
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.inaccessible ||
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.invalidPath ||
+                        run.results[item.id]?.error ==
+                            JellyfinLinkFailure.mappingUnavailable,
+                  ))
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final items = run.failedItems
+                        .where(
+                          (item) =>
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.inaccessible ||
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.invalidPath ||
+                              run.results[item.id]?.error ==
+                                  JellyfinLinkFailure.mappingUnavailable,
+                        )
+                        .toList();
+                    final service = ref.read(
+                      jellyfinImportServiceProvider(run.source),
+                    );
+                    editJellyfinRootMapping(
+                      context,
+                      run.source,
+                      run.target,
+                      run.options.rootFolderPath,
+                      sourceExample: items
+                          .map(
+                            (c) =>
+                                c.item.path ??
+                                c.item.mediaSources.firstOrNull?.path,
+                          )
+                          .nonNulls
+                          .firstOrNull,
+                      discoverSourceRoot: () async => knownJellyfinImportRoot(
+                        items,
+                        await service.getImportLibraryRoots(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.folder_open),
+                  label: Text(context.l10n.jellyfinImportMapping),
+                ),
               if (run.failedItems.isNotEmpty && isTargetConfigured)
                 OutlinedButton.icon(
                   onPressed: notifier.retryFailed,

@@ -16,6 +16,96 @@ import 'jellyfin_import_fixtures.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  group('episode version preflight', () {
+    const series = JellyfinItem(
+      id: 'series',
+      path: '/library/Title',
+      providerIds: {'tmdb': '1'},
+    );
+    const episode = JellyfinItem(
+      id: 'ep1',
+      path: '/library/Title/s01e01.mkv',
+      parentIndexNumber: 1,
+      indexNumber: 1,
+      mediaSources: [
+        JellyfinMediaSource(id: 'hd', path: '/library/Title/s01e01.mkv'),
+      ],
+    );
+    test(
+      'rejects alternate episode sources before submitting the title',
+      () async {
+        final catalog = FakeCatalog();
+        final source = FakeJellyfin([series])
+          ..episodes = [
+            const JellyfinItem(
+              id: 'ep1',
+              path: '/library/Title/s01e01.mkv',
+              mediaSources: [
+                JellyfinMediaSource(
+                  id: 'hd',
+                  path: '/library/Title/s01e01.mkv',
+                ),
+                JellyfinMediaSource(
+                  id: '4k',
+                  path: '/library/Title/s01e01-4k.mkv',
+                ),
+              ],
+            ),
+          ];
+        final h = _Harness(JellyfinImportType.series, source, catalog);
+        await h.settle();
+        h.notifier.selectAll(true);
+        await h.notifier.start(testImportOptions);
+        expect(catalog.sentIds, isEmpty);
+        expect(
+          h.state.run?.results['series']?.error,
+          JellyfinLinkFailure.multipleVersions,
+        );
+      },
+    );
+    test('rejects distinct files listed as the same episode', () async {
+      final catalog = FakeCatalog();
+      final source = FakeJellyfin([series])
+        ..episodes = [
+          episode,
+          const JellyfinItem(
+            id: 'ep1-4k',
+            path: '/library/Title/s01e01-4k.mkv',
+            parentIndexNumber: 1,
+            indexNumber: 1,
+          ),
+        ];
+      final h = _Harness(JellyfinImportType.series, source, catalog);
+      await h.settle();
+      h.notifier.selectAll(true);
+      await h.notifier.start(testImportOptions);
+      expect(catalog.sentIds, isEmpty);
+      expect(
+        h.state.run?.results['series']?.error,
+        JellyfinLinkFailure.multipleVersions,
+      );
+    });
+    test('allows repeated source path and distinct episodes', () async {
+      final catalog = FakeCatalog();
+      final source = FakeJellyfin([series])
+        ..episodes = [
+          episode,
+          const JellyfinItem(
+            id: 'ep2',
+            path: '/library/Title/s01e02.mkv',
+            parentIndexNumber: 1,
+            indexNumber: 2,
+          ),
+        ];
+      final h = _Harness(JellyfinImportType.series, source, catalog);
+      await h.settle();
+      h.notifier.selectAll(true);
+      await h.notifier.start(testImportOptions);
+      expect(catalog.sentIds, [1]);
+      expect(h.state.run?.addedCount, 1);
+    });
+  });
+
   for (final type in JellyfinImportType.values) {
     group(type.name, () {
       test('should read the library page by page, in order', () async {
