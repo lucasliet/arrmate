@@ -7,6 +7,7 @@ import '../adaptive/window_class.dart';
 import '../providers/library_instance_reset.dart';
 import '../router/app_router.dart';
 import '../tour/app_tour_keys.dart';
+import 'log_access_banner.dart';
 import 'notification_icon_button.dart';
 import 'offline_status_banner.dart';
 import '../../core/extensions/context_extensions.dart';
@@ -35,11 +36,13 @@ class AppShell extends ConsumerWidget {
     final showRailNotifications = !AppTab.values.any(
       (tab) => tab.path == displayedLocation,
     );
-    final content = Column(
-      children: [
-        const OfflineStatusBanner(),
-        Expanded(child: child),
-      ],
+    final content = LogAccessBanner(
+      child: Column(
+        children: [
+          const OfflineStatusBanner(),
+          Expanded(child: child),
+        ],
+      ),
     );
 
     return Scaffold(

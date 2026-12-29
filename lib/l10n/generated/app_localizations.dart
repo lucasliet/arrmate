@@ -3125,6 +3125,114 @@ abstract class AppLocalizations {
   /// **'System default'**
   String get languageSystemDefault;
 
+  /// No description provided for @logsAccessBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP access open until {time}'**
+  String logsAccessBanner(String time);
+
+  /// No description provided for @logsAccessBannerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get logsAccessBannerClose;
+
+  /// No description provided for @logsAccessButton.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP access'**
+  String get logsAccessButton;
+
+  /// No description provided for @logsAccessButtonOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP until {time}'**
+  String logsAccessButtonOpen(String time);
+
+  /// No description provided for @logsAccessClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close access'**
+  String get logsAccessClose;
+
+  /// No description provided for @logsAccessCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get logsAccessCopied;
+
+  /// No description provided for @logsAccessCopyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get logsAccessCopyAddress;
+
+  /// No description provided for @logsAccessDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens an MCP server on this device for {minutes} minutes, so a debugging agent on the same network can read and search the app, Radarr and Sonarr logs.'**
+  String logsAccessDescription(int minutes);
+
+  /// No description provided for @logsAccessExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The access closed because its time ended.'**
+  String get logsAccessExpired;
+
+  /// No description provided for @logsAccessFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The access could not be opened. See the app logs for details.'**
+  String get logsAccessFailed;
+
+  /// No description provided for @logsAccessKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Arrmate open. The screen stays on, but the system may cut the access while the app is in the background.'**
+  String get logsAccessKeepOpen;
+
+  /// No description provided for @logsAccessNetworkChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The access closed because this device left the network.'**
+  String get logsAccessNetworkChanged;
+
+  /// No description provided for @logsAccessNoLocalNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to Wi-Fi or Ethernet to open the access.'**
+  String get logsAccessNoLocalNetwork;
+
+  /// No description provided for @logsAccessOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open access'**
+  String get logsAccessOpen;
+
+  /// No description provided for @logsAccessOpenUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Open until {time}'**
+  String logsAccessOpenUntil(String time);
+
+  /// No description provided for @logsAccessPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only, and only for whoever has the address, which changes each time you open the access. Keys and passwords the app recognizes are masked; titles and file paths are not. The connection is not encrypted, so use a network you trust.'**
+  String get logsAccessPrivacy;
+
+  /// No description provided for @logsAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP access to logs'**
+  String get logsAccessTitle;
+
+  /// No description provided for @logsAccessTypeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this address to your agent as an HTTP MCP server. It needs no other setting.'**
+  String get logsAccessTypeAddress;
+
   /// No description provided for @logsAllCopied.
   ///
   /// In en, this message translates to:

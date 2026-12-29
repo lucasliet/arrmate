@@ -1846,6 +1846,75 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
+  String logsAccessBanner(String time) {
+    return 'Acesso MCP aberto até $time';
+  }
+
+  @override
+  String get logsAccessBannerClose => 'Encerrar';
+
+  @override
+  String get logsAccessButton => 'Acesso MCP';
+
+  @override
+  String logsAccessButtonOpen(String time) {
+    return 'MCP até $time';
+  }
+
+  @override
+  String get logsAccessClose => 'Encerrar acesso';
+
+  @override
+  String get logsAccessCopied => 'Copiado';
+
+  @override
+  String get logsAccessCopyAddress => 'Copiar endereço';
+
+  @override
+  String logsAccessDescription(int minutes) {
+    return 'Abre um servidor MCP neste aparelho por $minutes minutos, para um agente de depuração na mesma rede ler e pesquisar os logs do app, do Radarr e do Sonarr.';
+  }
+
+  @override
+  String get logsAccessExpired =>
+      'O acesso foi encerrado porque o tempo acabou.';
+
+  @override
+  String get logsAccessFailed =>
+      'Não foi possível liberar o acesso. Veja os detalhes nos logs do app.';
+
+  @override
+  String get logsAccessKeepOpen =>
+      'Mantenha o Arrmate aberto. A tela fica ligada, mas o sistema pode cortar o acesso com o app em segundo plano.';
+
+  @override
+  String get logsAccessNetworkChanged =>
+      'O acesso foi encerrado porque o aparelho saiu da rede.';
+
+  @override
+  String get logsAccessNoLocalNetwork =>
+      'Conecte o aparelho a uma rede Wi-Fi ou Ethernet para liberar o acesso.';
+
+  @override
+  String get logsAccessOpen => 'Liberar acesso';
+
+  @override
+  String logsAccessOpenUntil(String time) {
+    return 'Aberto até $time';
+  }
+
+  @override
+  String get logsAccessPrivacy =>
+      'Só leitura, e só para quem tiver o endereço, que muda a cada abertura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
+
+  @override
+  String get logsAccessTitle => 'Acesso MCP aos logs';
+
+  @override
+  String get logsAccessTypeAddress =>
+      'Passe este endereço para o seu agente, como servidor MCP HTTP. Não precisa configurar mais nada.';
+
+  @override
   String get logsAllCopied =>
       'Todos os logs copiados para a área de transferência';
 
@@ -7428,6 +7497,75 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get languageSystemDefault => 'Padrão do sistema';
+
+  @override
+  String logsAccessBanner(String time) {
+    return 'Acesso MCP aberto até $time';
+  }
+
+  @override
+  String get logsAccessBannerClose => 'Encerrar';
+
+  @override
+  String get logsAccessButton => 'Acesso MCP';
+
+  @override
+  String logsAccessButtonOpen(String time) {
+    return 'MCP até $time';
+  }
+
+  @override
+  String get logsAccessClose => 'Encerrar acesso';
+
+  @override
+  String get logsAccessCopied => 'Copiado';
+
+  @override
+  String get logsAccessCopyAddress => 'Copiar endereço';
+
+  @override
+  String logsAccessDescription(int minutes) {
+    return 'Abre um servidor MCP neste aparelho por $minutes minutos, para um agente de depuração na mesma rede ler e pesquisar os logs do app, do Radarr e do Sonarr.';
+  }
+
+  @override
+  String get logsAccessExpired =>
+      'O acesso foi encerrado porque o tempo acabou.';
+
+  @override
+  String get logsAccessFailed =>
+      'Não foi possível liberar o acesso. Veja os detalhes nos logs do app.';
+
+  @override
+  String get logsAccessKeepOpen =>
+      'Mantenha o Arrmate aberto. A tela fica ligada, mas o sistema pode cortar o acesso com o app em segundo plano.';
+
+  @override
+  String get logsAccessNetworkChanged =>
+      'O acesso foi encerrado porque o aparelho saiu da rede.';
+
+  @override
+  String get logsAccessNoLocalNetwork =>
+      'Conecte o aparelho a uma rede Wi-Fi ou Ethernet para liberar o acesso.';
+
+  @override
+  String get logsAccessOpen => 'Liberar acesso';
+
+  @override
+  String logsAccessOpenUntil(String time) {
+    return 'Aberto até $time';
+  }
+
+  @override
+  String get logsAccessPrivacy =>
+      'Só leitura, e só para quem tiver o endereço, que muda a cada abertura. O app oculta as chaves e senhas que reconhece, mas títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
+
+  @override
+  String get logsAccessTitle => 'Acesso MCP aos logs';
+
+  @override
+  String get logsAccessTypeAddress =>
+      'Passe este endereço para o seu agente, como servidor MCP HTTP. Não precisa configurar mais nada.';
 
   @override
   String get logsAllCopied =>

@@ -8,8 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/extensions/context_extensions.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../l10n/labels.dart';
 import '../../providers/advanced_providers.dart';
+import 'widgets/log_access_button.dart';
 
 /// Displays both internal app logs and remote system logs from instances.
 class LogsScreen extends ConsumerStatefulWidget {
@@ -21,6 +23,8 @@ class LogsScreen extends ConsumerStatefulWidget {
 
 class _LogsScreenState extends ConsumerState<LogsScreen>
     with SingleTickerProviderStateMixin {
+  static const _listPadding = EdgeInsets.only(bottom: 88);
+
   late TabController _tabController;
   final ScrollController _scrollController = ScrollController();
   String _levelFilter = 'All';
@@ -106,6 +110,9 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         controller: _tabController,
         children: [_buildArrLogs(), _buildAppLogs()],
       ),
+      floatingActionButton: ref.watch(platformCapabilitiesProvider).isWeb
+          ? null
+          : const LogAccessButton(),
     );
   }
 
@@ -191,6 +198,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
 
                 return ListView.builder(
                   controller: _scrollController,
+                  padding: _listPadding,
                   itemCount: records.length + 1,
                   itemBuilder: (context, index) {
                     if (index == records.length) {
@@ -262,6 +270,7 @@ class _LogsScreenState extends ConsumerState<LogsScreen>
         }
 
         return ListView.builder(
+          padding: _listPadding,
           itemCount: filteredLogs.length,
           itemBuilder: (context, index) {
             final log = filteredLogs[index];

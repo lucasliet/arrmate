@@ -1,6 +1,6 @@
 ---
 name: system
-description: Logs, health, perfis de qualidade, sobre o app, diagnostics, system overview storage, version history, what's new, offline banner, tela System Management, dias mínimos de seeding, limpar cache de imagens, resetar configurações do app
+description: Logs, acesso MCP aos logs para agente de depuração, health, perfis de qualidade, sobre o app, diagnostics, system overview storage, version history, what's new, offline banner, tela System Management, dias mínimos de seeding, limpar cache de imagens, resetar configurações do app
 ---
 
 # Sistema
@@ -51,6 +51,26 @@ A tela de Logs tem **duas abas** (TabBar no topo):
 - Logs são **úteis para diagnóstico** de problemas de conexão, API, importação, etc.
 - APP logs revelam erros internos e comportamento do app.
 - ARR logs revelam comportamento do Radarr/Sonarr remoto.
+
+## Acesso MCP aos logs para um agente de depuração
+
+**Onde fica:** Configurações → seção "System" → "System Management" → seção "Server" → "Logs" → botão flutuante **"MCP access"**.
+
+Abre por **30 minutos** um servidor MCP no próprio aparelho, para um agente (Claude Code, por exemplo) na mesma rede ler e pesquisar os logs do app, do Radarr e do Sonarr.
+
+**Passo a passo:**
+1. Toque em **"MCP access"** e depois em **"Open access"**.
+2. Passe para o agente do computador o endereço que aparece, como `http://192.168.0.12:7007/k7m2qx`, dizendo que é um servidor MCP HTTP. Os 6 caracteres do fim são o código de acesso e mudam a cada abertura; não há mais nada para configurar. **"Copy address"** copia o endereço.
+3. Use o app normalmente: o acesso continua aberto fora da tela de Logs, e uma faixa no topo das telas mostra até que horas, com o botão **"Close"** para encerrar.
+4. Para encerrar antes, abra o botão de novo e toque em **"Close access"**.
+
+**Observações:**
+- **Só leitura.** Só conecta quem tiver o endereço completo, com o código, e enquanto o acesso estiver aberto.
+- O app oculta os endereços, chaves e senhas que reconhece nos logs. Títulos e caminhos de arquivos aparecem.
+- Use só em rede de confiança: a conexão é HTTP, sem criptografia.
+- O aparelho precisa estar em Wi-Fi ou Ethernet. Trocar de rede encerra o acesso.
+- A tela fica ligada enquanto o acesso está aberto. Com o app em segundo plano ou a tela bloqueada, o sistema pode suspender o servidor; ao voltar para o app ele é retomado, se ainda estiver no prazo.
+- Não existe na versão web.
 
 ## Saúde (health) — checagens e avisos do sistema
 

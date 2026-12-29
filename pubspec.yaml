@@ -53,6 +53,8 @@ dependencies:
   media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.7
   cryptography: ^2.9.0
+  mcp_dart: ^2.4.5
+  wakelock_plus: ^1.5.2
 
 dev_dependencies:
   flutter_test:

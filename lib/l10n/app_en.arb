@@ -1135,6 +1135,52 @@
   "languagePromptSubtitle": "You can change it later in Settings.",
   "languagePromptTitle": "Choose your language",
   "languageSystemDefault": "System default",
+  "logsAccessBanner": "MCP access open until {time}",
+  "@logsAccessBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "logsAccessBannerClose": "Close",
+  "logsAccessButton": "MCP access",
+  "logsAccessButtonOpen": "MCP until {time}",
+  "@logsAccessButtonOpen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "logsAccessClose": "Close access",
+  "logsAccessCopied": "Copied",
+  "logsAccessCopyAddress": "Copy address",
+  "logsAccessDescription": "Opens an MCP server on this device for {minutes} minutes, so a debugging agent on the same network can read and search the app, Radarr and Sonarr logs.",
+  "@logsAccessDescription": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "logsAccessExpired": "The access closed because its time ended.",
+  "logsAccessFailed": "The access could not be opened. See the app logs for details.",
+  "logsAccessKeepOpen": "Keep Arrmate open. The screen stays on, but the system may cut the access while the app is in the background.",
+  "logsAccessNetworkChanged": "The access closed because this device left the network.",
+  "logsAccessNoLocalNetwork": "Connect this device to Wi-Fi or Ethernet to open the access.",
+  "logsAccessOpen": "Open access",
+  "logsAccessOpenUntil": "Open until {time}",
+  "@logsAccessOpenUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "logsAccessPrivacy": "Read-only, and only for whoever has the address, which changes each time you open the access. Keys and passwords the app recognizes are masked; titles and file paths are not. The connection is not encrypted, so use a network you trust.",
+  "logsAccessTitle": "MCP access to logs",
+  "logsAccessTypeAddress": "Give this address to your agent as an HTTP MCP server. It needs no other setting.",
   "logsAllCopied": "All logs copied to clipboard",
   "logsAppLogsCleared": "App logs cleared",
   "logsClearAppLogs": "Clear App Logs",
