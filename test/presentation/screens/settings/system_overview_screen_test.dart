@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/localized_app.dart';
+import '../../../helpers/progress_evidence.dart';
 
 void main() {
   testWidgets(
@@ -84,7 +85,7 @@ void main() {
   );
 
   testWidgets(
-    'pull refresh waits for a slow section while other sections update',
+    'pull refresh keeps loaded disk rows while other sections update',
     (tester) async {
       final instance = Instance(
         id: 'home',
@@ -92,6 +93,19 @@ void main() {
         label: 'Home Radarr',
         url: 'https://radarr.example.com',
         apiKey: 'fake',
+      );
+      await prepareProgressEvidence(tester);
+      const oldDisk = InstanceDiskSpace(
+        path: '/mnt/media',
+        label: 'Media',
+        freeSpace: 400,
+        totalSpace: 1000,
+      );
+      const newDisk = InstanceDiskSpace(
+        path: '/mnt/media',
+        label: 'Media',
+        freeSpace: 200,
+        totalSpace: 1000,
       );
       final slow =
           Completer<InstanceOverviewSectionResult<List<InstanceDiskSpace>>>();
@@ -125,7 +139,7 @@ void main() {
                 diskLoads++;
                 if (diskLoads == 1) {
                   return Future.value(
-                    const InstanceOverviewSectionResult(value: []),
+                    const InstanceOverviewSectionResult(value: [oldDisk]),
                   );
                 }
                 return slow.future;
@@ -144,6 +158,9 @@ void main() {
       await build();
       await tester.pumpAndSettle();
       expect(find.text('v5.0.0'), findsOneWidget);
+      expect(find.text('Media'), findsOneWidget);
+      expect(find.text('400 B free of 1000 B'), findsOneWidget);
+      await captureProgress(tester, 'overview-loaded');
 
       final indicator = tester.state<RefreshIndicatorState>(
         find.byType(RefreshIndicator),
@@ -157,15 +174,95 @@ void main() {
       expect(finished, isFalse);
       expect(find.text('v5.1.0'), findsOneWidget);
       expect(find.text('2 Movies'), findsOneWidget);
-      expect(find.text('Loading...'), findsOneWidget);
+      expect(find.text('400 B free of 1000 B'), findsOneWidget);
+      expect(find.text('Media'), findsOneWidget);
+      expect(find.text('Loading...'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsAtLeastNWidgets(2));
+      await captureProgress(tester, 'overview-refresh-with-disks');
       expect([statusLoads, libraryLoads, diskLoads], [2, 2, 2]);
       expect(tester.takeException(), isNull);
 
-      slow.complete(const InstanceOverviewSectionResult(value: []));
+      slow.complete(const InstanceOverviewSectionResult(value: [newDisk]));
       await tester.pumpAndSettle();
       await refresh;
       expect(finished, isTrue);
       expect(find.text('Loading...'), findsNothing);
+      expect(find.text('200 B free of 1000 B'), findsOneWidget);
+      expect(find.text('400 B free of 1000 B'), findsNothing);
+      await captureProgress(tester, 'overview-refreshed');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'disk initial loading, known empty refresh and failure stay distinct',
+    (tester) async {
+      final instance = Instance(
+        id: 'home',
+        type: InstanceType.radarr,
+        label: 'Home Radarr',
+        url: 'https://radarr.example.com',
+        apiKey: 'fixture',
+      );
+      final initial =
+          Completer<InstanceOverviewSectionResult<List<InstanceDiskSpace>>>();
+      final refreshDisk =
+          Completer<InstanceOverviewSectionResult<List<InstanceDiskSpace>>>();
+      var count = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            instancesByTypeProvider.overrideWith(
+              (_, type) => type == InstanceType.radarr ? [instance] : [],
+            ),
+            instanceStatusSectionProvider.overrideWith(
+              (_, _) async => const InstanceOverviewSectionResult(
+                value: InstanceStatus(
+                  appName: 'Radarr',
+                  instanceName: 'Home',
+                  version: '5.1.0',
+                ),
+              ),
+            ),
+            instanceLibrarySectionProvider.overrideWith(
+              (_, _) async => const InstanceOverviewSectionResult(
+                value: InstanceLibraryStatistics(movieCount: 1),
+              ),
+            ),
+            instanceDiskSectionProvider.overrideWith((_, _) {
+              count++;
+              return count == 1 ? initial.future : refreshDisk.future;
+            }),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: testLocalizationsDelegates,
+            supportedLocales: testSupportedLocales,
+            locale: testLocale,
+            home: SystemOverviewScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Loading...'), findsOneWidget);
+      expect(find.text('No storage locations reported.'), findsNothing);
+      initial.complete(const InstanceOverviewSectionResult(value: []));
+      await tester.pumpAndSettle();
+      expect(find.text('No storage locations reported.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Refresh'));
+      await tester.pump();
+      expect(find.text('No storage locations reported.'), findsOneWidget);
+      expect(find.text('Loading...'), findsNothing);
+      refreshDisk.complete(
+        const InstanceOverviewSectionResult(
+          failure: InstanceOverviewFailure(
+            section: InstanceOverviewSection.diskSpace,
+            message: 'Storage unavailable',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Storage unavailable'), findsOneWidget);
+      expect(find.text('No storage locations reported.'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
