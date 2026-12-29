@@ -8164,6 +8164,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking Jellyfin settings. You can enter the root manually.'**
   String get jellyfinImportCheckingSource;
+
+  /// No description provided for @releasesSearchingIndexers.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching indexers for releases…'**
+  String get releasesSearchingIndexers;
+
+  /// No description provided for @assistantPreparingReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing a reply…'**
+  String get assistantPreparingReply;
+
+  /// No description provided for @playbackPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing playback'**
+  String get playbackPreparing;
+
+  /// No description provided for @playbackAuthenticating.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticating with Jellyfin…'**
+  String get playbackAuthenticating;
+
+  /// No description provided for @playbackRequestingScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting a Jellyfin library scan…'**
+  String get playbackRequestingScan;
+
+  /// No description provided for @playbackWaitingForIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Jellyfin to index the file…'**
+  String get playbackWaitingForIndex;
+
+  /// No description provided for @playbackScanDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin user cannot trigger a library scan'**
+  String get playbackScanDenied;
+
+  /// No description provided for @playbackPreparingSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing playback session…'**
+  String get playbackPreparingSession;
 }
 
 class _AppLocalizationsDelegate

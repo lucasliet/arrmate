@@ -5207,4 +5207,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get jellyfinImportCheckingSource =>
       'Checking Jellyfin settings. You can enter the root manually.';
+
+  @override
+  String get releasesSearchingIndexers => 'Searching indexers for releases…';
+
+  @override
+  String get assistantPreparingReply => 'Preparing a reply…';
+
+  @override
+  String get playbackPreparing => 'Preparing playback';
+
+  @override
+  String get playbackAuthenticating => 'Authenticating with Jellyfin…';
+
+  @override
+  String get playbackRequestingScan => 'Requesting a Jellyfin library scan…';
+
+  @override
+  String get playbackWaitingForIndex =>
+      'Waiting for Jellyfin to index the file…';
+
+  @override
+  String get playbackScanDenied =>
+      'Jellyfin user cannot trigger a library scan';
+
+  @override
+  String get playbackPreparingSession => 'Preparing playback session…';
 }

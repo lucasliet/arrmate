@@ -429,3 +429,5 @@ Use esta opção quando quiser **apagar todos os arquivos de uma temporada espec
 - Remove **apenas o arquivo selecionado**.
 - O episódio permanece na biblioteca com status "Missing".
 - Você pode re-buscar uma release pelo menu ⋮ do episódio (celular) ou pelos botões de busca do episódio (tela larga) → **Automatic Search** ou **Interactive Search**.
+
+Interactive release searches for episodes and seasons show the indexer waiting stage, keep previous results on refresh, and offer Retry on failure. Download and detail actions resume when fresh results arrive. Preparing playback shows authentication, library matching, scan/indexing if needed, and session preparation; cancel prevents opening the player, not a server scan already requested.

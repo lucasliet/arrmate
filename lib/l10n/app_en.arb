@@ -3255,5 +3255,13 @@
   "jellyfinImportDetectedSource": "Detected from Jellyfin library settings. Edit if needed.",
   "jellyfinImportUnknownSource": "Jellyfin library root could not be verified. Enter the root prefix, not the individual title path.",
   "jellyfinImportSavedSource": "Saved Jellyfin root. Edit if needed.",
-  "jellyfinImportCheckingSource": "Checking Jellyfin settings. You can enter the root manually."
+  "jellyfinImportCheckingSource": "Checking Jellyfin settings. You can enter the root manually.",
+  "releasesSearchingIndexers": "Searching indexers for releases…",
+  "assistantPreparingReply": "Preparing a reply…",
+  "playbackPreparing": "Preparing playback",
+  "playbackAuthenticating": "Authenticating with Jellyfin…",
+  "playbackRequestingScan": "Requesting a Jellyfin library scan…",
+  "playbackWaitingForIndex": "Waiting for Jellyfin to index the file…",
+  "playbackScanDenied": "Jellyfin user cannot trigger a library scan",
+  "playbackPreparingSession": "Preparing playback session…"
 }
