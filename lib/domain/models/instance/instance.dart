@@ -354,6 +354,20 @@ class Instance extends Equatable {
 
   Uri get baseUri => Uri.parse(effectiveUrl);
 
+  /// Compares the complete configured target, ignoring only a runtime switch
+  /// between its previously configured primary and alternative URLs.
+  bool sameConfiguredTarget(Instance? current) {
+    if (current == null) return false;
+    String normalize(String url) => url.trim().replaceFirst(RegExp(r'/+$'), '');
+    final allowed = {
+      normalize(url),
+      if (alternativeUrl != null) normalize(alternativeUrl!),
+    };
+    return allowed.contains(normalize(effectiveUrl)) &&
+        allowed.contains(normalize(current.effectiveUrl)) &&
+        copyWith(activeUrl: url) == current.copyWith(activeUrl: url);
+  }
+
   /// Determines the appropriate timeout duration for a given operation.
   ///
   /// Varies based on [InstanceMode] and operation type.

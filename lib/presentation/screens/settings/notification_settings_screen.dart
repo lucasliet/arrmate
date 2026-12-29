@@ -483,15 +483,20 @@ class _NotificationSettingsScreenState
       if (!retry || !mounted) break;
       // configureInstance re-reads the server's notification list and updates
       // the owned connector when it already exists instead of creating again.
-      final current = ref.read(instancesProvider).instances;
+      final current = {
+        for (final instance in ref.read(instancesProvider).instances)
+          instance.id: instance,
+      };
       if (originalSettings != ref.read(settingsProvider).notifications ||
-          failed.any((instance) => !current.contains(instance))) {
+          failed.any(
+            (instance) => !instance.sameConfiguredTarget(current[instance.id]),
+          )) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.operationRetryBlocked)));
         return;
       }
-      targets = failed;
+      targets = [for (final instance in failed) current[instance.id]!];
     }
     if (!mounted) return;
     if (silent) {

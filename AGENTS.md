@@ -409,7 +409,8 @@ before creating new widgets or screens:
   preserve the original options; exclude successes and unattempted items,
   reconfirm destructive writes, and block ambiguous or changed targets. Keep
   the original selection and cumulative outcomes visible across retries,
-  including unattempted items. A switch between configured primary and
+  including unattempted items; keep unattempted items selected only while the
+  original target still matches. A switch between configured primary and
   alternative URLs is not a change of logical instance; use the current
   repository for the same verified configuration without replaying writes.
 - Preserve explicit confirmations, prevent accidental duplicate submissions

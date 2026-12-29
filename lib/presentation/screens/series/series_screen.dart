@@ -185,7 +185,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(result.message)));
-    _clearSelection();
+    if (result.unattemptedIds case final remaining?) {
+      setState(() => _selectedIds.retainAll(remaining));
+    } else {
+      _clearSelection();
+    }
   }
 
   @override

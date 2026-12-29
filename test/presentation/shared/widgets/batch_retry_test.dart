@@ -634,6 +634,20 @@ void main() {
         await captureRetryEvidence(tester, '$prefix-success');
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
+        expect(find.text('1 selected'), findsWidgets);
+        final remainingSelection = cards.evaluate().where(
+          (element) => movies
+              ? (element.widget as MovieCard).isSelected
+              : (element.widget as SeriesCard).isSelected,
+        );
+        expect(remainingSelection, hasLength(1));
+        expect(
+          movies
+              ? (remainingSelection.single.widget as MovieCard).movie.id
+              : (remainingSelection.single.widget as SeriesCard).series.id,
+          selectedOrder[2],
+        );
+        await captureRetryEvidence(tester, '$prefix-selection');
       });
     }
   }

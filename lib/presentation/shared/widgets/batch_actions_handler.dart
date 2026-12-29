@@ -32,10 +32,15 @@ class BatchActionResult {
   /// for another attempt instead of making the user pick everything again.
   final bool keepSelection;
 
+  /// Only items that were never attempted may remain selected for a new action.
+  /// Null retains the original selection-clearing behavior for other actions.
+  final Set<int>? unattemptedIds;
+
   const BatchActionResult({
     required this.message,
     this.refreshCatalog = false,
     this.keepSelection = false,
+    this.unattemptedIds,
   });
 }
 
@@ -54,22 +59,9 @@ class BatchActionsHandler {
 
   BatchActionsHandler(this._ref, {this.itemTitles = const {}});
 
-  // Network discovery may select another configured URL for the same server.
-  // Do not bind a batch to the transient activeUrl or repository object.
-  // A new ID, configured URL, credential, header, or other configuration
-  // still invalidates the original selection.
-  bool _sameBatchTarget(Instance? original, Instance? current) {
-    if (original == null || current == null) return false;
-    String normalize(String url) => url.trim().replaceFirst(RegExp(r'/+$'), '');
-    final allowed = {
-      normalize(original.url),
-      if (original.alternativeUrl != null) normalize(original.alternativeUrl!),
-    };
-    return allowed.contains(normalize(current.effectiveUrl)) &&
-        allowed.contains(normalize(original.effectiveUrl)) &&
-        original.copyWith(activeUrl: original.url) ==
-            current.copyWith(activeUrl: original.url);
-  }
+  Set<int> _unattempted(OperationProgressLedger ledger, List<int> ids) => {
+    for (final index in ledger.unattemptedIndices) ids[index],
+  };
 
   /// Batch-deletes movies from Radarr.
   ///
@@ -87,7 +79,10 @@ class BatchActionsHandler {
     }
     final origin = _ref.read(currentRadarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(origin, _ref.read(currentRadarrInstanceProvider)) &&
+        (origin?.sameConfiguredTarget(
+              _ref.read(currentRadarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(movieRepositoryProvider) != null;
     MovieRepository repository() {
       if (origin == null) return initialRepository;
@@ -174,7 +169,13 @@ class BatchActionsHandler {
         manualVerification: failed != null && !eligible,
       );
       if (!retry || failed == null || !context.mounted) {
-        return BatchActionResult(message: message, refreshCatalog: count > 0);
+        return BatchActionResult(
+          message: message,
+          refreshCatalog: count > 0,
+          unattemptedIds: context.mounted && sameTarget()
+              ? _unattempted(ledger, movieIds)
+              : const {},
+        );
       }
       try {
         if (!sameTarget()) {
@@ -184,6 +185,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
             l10n.operationRetryBlocked,
+            originalIds: movieIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -202,17 +205,26 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
             l10n.operationRetryBlocked,
+            originalIds: movieIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
         final confirmed = await _confirm(
           context,
           title: l10n.sharedBatchDeleteMoviesTitle(1),
-          content: l10n.sharedBatchDeleteMoviesKeepFiles,
+          content:
+              '${l10n.sharedBatchDeleteMoviesKeepFiles}\n\n${ledger.labels[movieIds.indexOf(failed)]}',
         );
         if (!context.mounted) return null;
         if (confirmed != true) {
-          return BatchActionResult(message: message, refreshCatalog: count > 0);
+          return BatchActionResult(
+            message: message,
+            refreshCatalog: count > 0,
+            unattemptedIds: context.mounted && sameTarget()
+                ? _unattempted(ledger, movieIds)
+                : const {},
+          );
         }
         // Confirmations await user input: check target and item again.
         if (!sameTarget()) {
@@ -222,6 +234,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
             l10n.operationRetryBlocked,
+            originalIds: movieIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -240,6 +254,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
             l10n.operationRetryBlocked,
+            originalIds: movieIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -256,6 +272,7 @@ class BatchActionsHandler {
           ledger: ledger,
           title: l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
           verifiedIndex: movieIds.indexOf(failed),
+          originalIds: movieIds,
           sameTarget: sameTarget,
           refresh: () => _ref.invalidate(moviesProvider),
           isAbsent: () async {
@@ -272,6 +289,8 @@ class BatchActionsHandler {
           ledger,
           l10n.sharedBatchDeleteMoviesTitle(movieIds.length),
           l10n.operationRetryBlocked,
+          originalIds: movieIds,
+          targetAvailable: () => sameTarget(),
           manualVerification: true,
         );
       }
@@ -291,7 +310,10 @@ class BatchActionsHandler {
     }
     final origin = _ref.read(currentRadarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(origin, _ref.read(currentRadarrInstanceProvider)) &&
+        (origin?.sameConfiguredTarget(
+              _ref.read(currentRadarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(movieRepositoryProvider) != null;
     MovieRepository repository() {
       if (origin == null) return initialRepository;
@@ -484,7 +506,10 @@ class BatchActionsHandler {
     }
     final instance = _ref.read(currentRadarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(instance, _ref.read(currentRadarrInstanceProvider)) &&
+        (instance?.sameConfiguredTarget(
+              _ref.read(currentRadarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(movieRepositoryProvider) != null;
     MovieRepository repository() {
       if (instance == null) return initialRepository;
@@ -546,7 +571,13 @@ class BatchActionsHandler {
         manualVerification: failed != null && instance == null,
       );
       if (!retry || failed == null || !context.mounted) {
-        return BatchActionResult(message: message, refreshCatalog: updated > 0);
+        return BatchActionResult(
+          message: message,
+          refreshCatalog: updated > 0,
+          unattemptedIds: context.mounted && sameTarget()
+              ? _unattempted(ledger, movies.map((item) => item.id).toList())
+              : const {},
+        );
       }
       // Re-read the attempted item on the original instance. Preserve all
       // current fields rather than replaying the old entity after a lost ACK.
@@ -558,6 +589,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryBlocked,
+            originalIds: movies.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -576,6 +609,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryBlocked,
+            originalIds: movies.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -586,6 +621,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryAlreadyCompleted,
+            originalIds: movies.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             verifiedIndex: movies.indexWhere((item) => item.id == failed!.id),
           );
         }
@@ -597,6 +634,8 @@ class BatchActionsHandler {
           ledger,
           monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
           l10n.operationRetryBlocked,
+          originalIds: movies.map((item) => item.id).toList(),
+          targetAvailable: () => sameTarget(),
           manualVerification: true,
         );
       }
@@ -618,7 +657,10 @@ class BatchActionsHandler {
     }
     final origin = _ref.read(currentSonarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(origin, _ref.read(currentSonarrInstanceProvider)) &&
+        (origin?.sameConfiguredTarget(
+              _ref.read(currentSonarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(seriesRepositoryProvider) != null;
     SeriesRepository repository() {
       if (origin == null) return initialRepository;
@@ -706,7 +748,13 @@ class BatchActionsHandler {
         manualVerification: failed != null && !eligible,
       );
       if (!retry || failed == null || !context.mounted) {
-        return BatchActionResult(message: message, refreshCatalog: count > 0);
+        return BatchActionResult(
+          message: message,
+          refreshCatalog: count > 0,
+          unattemptedIds: context.mounted && sameTarget()
+              ? _unattempted(ledger, seriesIds)
+              : const {},
+        );
       }
       try {
         if (!sameTarget()) {
@@ -716,6 +764,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
             l10n.operationRetryBlocked,
+            originalIds: seriesIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -734,17 +784,26 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
             l10n.operationRetryBlocked,
+            originalIds: seriesIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
         final confirmed = await _confirm(
           context,
           title: l10n.sharedBatchDeleteSeriesTitle(1),
-          content: l10n.sharedBatchDeleteSeriesKeepFiles,
+          content:
+              '${l10n.sharedBatchDeleteSeriesKeepFiles}\n\n${ledger.labels[seriesIds.indexOf(failed)]}',
         );
         if (!context.mounted) return null;
         if (confirmed != true) {
-          return BatchActionResult(message: message, refreshCatalog: count > 0);
+          return BatchActionResult(
+            message: message,
+            refreshCatalog: count > 0,
+            unattemptedIds: context.mounted && sameTarget()
+                ? _unattempted(ledger, seriesIds)
+                : const {},
+          );
         }
         // Confirmations await user input: check target and item again.
         if (!sameTarget()) {
@@ -754,6 +813,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
             l10n.operationRetryBlocked,
+            originalIds: seriesIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -772,6 +833,8 @@ class BatchActionsHandler {
             ledger,
             l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
             l10n.operationRetryBlocked,
+            originalIds: seriesIds,
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -788,6 +851,7 @@ class BatchActionsHandler {
           ledger: ledger,
           title: l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
           verifiedIndex: seriesIds.indexOf(failed),
+          originalIds: seriesIds,
           sameTarget: sameTarget,
           refresh: () => _ref.invalidate(seriesProvider),
           isAbsent: () async {
@@ -804,6 +868,8 @@ class BatchActionsHandler {
           ledger,
           l10n.sharedBatchDeleteSeriesTitle(seriesIds.length),
           l10n.operationRetryBlocked,
+          originalIds: seriesIds,
+          targetAvailable: () => sameTarget(),
           manualVerification: true,
         );
       }
@@ -821,7 +887,10 @@ class BatchActionsHandler {
     }
     final origin = _ref.read(currentSonarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(origin, _ref.read(currentSonarrInstanceProvider)) &&
+        (origin?.sameConfiguredTarget(
+              _ref.read(currentSonarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(seriesRepositoryProvider) != null;
     SeriesRepository repository() {
       if (origin == null) return initialRepository;
@@ -993,7 +1062,10 @@ class BatchActionsHandler {
     }
     final instance = _ref.read(currentSonarrInstanceProvider);
     bool sameTarget() =>
-        _sameBatchTarget(instance, _ref.read(currentSonarrInstanceProvider)) &&
+        (instance?.sameConfiguredTarget(
+              _ref.read(currentSonarrInstanceProvider),
+            ) ??
+            false) &&
         _ref.read(seriesRepositoryProvider) != null;
     SeriesRepository repository() {
       if (instance == null) return initialRepository;
@@ -1055,7 +1127,13 @@ class BatchActionsHandler {
         manualVerification: failed != null && instance == null,
       );
       if (!retry || failed == null || !context.mounted) {
-        return BatchActionResult(message: message, refreshCatalog: updated > 0);
+        return BatchActionResult(
+          message: message,
+          refreshCatalog: updated > 0,
+          unattemptedIds: context.mounted && sameTarget()
+              ? _unattempted(ledger, seriesList.map((item) => item.id).toList())
+              : const {},
+        );
       }
       // Re-read the attempted item on the original instance. Preserve all
       // current fields rather than replaying the old entity after a lost ACK.
@@ -1067,6 +1145,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryBlocked,
+            originalIds: seriesList.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -1085,6 +1165,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryBlocked,
+            originalIds: seriesList.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             manualVerification: true,
           );
         }
@@ -1095,6 +1177,8 @@ class BatchActionsHandler {
             ledger,
             monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
             l10n.operationRetryAlreadyCompleted,
+            originalIds: seriesList.map((item) => item.id).toList(),
+            targetAvailable: () => sameTarget(),
             verifiedIndex: seriesList.indexWhere(
               (item) => item.id == failed!.id,
             ),
@@ -1108,6 +1192,8 @@ class BatchActionsHandler {
           ledger,
           monitored ? l10n.commonMonitor : l10n.commonUnmonitor,
           l10n.operationRetryBlocked,
+          originalIds: seriesList.map((item) => item.id).toList(),
+          targetAvailable: () => sameTarget(),
           manualVerification: true,
         );
       }
@@ -1381,7 +1467,13 @@ class BatchActionsHandler {
         manualVerification: failed != null && !eligible,
       );
       if (!retry || failed == null || !context.mounted) {
-        return BatchActionResult(message: message, refreshCatalog: true);
+        return BatchActionResult(
+          message: message,
+          refreshCatalog: true,
+          unattemptedIds: context.mounted && targetAvailable()
+              ? _unattempted(ledger, ids)
+              : const {},
+        );
       }
       try {
         final remaining = await _verifyTarget(
@@ -1397,13 +1489,25 @@ class BatchActionsHandler {
             ledger,
             title(ids.length),
             l10n.operationRetryAlreadyCompleted,
+            originalIds: ids,
+            targetAvailable: () => targetAvailable(),
             verifiedIndex: ids.indexOf(failed),
           );
         }
-        if (await _confirm(context, title: title(1), content: content) !=
+        if (await _confirm(
+                  context,
+                  title: title(1),
+                  content: '$content\n\n${ledger.labels[ids.indexOf(failed)]}',
+                ) !=
                 true ||
             !context.mounted) {
-          return BatchActionResult(message: message, refreshCatalog: true);
+          return BatchActionResult(
+            message: message,
+            refreshCatalog: true,
+            unattemptedIds: context.mounted && targetAvailable()
+                ? _unattempted(ledger, ids)
+                : const {},
+          );
         }
         // Revalidation immediately before the writes happens inside pending().
         targets = [failed];
@@ -1415,6 +1519,8 @@ class BatchActionsHandler {
           ledger,
           title(ids.length),
           l10n.operationRetryBlocked,
+          originalIds: ids,
+          targetAvailable: () => targetAvailable(),
           manualVerification: true,
         );
       }
@@ -1429,6 +1535,7 @@ class BatchActionsHandler {
     required OperationProgressLedger ledger,
     required String title,
     required int verifiedIndex,
+    required List<int> originalIds,
     required bool Function() sameTarget,
     required VoidCallback refresh,
     required Future<bool> Function() isAbsent,
@@ -1450,6 +1557,8 @@ class BatchActionsHandler {
             ledger,
             title,
             l10n.operationRetryCatalogAbsent,
+            originalIds: originalIds,
+            targetAvailable: sameTarget,
             verifiedIndex: verifiedIndex,
           );
         }
@@ -1463,6 +1572,8 @@ class BatchActionsHandler {
       ledger,
       title,
       l10n.operationRetryBlocked,
+      originalIds: originalIds,
+      targetAvailable: sameTarget,
       manualVerification: true,
     );
   }
@@ -1473,6 +1584,8 @@ class BatchActionsHandler {
     OperationProgressLedger ledger,
     String title,
     String message, {
+    required List<int> originalIds,
+    required bool Function() targetAvailable,
     int? verifiedIndex,
     bool manualVerification = false,
   }) async {
@@ -1484,7 +1597,14 @@ class BatchActionsHandler {
     );
     if (verifiedIndex != null) progress.finish(verifiedIndex);
     await progress.showResult(message, manualVerification: manualVerification);
-    return BatchActionResult(message: message, refreshCatalog: true);
+    if (!context.mounted) return null;
+    return BatchActionResult(
+      message: message,
+      refreshCatalog: true,
+      unattemptedIds: targetAvailable()
+          ? _unattempted(ledger, originalIds)
+          : const {},
+    );
   }
 
   Future<T> _verifyTarget<T>(

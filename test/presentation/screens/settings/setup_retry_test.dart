@@ -31,6 +31,7 @@ final _sonarr = Instance(
   label: 'Fixture Sonarr',
   type: InstanceType.sonarr,
   url: 'https://sonarr.invalid',
+  alternativeUrl: 'https://sonarr-alt.invalid',
   apiKey: 'fixture',
 );
 final _jellyfin = Instance(
@@ -38,6 +39,7 @@ final _jellyfin = Instance(
   label: 'Fixture Jellyfin',
   type: InstanceType.jellyfin,
   url: 'https://jellyfin.invalid',
+  alternativeUrl: 'https://jellyfin-alt.invalid',
   apiKey: 'fixture',
 );
 
@@ -73,7 +75,12 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final jellyfin in [false, true]) {
-    for (final scenario in ['retry', 'changed-target', 'changed-settings']) {
+    for (final scenario in [
+      'retry',
+      'network-retry',
+      'changed-target',
+      'changed-settings',
+    ]) {
       testWidgets('${jellyfin ? 'Jellyfin' : 'Notification'} setup $scenario', (
         tester,
       ) async {
@@ -94,7 +101,11 @@ void main() {
             failure = false;
             return NotificationSetupResult.failure('Fixture Sonarr refused');
           }
-          if (instance.id == _sonarr.id) await retryGate.future;
+          if (instance.id == _sonarr.id) {
+            if (scenario == 'network-retry')
+              expect(instance.effectiveUrl, _sonarr.alternativeUrl);
+            await retryGate.future;
+          }
           return NotificationSetupResult.success(
             '${instance.label} configured',
           );
@@ -116,7 +127,12 @@ void main() {
             onProgress: any(named: 'onProgress'),
           ),
         ).thenAnswer((inv) async {
-          expect(inv.namedArguments[#jellyfinInstance], _jellyfin);
+          expect(
+            inv.namedArguments[#jellyfinInstance],
+            scenario == 'network-retry' && !failure
+                ? _jellyfin.copyWith(activeUrl: _jellyfin.alternativeUrl)
+                : _jellyfin,
+          );
           final targets = inv.namedArguments[#instances] as List<Instance>;
           final callback =
               inv.namedArguments[#onProgress] as void Function(int, bool?);
@@ -173,7 +189,15 @@ void main() {
         expect(find.textContaining('Fixture Sonarr refused'), findsOneWidget);
         final prefix = '${jellyfin ? 'jellyfin' : 'notifications'}-$scenario';
         await captureRetryEvidence(tester, '$prefix-partial');
-        if (scenario == 'changed-target') {
+        if (scenario == 'network-retry') {
+          instances.replace(
+            _sonarr.copyWith(activeUrl: _sonarr.alternativeUrl),
+          );
+          if (jellyfin)
+            instances.replace(
+              _jellyfin.copyWith(activeUrl: _jellyfin.alternativeUrl),
+            );
+        } else if (scenario == 'changed-target') {
           instances.replace(_sonarr.copyWith(url: 'https://different.invalid'));
         } else if (scenario == 'changed-settings') {
           if (jellyfin) {
@@ -187,7 +211,7 @@ void main() {
         await tester.tap(find.text('Retry failed items'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
-        if (scenario != 'retry') {
+        if (!['retry', 'network-retry'].contains(scenario)) {
           expect(calls, ['a', 'b']);
           expect(find.textContaining('Nothing was retried.'), findsOneWidget);
           await captureRetryEvidence(tester, '$prefix-blocked');

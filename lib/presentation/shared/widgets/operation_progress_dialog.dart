@@ -12,6 +12,13 @@ class OperationProgressLedger {
   List<OperationItemState> _states;
   bool _hasPresentedResult = false;
 
+  /// Positions of original items that were never attempted.
+  Iterable<int> get unattemptedIndices sync* {
+    for (var i = 0; i < _states.length; i++) {
+      if (_states[i] == OperationItemState.pending) yield i;
+    }
+  }
+
   /// Creates the ledger for the original selection.
   OperationProgressLedger(List<String> labels)
     : labels = List.unmodifiable(labels),

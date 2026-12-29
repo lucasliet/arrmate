@@ -548,11 +548,12 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
               .getInstanceById(instanceId);
           final sameSource =
               after != null &&
-              source.copyWith(
+              source
+                  .copyWith(
                     ownedApiKey: after.ownedApiKey,
                     ownedApiKeyDevice: after.ownedApiKeyDevice,
-                  ) ==
-                  after;
+                  )
+                  .sameConfiguredTarget(after);
           final complete =
               results.length == targets.length &&
               outcomes.length == targets.length &&
@@ -575,17 +576,23 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
               operationGeneration != _operationGeneration) {
             return;
           }
-          final current = ref.read(instancesProvider).instances;
+          final current = {
+            for (final instance in ref.read(instancesProvider).instances)
+              instance.id: instance,
+          };
           if (!sameSource ||
-              !current.contains(after) ||
-              failed.any((instance) => !current.contains(instance))) {
+              !after.sameConfiguredTarget(current[after.id]) ||
+              failed.any(
+                (instance) =>
+                    !instance.sameConfiguredTarget(current[instance.id]),
+              )) {
             messenger.showSnackBar(
               SnackBar(content: Text(l10n.operationRetryBlocked)),
             );
             return;
           }
-          source = after;
-          targets = failed;
+          source = current[after.id]!;
+          targets = [for (final instance in failed) current[instance.id]!];
         } catch (e, stackTrace) {
           logger.error(
             '[InstanceEditScreen] Jellyfin connector setup failed',
