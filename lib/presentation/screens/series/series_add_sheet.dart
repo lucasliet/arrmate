@@ -14,6 +14,7 @@ import '../../shared/widgets/discovery_filter_controls.dart';
 import '../../shared/widgets/media_preview_details.dart';
 import '../../shared/widgets/person_library_sheet.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/operation_feedback.dart';
 import '../../widgets/tags/tag_list.dart';
 import 'providers/series_lookup_provider.dart';
 import 'providers/series_provider.dart';
@@ -54,6 +55,8 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
   DiscoverySortOption _sort = DiscoverySortOption.relevance;
   bool _hideExisting = true;
   bool _isSubmitting = false;
+  bool _refreshing = false;
+  String? _submissionTitle;
   String? _loadedDefaultsInstanceId;
 
   @override
@@ -112,6 +115,7 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (_selectedSeries == null ||
         _qualityProfileId == null ||
         _rootFolderPath == null) {
@@ -121,7 +125,12 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _refreshing = false;
+      _submissionTitle = _selectedSeries?.title;
+    });
+    var accepted = false;
 
     try {
       final api = ref.read(sonarrApiProvider);
@@ -141,38 +150,42 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
         added: DateTime.now(),
       );
 
-      await api.addSeries(seriesToAdd);
-      await _defaultsStore.saveSeries(
-        instance.id,
-        SeriesAddDefaults(
-          monitor: _monitor,
-          monitorNewItems: _monitorNewItems,
-          seriesType: _seriesType,
-          seasonFolder: _seasonFolder,
-          qualityProfileId: _qualityProfileId,
-          rootFolderPath: _rootFolderPath,
-          tags: _selectedTagIds.toList(),
-        ),
+      final defaults = SeriesAddDefaults(
+        monitor: _monitor,
+        monitorNewItems: _monitorNewItems,
+        seriesType: _seriesType,
+        seasonFolder: _seasonFolder,
+        qualityProfileId: _qualityProfileId,
+        rootFolderPath: _rootFolderPath,
+        tags: _selectedTagIds.toList(),
       );
+      await api.addSeries(seriesToAdd);
+      accepted = true;
+      if (!mounted) return;
+      setState(() => _refreshing = true);
+      await _defaultsStore.saveSeries(instance.id, defaults);
 
+      if (!mounted) return;
+      ref.invalidate(seriesProvider);
+      await ref.read(seriesProvider.future);
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
-        final container = ProviderScope.containerOf(context);
         final successMessage = context.l10n.seriesAddedSuccessfully;
         _closeSheet();
         messenger.showSnackBar(SnackBar(content: Text(successMessage)));
-        // Reload the library on the next frame, after the pop and the
-        // snackbar have been scheduled.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          container.invalidate(seriesProvider);
-        });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        if (accepted) _closeSheet();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
-              context.l10n.seriesAddFailed(describeError(e, context.l10n)),
+              accepted
+                  ? context.l10n.operationAddedRefreshFailed
+                  : context.l10n.seriesAddFailed(
+                      describeError(e, context.l10n),
+                    ),
             ),
             backgroundColor: Colors.red,
           ),
@@ -199,6 +212,19 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
         setState(() {});
       },
     );
+    if (_isSubmitting) {
+      return PopScope(
+        canPop: false,
+        child: _buildSurface(
+          (_) => OperationFeedback(
+            message: _refreshing
+                ? context.l10n.operationRefreshingCatalog
+                : context.l10n.operationSendingAdd('Sonarr'),
+            details: [?_submissionTitle],
+          ),
+        ),
+      );
+    }
     _loadDefaults(ref.watch(currentSonarrInstanceProvider));
     if (_selectedSeries != null && _isConfiguring) {
       return _buildConfigForm();
@@ -427,16 +453,10 @@ class _SeriesAddSheetState extends ConsumerState<SeriesAddSheet> {
             actions: [
               TextButton(
                 onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        context.l10n.commonAdd,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                child: Text(
+                  context.l10n.commonAdd,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ],
             automaticallyImplyLeading: false,

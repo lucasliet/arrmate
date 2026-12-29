@@ -6,6 +6,7 @@ import '../../providers/data_providers.dart';
 import '../../providers/instance_tags_provider.dart';
 import '../../providers/instances_provider.dart';
 import '../../widgets/tags/tag_list.dart';
+import '../../widgets/operation_feedback.dart';
 import 'providers/series_provider.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../l10n/labels.dart';
@@ -30,6 +31,7 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
   late Set<int> _selectedTagIds;
 
   bool _isSaving = false;
+  bool _movingFiles = false;
   SeriesRepository? _dataRepository;
   Future<(List<QualityProfile>, List<RootFolder>)>? _dataFuture;
 
@@ -47,10 +49,9 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final repository = ref.read(seriesRepositoryProvider);
     if (repository == null) return;
-
-    setState(() => _isSaving = true);
 
     try {
       final moveFiles =
@@ -104,6 +105,13 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
   }
 
   Future<void> _performUpdate({required bool moveFiles}) async {
+    if (ref.read(seriesRepositoryProvider) == null) {
+      throw StateError('Sonarr is not configured');
+    }
+    setState(() {
+      _movingFiles = moveFiles;
+      _isSaving = true;
+    });
     final updatedSeries = widget.series.copyWith(
       monitored: _monitored,
       monitorNewItems: _monitorNewItems,
@@ -120,9 +128,29 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
     await controller.updateSeries(updatedSeries, moveFiles: moveFiles);
 
     if (mounted) {
+      final messenger = ScaffoldMessenger.of(context);
+      final message = moveFiles ? context.l10n.operationMoveAccepted : null;
       Navigator.pop(context);
+      if (message != null) {
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+      }
     }
   }
+
+  Widget _progress(BuildContext context) => OperationFeedback(
+    message: _movingFiles
+        ? context.l10n.operationSendingMove('Sonarr')
+        : context.l10n.operationSaving,
+    details: _movingFiles
+        ? [
+            context.l10n.operationMoveFrom(
+              widget.series.path ?? widget.series.rootFolderPath ?? '—',
+            ),
+            context.l10n.operationMoveTo(_rootFolderPath ?? '—'),
+            context.l10n.operationMoveServerNote,
+          ]
+        : const [],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -151,176 +179,177 @@ class _SeriesEditScreenState extends ConsumerState<SeriesEditScreen> {
           );
     }
 
-    return Scaffold(
+    final screen = Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSaving,
         title: Text(context.l10n.seriesEditSeries),
         actions: [
-          if (_isSaving)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.only(right: 16.0),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          else
-            TextButton(onPressed: _save, child: Text(context.l10n.commonSave)),
+          TextButton(
+            onPressed: _isSaving ? null : _save,
+            child: Text(context.l10n.commonSave),
+          ),
         ],
       ),
-      body: FutureBuilder<(List<QualityProfile>, List<RootFolder>)>(
-        future: _dataFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                context.l10n.commonErrorWithDetails(
-                  describeError(snapshot.error!, context.l10n),
-                ),
-              ),
-            );
-          }
-
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final profiles = snapshot.data!.$1;
-          final rootFolders = snapshot.data!.$2;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              SwitchListTile(
-                title: Text(context.l10n.commonMonitored),
-                subtitle: Text(context.l10n.seriesMonitoredSubtitle),
-                value: _monitored,
-                onChanged: (value) => setState(() => _monitored = value),
-              ),
-              const Divider(),
-
-              SwitchListTile(
-                title: Text(context.l10n.seriesMonitorNewSeasons),
-                subtitle: Text(context.l10n.seriesMonitorNewSeasonsSubtitle),
-                value: _monitorNewItems == SeriesMonitorNewItems.all,
-                onChanged: (value) {
-                  setState(
-                    () => _monitorNewItems = value
-                        ? SeriesMonitorNewItems.all
-                        : SeriesMonitorNewItems.none,
+      body: _isSaving
+          ? _progress(context)
+          : FutureBuilder<(List<QualityProfile>, List<RootFolder>)>(
+              future: _dataFuture,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      context.l10n.commonErrorWithDetails(
+                        describeError(snapshot.error!, context.l10n),
+                      ),
+                    ),
                   );
-                },
-              ),
-              const Divider(),
+                }
 
-              SwitchListTile(
-                title: Text(context.l10n.seriesSeasonFolders),
-                subtitle: Text(context.l10n.seriesSeasonFoldersSubtitle),
-                value: _seasonFolder,
-                onChanged: (value) => setState(() => _seasonFolder = value),
-              ),
-              const Divider(),
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              ListTile(
-                title: Text(context.l10n.seriesSeriesType),
-                subtitle: Text(_seriesType.localizedLabel(context.l10n)),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<SeriesType>(
-                    value: _seriesType,
-                    onChanged: (SeriesType? newValue) {
-                      if (newValue != null) {
-                        setState(() => _seriesType = newValue);
-                      }
-                    },
-                    items: SeriesType.values.map((SeriesType type) {
-                      return DropdownMenuItem<SeriesType>(
-                        value: type,
-                        child: Text(type.localizedLabel(context.l10n)),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              const Divider(),
+                final profiles = snapshot.data!.$1;
+                final rootFolders = snapshot.data!.$2;
 
-              ListTile(
-                title: Text(context.l10n.commonQualityProfile),
-                subtitle: Text(
-                  profiles
-                          .where((profile) => profile.id == _qualityProfileId)
-                          .firstOrNull
-                          ?.name ??
-                      context.l10n.seriesSelect,
-                ),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<int>(
-                    value:
-                        profiles.any(
-                          (profile) => profile.id == _qualityProfileId,
-                        )
-                        ? _qualityProfileId
-                        : null,
-                    onChanged: (int? newValue) {
-                      if (newValue != null) {
-                        setState(() => _qualityProfileId = newValue);
-                      }
-                    },
-                    items: profiles.map((QualityProfile profile) {
-                      return DropdownMenuItem<int>(
-                        value: profile.id,
-                        child: Text(profile.name),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              const Divider(),
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    SwitchListTile(
+                      title: Text(context.l10n.commonMonitored),
+                      subtitle: Text(context.l10n.seriesMonitoredSubtitle),
+                      value: _monitored,
+                      onChanged: (value) => setState(() => _monitored = value),
+                    ),
+                    const Divider(),
 
-              ListTile(
-                title: Text(context.l10n.commonRootFolder),
-                subtitle: Text(
-                  _rootFolderPath ?? context.l10n.seriesSelectPath,
-                ),
-                trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: rootFolders.any((f) => f.path == _rootFolderPath)
-                        ? _rootFolderPath
-                        : null, // Handle case where current path isn't in available root folders
-                    hint: Text(context.l10n.seriesSelect),
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        setState(() => _rootFolderPath = newValue);
-                      }
-                    },
-                    items: rootFolders.map((RootFolder folder) {
-                      return DropdownMenuItem<String>(
-                        value: folder.path,
-                        child: Text(folder.path),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              if (tags.isNotEmpty) ...[
-                const Divider(),
-                Text(
-                  context.l10n.commonTags,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                TagList(
-                  tags: tags,
-                  selectedTagIds: _selectedTagIds,
-                  onSelectionChanged: (value) {
-                    setState(() => _selectedTagIds = value);
-                  },
-                ),
-              ],
-            ],
-          );
-        },
-      ),
+                    SwitchListTile(
+                      title: Text(context.l10n.seriesMonitorNewSeasons),
+                      subtitle: Text(
+                        context.l10n.seriesMonitorNewSeasonsSubtitle,
+                      ),
+                      value: _monitorNewItems == SeriesMonitorNewItems.all,
+                      onChanged: (value) {
+                        setState(
+                          () => _monitorNewItems = value
+                              ? SeriesMonitorNewItems.all
+                              : SeriesMonitorNewItems.none,
+                        );
+                      },
+                    ),
+                    const Divider(),
+
+                    SwitchListTile(
+                      title: Text(context.l10n.seriesSeasonFolders),
+                      subtitle: Text(context.l10n.seriesSeasonFoldersSubtitle),
+                      value: _seasonFolder,
+                      onChanged: (value) =>
+                          setState(() => _seasonFolder = value),
+                    ),
+                    const Divider(),
+
+                    ListTile(
+                      title: Text(context.l10n.seriesSeriesType),
+                      subtitle: Text(_seriesType.localizedLabel(context.l10n)),
+                      trailing: DropdownButtonHideUnderline(
+                        child: DropdownButton<SeriesType>(
+                          value: _seriesType,
+                          onChanged: (SeriesType? newValue) {
+                            if (newValue != null) {
+                              setState(() => _seriesType = newValue);
+                            }
+                          },
+                          items: SeriesType.values.map((SeriesType type) {
+                            return DropdownMenuItem<SeriesType>(
+                              value: type,
+                              child: Text(type.localizedLabel(context.l10n)),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+
+                    ListTile(
+                      title: Text(context.l10n.commonQualityProfile),
+                      subtitle: Text(
+                        profiles
+                                .where(
+                                  (profile) => profile.id == _qualityProfileId,
+                                )
+                                .firstOrNull
+                                ?.name ??
+                            context.l10n.seriesSelect,
+                      ),
+                      trailing: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value:
+                              profiles.any(
+                                (profile) => profile.id == _qualityProfileId,
+                              )
+                              ? _qualityProfileId
+                              : null,
+                          onChanged: (int? newValue) {
+                            if (newValue != null) {
+                              setState(() => _qualityProfileId = newValue);
+                            }
+                          },
+                          items: profiles.map((QualityProfile profile) {
+                            return DropdownMenuItem<int>(
+                              value: profile.id,
+                              child: Text(profile.name),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+
+                    ListTile(
+                      title: Text(context.l10n.commonRootFolder),
+                      subtitle: Text(
+                        _rootFolderPath ?? context.l10n.seriesSelectPath,
+                      ),
+                      trailing: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value:
+                              rootFolders.any((f) => f.path == _rootFolderPath)
+                              ? _rootFolderPath
+                              : null, // Handle case where current path isn't in available root folders
+                          hint: Text(context.l10n.seriesSelect),
+                          onChanged: (String? newValue) {
+                            if (newValue != null) {
+                              setState(() => _rootFolderPath = newValue);
+                            }
+                          },
+                          items: rootFolders.map((RootFolder folder) {
+                            return DropdownMenuItem<String>(
+                              value: folder.path,
+                              child: Text(folder.path),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    if (tags.isNotEmpty) ...[
+                      const Divider(),
+                      Text(
+                        context.l10n.commonTags,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      TagList(
+                        tags: tags,
+                        selectedTagIds: _selectedTagIds,
+                        onSelectionChanged: (value) {
+                          setState(() => _selectedTagIds = value);
+                        },
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
     );
+    return PopScope(canPop: !_isSaving, child: screen);
   }
 }

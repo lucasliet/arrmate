@@ -821,6 +821,8 @@ Escolha o feedback pela natureza do trabalho, não por um tempo arbitrário:
 | Sem dados | `EmptyState` com ícone, mensagem e ação pertinente. |
 
 **Componente de referência:** `lib/presentation/shared/widgets/operation_progress_dialog.dart`.
+
+Folhas modais que aguardam comandos remotos devem bloquear também o arraste de fechamento da rota (não apenas o botão voltar). Use fechamento explícito enquanto o formulário estiver ocioso. O progresso de uma folha compacta deve respeitar seu tamanho natural; falhas de envio permanecem visíveis dentro da folha.
 Informe `labels` somente para itens cuja conclusão é observável; sem labels,
 o componente apresenta a espera pelo servidor. Contabilize falhas como
 tentativas encerradas, mas nunca como sucesso. Mantenha itens não tentados

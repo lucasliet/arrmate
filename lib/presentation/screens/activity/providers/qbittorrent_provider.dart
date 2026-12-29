@@ -227,14 +227,14 @@ class QBittorrentNotifier extends AutoDisposeAsyncNotifier<List<Torrent>> {
 
   Future<void> addTorrentUrl(AddTorrentRequest request) async {
     final service = ref.read(qbittorrentServiceProvider);
-    if (service == null) return;
+    if (service == null) throw StateError('qBittorrent is not configured');
     await service.addTorrentUrl(request);
     ref.invalidateSelf();
   }
 
   Future<void> addTorrentFile(AddTorrentRequest request) async {
     final service = ref.read(qbittorrentServiceProvider);
-    if (service == null) return;
+    if (service == null) throw StateError('qBittorrent is not configured');
     await service.addTorrentFile(request);
     ref.invalidateSelf();
   }

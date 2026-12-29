@@ -5500,6 +5500,57 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get instanceProgressRemoving =>
       'Removendo instância neste dispositivo…';
+
+  @override
+  String operationSendingAdd(String service) {
+    return 'Enviando solicitação de adição para $service…';
+  }
+
+  @override
+  String get operationRefreshingCatalog =>
+      'Solicitação aceita. Atualizando a biblioteca…';
+
+  @override
+  String get operationRefreshingTorrents =>
+      'Solicitação aceita. Atualizando a lista de torrents…';
+
+  @override
+  String operationSendingMove(String service) {
+    return 'Enviando solicitação de movimentação para $service…';
+  }
+
+  @override
+  String get operationSaving => 'Salvando configurações…';
+
+  @override
+  String operationMoveFrom(String path) {
+    return 'Origem: $path';
+  }
+
+  @override
+  String operationMoveTo(String path) {
+    return 'Destino: $path';
+  }
+
+  @override
+  String get operationMoveServerNote =>
+      'O servidor move os arquivos. A conclusão da movimentação física não é confirmada aqui.';
+
+  @override
+  String get operationMoveAccepted =>
+      'Solicitação de movimentação aceita. Verifique a conclusão no servidor.';
+
+  @override
+  String get operationAddedRefreshFailed =>
+      'Título adicionado, mas não foi possível atualizar a biblioteca. Atualize antes de tentar novamente.';
+
+  @override
+  String get operationTorrentAccepted =>
+      'Solicitação de torrent aceita. Consulte a lista para ver o status do download.';
+
+  @override
+  String get operationTorrentRefreshFailed =>
+      'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -10998,4 +11049,55 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get instanceProgressRemoving =>
       'Removendo instância neste dispositivo…';
+
+  @override
+  String operationSendingAdd(String service) {
+    return 'Enviando solicitação de adição para $service…';
+  }
+
+  @override
+  String get operationRefreshingCatalog =>
+      'Solicitação aceita. Atualizando a biblioteca…';
+
+  @override
+  String get operationRefreshingTorrents =>
+      'Solicitação aceita. Atualizando a lista de torrents…';
+
+  @override
+  String operationSendingMove(String service) {
+    return 'Enviando solicitação de movimentação para $service…';
+  }
+
+  @override
+  String get operationSaving => 'Salvando configurações…';
+
+  @override
+  String operationMoveFrom(String path) {
+    return 'Origem: $path';
+  }
+
+  @override
+  String operationMoveTo(String path) {
+    return 'Destino: $path';
+  }
+
+  @override
+  String get operationMoveServerNote =>
+      'O servidor move os arquivos. A conclusão da movimentação física não é confirmada aqui.';
+
+  @override
+  String get operationMoveAccepted =>
+      'Solicitação de movimentação aceita. Verifique a conclusão no servidor.';
+
+  @override
+  String get operationAddedRefreshFailed =>
+      'Título adicionado, mas não foi possível atualizar a biblioteca. Atualize antes de tentar novamente.';
+
+  @override
+  String get operationTorrentAccepted =>
+      'Solicitação de torrent aceita. Consulte a lista para ver o status do download.';
+
+  @override
+  String get operationTorrentRefreshFailed =>
+      'Solicitação de torrent aceita, mas não foi possível atualizar a lista. Atualize antes de tentar novamente.';
 }

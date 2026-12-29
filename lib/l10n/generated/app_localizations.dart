@@ -8386,6 +8386,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Removing instance on this device…'**
   String get instanceProgressRemoving;
+
+  /// No description provided for @operationSendingAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending add request to {service}…'**
+  String operationSendingAdd(String service);
+
+  /// No description provided for @operationRefreshingCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted. Refreshing the library…'**
+  String get operationRefreshingCatalog;
+
+  /// No description provided for @operationRefreshingTorrents.
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted. Refreshing the torrent list…'**
+  String get operationRefreshingTorrents;
+
+  /// No description provided for @operationSendingMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending move request to {service}…'**
+  String operationSendingMove(String service);
+
+  /// No description provided for @operationSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving settings…'**
+  String get operationSaving;
+
+  /// No description provided for @operationMoveFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {path}'**
+  String operationMoveFrom(String path);
+
+  /// No description provided for @operationMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination: {path}'**
+  String operationMoveTo(String path);
+
+  /// No description provided for @operationMoveServerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The server handles file movement. Physical completion is not confirmed here.'**
+  String get operationMoveServerNote;
+
+  /// No description provided for @operationMoveAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Move request accepted. Check the server for completion.'**
+  String get operationMoveAccepted;
+
+  /// No description provided for @operationAddedRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Title added, but the library could not be refreshed. Refresh it before retrying.'**
+  String get operationAddedRefreshFailed;
+
+  /// No description provided for @operationTorrentAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrent request accepted. Check the torrent list for download status.'**
+  String get operationTorrentAccepted;
+
+  /// No description provided for @operationTorrentRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrent request accepted, but the list could not be refreshed. Refresh it before retrying.'**
+  String get operationTorrentRefreshFailed;
 }
 
 class _AppLocalizationsDelegate

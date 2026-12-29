@@ -81,16 +81,15 @@ class TorrentActionNotifier extends AutoDisposeAsyncNotifier<void> {
   /// Moves torrents to a new location.
   Future<void> setTorrentLocation(List<String> hashes, String location) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
+    try {
       final service = ref.read(qbittorrentServiceProvider);
-      if (service == null) return;
+      if (service == null) throw StateError('qBittorrent is not configured');
       await service.setTorrentLocation(hashes, location);
-      // Invalidate main torrents list as location might be shown there (future proofing)
-      // or simply because it's a major change.
-      // Ideally we should just continue, but invalidating might be good practice.
-      // But getTorrents doesn't return location IIRC.
-      // Let's just invalidate for safety.
       ref.invalidate(qbittorrentTorrentsProvider);
-    });
+      state = const AsyncData(null);
+    } catch (error, stack) {
+      state = AsyncError(error, stack);
+      rethrow;
+    }
   }
 }
