@@ -68,7 +68,7 @@ description: Configurar ntfy.sh, tópico, auto-configurar webhooks, tipos de eve
 
 **Passo a passo:**
 1. Na tela de Notification Settings, tocar **"Auto-Configure All Instances"** (botão azul).
-2. Dialog de progresso com loading spinner aparece: "Auto-configuring notifications...".
+2. O diálogo "Auto-configuring notifications..." mostra a barra de progresso e o estado de cada instância; o resultado da configuração aparece no fim.
 3. Aguarde conclusão.
 4. **Dialog de resultados** exibe:
    - ✓ (check verde) para cada instância configurada com sucesso.

@@ -171,7 +171,13 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     BuildContext context,
     Future<BatchActionResult?> Function(BatchActionsHandler handler) action,
   ) async {
-    final handler = BatchActionsHandler(ref);
+    final handler = BatchActionsHandler(
+      ref,
+      itemTitles: {
+        for (final series in ref.read(seriesProvider).valueOrNull ?? [])
+          series.id: series.title,
+      },
+    );
     final result = await action(handler);
     if (!mounted || !context.mounted) return;
     if (result == null) return;

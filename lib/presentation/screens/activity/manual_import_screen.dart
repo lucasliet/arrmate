@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../domain/models/models.dart';
@@ -44,13 +45,7 @@ class _ManualImportScreenState extends ConsumerState<ManualImportScreen> {
                 if (_selectedFileIds.isNotEmpty)
                   TextButton(
                     onPressed: _isImporting ? null : _handleImport,
-                    child: _isImporting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.l10n.commonImport),
+                    child: Text(context.l10n.commonImport),
                   ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -161,6 +156,7 @@ class _ManualImportScreenState extends ConsumerState<ManualImportScreen> {
   }
 
   Future<void> _handleImport() async {
+    OperationProgressDialog? progress;
     try {
       final filesState = await ref.read(
         manualImportFilesProvider(widget.item).future,
@@ -176,10 +172,16 @@ class _ManualImportScreenState extends ConsumerState<ManualImportScreen> {
         return;
       }
 
+      if (!mounted) return;
       setState(() => _isImporting = true);
+      progress = OperationProgressDialog.show(
+        Navigator.of(context),
+        title: context.l10n.commonImport,
+      );
 
       final controller = ref.read(manualImportControllerProvider(widget.item));
       await controller.importFiles(selectedFiles);
+      progress.close();
 
       if (mounted) {
         Navigator.pop(context);
@@ -188,6 +190,7 @@ class _ManualImportScreenState extends ConsumerState<ManualImportScreen> {
         );
       }
     } catch (e) {
+      progress?.close();
       if (mounted) {
         setState(() => _isImporting = false);
         context.showErrorSnackBar(

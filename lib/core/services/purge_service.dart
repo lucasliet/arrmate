@@ -430,11 +430,14 @@ class PurgeService {
   ///
   /// A movie that fails does not stop the ones after it; it is listed in
   /// [PurgeResult.failures] and the rest of the result covers the others.
+  /// [onProgress] reports an item starting (null), succeeding (true), or
+  /// failing (false); it does not estimate progress within the item.
   Future<PurgeResult> purgeMovies(
     List<int> movieIds, {
     SeedingAction action = SeedingAction.deleteAll,
     int minimumSeedingSeconds = 0,
     Set<String> approvedCrossSeedHashes = const {},
+    void Function(int index, bool? succeeded)? onProgress,
   }) async {
     var queueItemsRemoved = 0;
     var catalogDeleted = 0;
@@ -444,7 +447,9 @@ class PurgeService {
     var qbittorrentSkipped = false;
     final failures = <PurgeFailure>[];
 
-    for (final id in movieIds) {
+    for (var index = 0; index < movieIds.length; index++) {
+      final id = movieIds[index];
+      onProgress?.call(index, null);
       final PurgeResult result;
       try {
         result = await purgeMovieWithAction(
@@ -456,8 +461,10 @@ class PurgeService {
       } catch (e, stackTrace) {
         logger.error('[PurgeService] Purging movie $id failed', e, stackTrace);
         failures.add(PurgeFailure(id: id, error: e));
+        onProgress?.call(index, false);
         continue;
       }
+      onProgress?.call(index, true);
       queueItemsRemoved += result.queueItemsRemoved;
       catalogDeleted += result.catalogDeleted;
       mediaFilesDeleted += result.mediaFilesDeleted;
@@ -482,11 +489,14 @@ class PurgeService {
   ///
   /// A series that fails does not stop the ones after it; it is listed in
   /// [PurgeResult.failures] and the rest of the result covers the others.
+  /// [onProgress] reports an item starting (null), succeeding (true), or
+  /// failing (false); it does not estimate progress within the item.
   Future<PurgeResult> purgeSeriesList(
     List<int> seriesIds, {
     SeedingAction action = SeedingAction.deleteAll,
     int minimumSeedingSeconds = 0,
     Set<String> approvedCrossSeedHashes = const {},
+    void Function(int index, bool? succeeded)? onProgress,
   }) async {
     var queueItemsRemoved = 0;
     var catalogDeleted = 0;
@@ -496,7 +506,9 @@ class PurgeService {
     var qbittorrentSkipped = false;
     final failures = <PurgeFailure>[];
 
-    for (final id in seriesIds) {
+    for (var index = 0; index < seriesIds.length; index++) {
+      final id = seriesIds[index];
+      onProgress?.call(index, null);
       final PurgeResult result;
       try {
         result = await purgeSeriesWithAction(
@@ -508,8 +520,10 @@ class PurgeService {
       } catch (e, stackTrace) {
         logger.error('[PurgeService] Purging series $id failed', e, stackTrace);
         failures.add(PurgeFailure(id: id, error: e));
+        onProgress?.call(index, false);
         continue;
       }
+      onProgress?.call(index, true);
       queueItemsRemoved += result.queueItemsRemoved;
       catalogDeleted += result.catalogDeleted;
       mediaFilesDeleted += result.mediaFilesDeleted;

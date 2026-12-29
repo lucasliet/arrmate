@@ -42,6 +42,7 @@ description: Filtrar/ordenar filmes e séries, alternar grade/lista, busca local
 - Você pode combinar sort + filter (ex: ordenar por Rating descendente + mostrar apenas Downloaded).
 - Pull-to-refresh (arrastar para baixo) limpa a busca e recarrega.
 - A barra de seleção em lote permite ações rápidas para múltiplos itens (Monitor, Unmonitor e opções de Delete via submenu). Cancelar a confirmação de uma ação em lote (ou o aviso de torrents ainda em seed do Purge) mantém a seleção; ela só é limpa quando a ação termina.
+- Durante operações em lote, o diálogo mostra o título de cada item, os estados pendente/em processamento/concluído/com falha e a barra de progresso baseada nos itens realmente processados. No fim, confira os resultados e feche o resumo. Itens não processados após uma falha não são contabilizados como sucesso.
 
 ## Filtrar e ordenar a lista de séries
 

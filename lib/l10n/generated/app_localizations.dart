@@ -7972,6 +7972,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown File'**
   String get widgetsUnknownFile;
+
+  /// No description provided for @operationWaitingForServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for server response…'**
+  String get operationWaitingForServer;
+
+  /// No description provided for @operationProgressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total} processed'**
+  String operationProgressCount(int completed, int total);
+
+  /// No description provided for @operationProgressSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{succeeded} succeeded · {failed} failed'**
+  String operationProgressSummary(int succeeded, int failed);
+
+  /// No description provided for @operationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get operationPending;
+
+  /// No description provided for @operationRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get operationRunning;
+
+  /// No description provided for @operationSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get operationSucceeded;
+
+  /// No description provided for @operationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get operationFailed;
+
+  /// No description provided for @operationNotAttempted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not attempted'**
+  String get operationNotAttempted;
 }
 
 class _AppLocalizationsDelegate

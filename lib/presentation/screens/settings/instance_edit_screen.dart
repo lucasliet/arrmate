@@ -16,6 +16,7 @@ import '../../../domain/models/models.dart';
 import '../../l10n/labels.dart';
 import '../../providers/instances_provider.dart';
 import '../../providers/jellyfin_session_state_provider.dart';
+import '../../shared/widgets/operation_progress_dialog.dart';
 import '../../tour/app_tour_keys.dart';
 
 /// Screen for creating, editing, and deleting Radarr/Sonarr/qBittorrent/
@@ -420,11 +421,35 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
     final operationGeneration = ++_operationGeneration;
 
     setState(() => _isConfiguringConnect = true);
+    final instances = ref.read(instancesProvider).instances;
+    final arrInstances = instances
+        .where(
+          (instance) =>
+              instance.type == InstanceType.radarr ||
+              instance.type == InstanceType.sonarr,
+        )
+        .toList();
+    final progress = OperationProgressDialog.show(
+      Navigator.of(context),
+      title: context.l10n.instanceLibraryAutoUpdateSetupTitle,
+      labels: [for (final instance in arrInstances) instance.label],
+    );
 
     try {
       final results = await ref
           .read(jellyfinConnectSetupServiceProvider)
-          .configureForAllArrInstances(jellyfinInstance: saved);
+          .configureForAllArrInstances(
+            jellyfinInstance: saved,
+            instances: instances,
+            onProgress: (index, succeeded) {
+              if (succeeded == null) {
+                progress.start(index);
+              } else {
+                progress.finish(index, succeeded: succeeded);
+              }
+            },
+          );
+      progress.close();
       if (!mounted || operationGeneration != _operationGeneration) return;
       if (results.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -446,6 +471,7 @@ class _InstanceEditScreenState extends ConsumerState<InstanceEditScreen> {
         ),
       );
     } finally {
+      progress.close();
       if (mounted && operationGeneration == _operationGeneration) {
         setState(() => _isConfiguringConnect = false);
       }

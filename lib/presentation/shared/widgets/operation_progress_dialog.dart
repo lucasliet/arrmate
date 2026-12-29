@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/extensions/context_extensions.dart';
+
+/// Status of an item attempted by an operation.
+enum OperationItemState { pending, running, succeeded, failed }
+
+/// A modal progress presentation for work whose completion can be observed.
+///
+/// Each completed item advances the bar exactly once. A single server-side
+/// batch, whose internal progress is unavailable, uses an indeterminate bar.
+/// Closing removes only this dialog's route, not whichever route is on top.
+class OperationProgressDialog {
+  final NavigatorState _navigator;
+  final String title;
+  final List<String> labels;
+  final ValueNotifier<List<OperationItemState>> _states;
+  late final DialogRoute<void> _route;
+  bool _closed = false;
+  String? _result;
+
+  OperationProgressDialog._(this._navigator, this.title, this.labels)
+    : _states = ValueNotifier(
+        List.filled(labels.length, OperationItemState.pending),
+      );
+
+  /// Opens a progress dialog; provide labels only for individually observed
+  /// operations (not for a batch processed internally by a remote server).
+  static OperationProgressDialog show(
+    NavigatorState navigator, {
+    required String title,
+    List<String> labels = const [],
+  }) {
+    final progress = OperationProgressDialog._(
+      navigator,
+      title,
+      List.unmodifiable(labels),
+    );
+    progress._route = DialogRoute<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (_) => progress._build(),
+    );
+    navigator.push(progress._route);
+    progress._route.completed.whenComplete(progress._states.dispose);
+    return progress;
+  }
+
+  /// Marks a specific item as active.
+  void start(int index) => _update(index, OperationItemState.running);
+
+  /// Records completion of one observable item.
+  void finish(int index, {bool succeeded = true}) => _update(
+    index,
+    succeeded ? OperationItemState.succeeded : OperationItemState.failed,
+  );
+
+  void _update(int index, OperationItemState state) {
+    if (_closed || !_route.isActive) return;
+    final states = [..._states.value];
+    states[index] = state;
+    _states.value = states;
+  }
+
+  /// Keeps the final per-item outcome visible until the user closes it.
+  /// Items never attempted remain distinct from those that failed.
+  Future<void> showResult(String message) async {
+    if (_closed || !_route.isActive) return;
+    if (labels.isEmpty) {
+      close();
+      return;
+    }
+    _result = message;
+    _states.value = [
+      for (final state in _states.value)
+        if (state == OperationItemState.running)
+          OperationItemState.failed
+        else
+          state,
+    ];
+    await _route.popped;
+  }
+
+  /// Dismisses only the operation dialog, even after external navigation.
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    if (_navigator.mounted && _route.isActive) {
+      _navigator.removeRoute(_route);
+    }
+  }
+
+  Widget _build() => ValueListenableBuilder<List<OperationItemState>>(
+    valueListenable: _states,
+    builder: (context, states, _) {
+      final l10n = context.l10n;
+      final colors = Theme.of(context).colorScheme;
+      final succeeded = states
+          .where((s) => s == OperationItemState.succeeded)
+          .length;
+      final failed = states.where((s) => s == OperationItemState.failed).length;
+      final completed = succeeded + failed;
+      return PopScope(
+        canPop: _result != null,
+        child: AlertDialog(
+          title: Text(title),
+          scrollable: true,
+          actions: [
+            if (_result != null)
+              FilledButton(onPressed: close, child: Text(l10n.commonClose)),
+          ],
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  labels.isEmpty
+                      ? l10n.operationWaitingForServer
+                      : l10n.operationProgressCount(completed, labels.length),
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: labels.isEmpty ? null : completed / labels.length,
+                ),
+                if (labels.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(l10n.operationProgressSummary(succeeded, failed)),
+                  if (_result case final result?) ...[
+                    const SizedBox(height: 8),
+                    Text(result),
+                  ],
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: (MediaQuery.sizeOf(context).height * 0.35)
+                        .clamp(70.0, labels.length * 58.0 + 20)
+                        .toDouble(),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: labels.length,
+                      itemBuilder: (context, i) {
+                        final state = states[i];
+                        final (icon, label, color) = switch (state) {
+                          OperationItemState.pending => (
+                            Icons.schedule,
+                            _result == null
+                                ? l10n.operationPending
+                                : l10n.operationNotAttempted,
+                            colors.onSurfaceVariant,
+                          ),
+                          OperationItemState.running => (
+                            Icons.sync,
+                            l10n.operationRunning,
+                            colors.primary,
+                          ),
+                          OperationItemState.succeeded => (
+                            Icons.check_circle_outline,
+                            l10n.operationSucceeded,
+                            colors.primary,
+                          ),
+                          OperationItemState.failed => (
+                            Icons.error_outline,
+                            l10n.operationFailed,
+                            colors.error,
+                          ),
+                        };
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(icon, color: color),
+                          title: Text(labels[i]),
+                          subtitle: Text(label),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

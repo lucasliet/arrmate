@@ -1311,5 +1311,13 @@
   "widgetsSortBy": "Ordenar por",
   "widgetsSortOrder": "Ordem",
   "widgetsTagButtonWithCount": "{label} ({count})",
-  "widgetsUnknownFile": "Arquivo desconhecido"
+  "widgetsUnknownFile": "Arquivo desconhecido",
+  "operationWaitingForServer": "Aguardando resposta do servidor…",
+  "operationProgressCount": "{completed} de {total} processados",
+  "operationProgressSummary": "{succeeded} concluídos · {failed} com falha",
+  "operationPending": "Pendente",
+  "operationRunning": "Processando",
+  "operationSucceeded": "Concluído",
+  "operationFailed": "Falhou",
+  "operationNotAttempted": "Não processado"
 }
