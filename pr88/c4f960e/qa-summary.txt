@@ -1,0 +1,65 @@
+PR #88 QA summary, head c4f960e0d73c9d0fa6e72d1a02b2d5ff71821602, base 5d6db73
+Flutter 3.41.2, Dart 3.11.0, Linux cloud. Rendered widgets with synthetic data; no real server or device.
+
+flutter analyze lib test: No issues found
+flutter test: 1901 passed, 3 skipped, 0 failed
+
+Contrast, HSL hue and text color of every badge, blue theme (before -> after):
+dark card CHECKING 7.97 hue=43 #fbc02d -> 7.97 hue=43 #fbc02d
+dark card DOWNLOADING 5.06 hue=122 #4caf50 -> 5.06 hue=122 #4caf50
+dark card DOWNLOADING METADATA 7.97 hue=43 #fbc02d -> 7.97 hue=43 #fbc02d
+dark card ERROR 3.57 hue=1 #e53935 -> 4.57 hue=1 #ea615e
+dark card FORCED METADATA 7.97 hue=43 #fbc02d -> 7.97 hue=43 #fbc02d
+dark card MISSING FILES 3.57 hue=1 #e53935 -> 4.57 hue=1 #ea615e
+dark card PAUSED (DL) 9.52 hue=231 #e1e2e8 -> 9.52 hue=231 #e1e2e8
+dark card PAUSED (UP) 9.52 hue=231 #e1e2e8 -> 9.52 hue=231 #e1e2e8
+dark card QUEUED (DL) 7.97 hue=43 #fbc02d -> 7.97 hue=43 #fbc02d
+dark card QUEUED (UP) 7.97 hue=43 #fbc02d -> 7.97 hue=43 #fbc02d
+dark card SEEDING 5.28 hue=207 #42a5f5 -> 5.28 hue=207 #42a5f5
+dark card STALLED (DL) 5.88 hue=33 #fb8c00 -> 5.88 hue=33 #fb8c00
+dark card STALLED (UP) 4.06 hue=291 #ba68c8 -> 4.67 hue=292 #c177cd
+dark card UNKNOWN 2.44 hue=0 #616161 -> 4.67 hue=0 #8f8f8f
+dark details CHECKING 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark details DOWNLOADING 5.24 hue=207 #2196f3 -> 5.24 hue=207 #2196f3
+dark details DOWNLOADING METADATA 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark details ERROR 9.00 hue=6 #ffb4ab -> 9.00 hue=6 #ffb4ab
+dark details FORCED METADATA 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark details MISSING FILES 9.00 hue=6 #ffb4ab -> 9.00 hue=6 #ffb4ab
+dark details PAUSED (DL) 7.36 hue=36 #ff9800 -> 7.36 hue=36 #ff9800
+dark details PAUSED (UP) 7.36 hue=36 #ff9800 -> 7.36 hue=36 #ff9800
+dark details QUEUED (DL) 8.92 hue=217 #bbc7db -> 8.92 hue=217 #bbc7db
+dark details QUEUED (UP) 8.92 hue=217 #bbc7db -> 8.92 hue=217 #bbc7db
+dark details SEEDING 5.81 hue=122 #4caf50 -> 5.81 hue=122 #4caf50
+dark details STALLED (DL) 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark details STALLED (UP) 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark details UNKNOWN 8.96 hue=213 #a0cafd -> 8.96 hue=213 #a0cafd
+dark pause-button 6.10 -> 9.74
+light card CHECKING 1.37 hue=43 #fbc02d -> 4.65 hue=43 #876103
+light card DOWNLOADING 2.21 hue=122 #4caf50 -> 4.58 hue=122 #327334
+light card DOWNLOADING METADATA 1.37 hue=43 #fbc02d -> 4.65 hue=43 #876103
+light card ERROR 3.19 hue=1 #e53935 -> 4.67 hue=1 #bf1c19
+light card FORCED METADATA 1.37 hue=43 #fbc02d -> 4.65 hue=43 #876103
+light card MISSING FILES 3.19 hue=1 #e53935 -> 4.67 hue=1 #bf1c19
+light card PAUSED (DL) 13.23 hue=214 #191c20 -> 13.23 hue=214 #191c20
+light card PAUSED (UP) 13.23 hue=214 #191c20 -> 13.23 hue=214 #191c20
+light card QUEUED (DL) 1.37 hue=43 #fbc02d -> 4.65 hue=43 #876103
+light card QUEUED (UP) 1.37 hue=43 #fbc02d -> 4.65 hue=43 #876103
+light card SEEDING 2.11 hue=207 #42a5f5 -> 4.64 hue=207 #0967b3
+light card STALLED (DL) 1.89 hue=33 #fb8c00 -> 4.53 hue=34 #9a5600
+light card STALLED (UP) 2.78 hue=291 #ba68c8 -> 4.62 hue=291 #973da7
+light card UNKNOWN 4.69 hue=0 #616161 -> 4.69 hue=0 #616161
+light details CHECKING 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light details DOWNLOADING 2.68 hue=207 #2196f3 -> 4.53 hue=206 #0a6ebd
+light details DOWNLOADING METADATA 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light details ERROR 5.20 hue=0 #ba1a1a -> 5.20 hue=0 #ba1a1a
+light details FORCED METADATA 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light details MISSING FILES 5.20 hue=0 #ba1a1a -> 5.20 hue=0 #ba1a1a
+light details PAUSED (DL) 1.90 hue=36 #ff9800 -> 4.57 hue=36 #9e5e00
+light details PAUSED (UP) 1.90 hue=36 #ff9800 -> 4.57 hue=36 #9e5e00
+light details QUEUED (DL) 5.37 hue=215 #535f70 -> 5.37 hue=215 #535f70
+light details QUEUED (UP) 5.37 hue=215 #535f70 -> 5.37 hue=215 #535f70
+light details SEEDING 2.42 hue=122 #4caf50 -> 4.58 hue=123 #357a38
+light details STALLED (DL) 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light details STALLED (UP) 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light details UNKNOWN 5.33 hue=211 #36618e -> 5.33 hue=211 #36618e
+light pause-button 2.16 -> 9.74
