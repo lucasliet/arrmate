@@ -1,0 +1,11 @@
+200 = aceito, 403 e 404 = recusado, 000 = nem conecta
+endereco completo                      200
+sem o codigo                           404
+codigo errado                          404
+caminho comum (/mcp)                   404
+pagina web (Origin)                    403
+pagina web (Origin nula)               403
+outro nome de host (DNS rebinding)     403
+por 127.0.0.1                          000
+por outra interface (192.0.2.2)        000
+depois de Encerrar pela faixa          000
