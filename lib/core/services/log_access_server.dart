@@ -13,9 +13,9 @@ abstract interface class LogAccessServer {
 
   /// Opens the server on the local network address of this device.
   ///
-  /// Requests must carry [token] and are refused from [expiresAt] on. Throws a
+  /// Requests are refused from [expiresAt] on. Throws a
   /// [NoLocalNetworkException] when the device is on no local network.
-  Future<Uri> open({required String token, required DateTime expiresAt});
+  Future<Uri> open({required DateTime expiresAt});
 
   /// Whether this device still holds the address of the [endpoint].
   Future<bool> hasNetworkAddress();

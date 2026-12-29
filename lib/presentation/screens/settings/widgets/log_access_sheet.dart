@@ -22,7 +22,7 @@ class LogAccessSheet extends ConsumerStatefulWidget {
 }
 
 class _LogAccessSheetState extends ConsumerState<LogAccessSheet> {
-  String? _copiedText;
+  bool _isCopied = false;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +88,7 @@ class _LogAccessSheetState extends ConsumerState<LogAccessSheet> {
 
   List<Widget> _buildOpen(LogAccessState access) {
     final l10n = context.l10n;
-    final configuration = access.clientConfiguration;
+    final address = '${access.endpoint}';
     return [
       Text(
         l10n.logsAccessOpenUntil(
@@ -99,26 +99,17 @@ class _LogAccessSheetState extends ConsumerState<LogAccessSheet> {
         ),
       ),
       const SizedBox(height: paddingSm),
-      _buildValue(
-        label: l10n.logsAccessAddress,
-        value: '${access.endpoint}',
-        copyTooltip: l10n.logsAccessCopyAddress,
-      ),
-      _buildValue(
-        label: l10n.logsAccessToken,
-        value: access.token!,
-        copyTooltip: l10n.logsAccessCopyToken,
-      ),
-      const SizedBox(height: paddingSm),
+      Text(l10n.logsAccessTypeAddress),
+      const SizedBox(height: paddingMd),
+      _Address(text: address),
+      const SizedBox(height: paddingMd),
       _Hint(icon: Icons.light_mode_outlined, text: l10n.logsAccessKeepOpen),
       const SizedBox(height: paddingLg),
       FilledButton.icon(
-        onPressed: () => _copy(configuration),
-        icon: Icon(_copyIcon(configuration)),
+        onPressed: () => _copy(address),
+        icon: Icon(_isCopied ? Icons.check : Icons.copy),
         label: Text(
-          _copiedText == configuration
-              ? l10n.logsAccessCopied
-              : l10n.logsAccessCopyConfiguration,
+          _isCopied ? l10n.logsAccessCopied : l10n.logsAccessCopyAddress,
         ),
       ),
       const SizedBox(height: paddingSm),
@@ -133,32 +124,9 @@ class _LogAccessSheetState extends ConsumerState<LogAccessSheet> {
     ];
   }
 
-  Widget _buildValue({
-    required String label,
-    required String value,
-    required String copyTooltip,
-  }) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label, style: context.textTheme.labelMedium),
-    subtitle: Text(
-      value,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontFamily: 'monospace'),
-    ),
-    trailing: IconButton(
-      icon: Icon(_copyIcon(value)),
-      tooltip: copyTooltip,
-      onPressed: () => _copy(value),
-    ),
-  );
-
-  IconData _copyIcon(String text) =>
-      _copiedText == text ? Icons.check : Icons.copy;
-
   Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) setState(() => _copiedText = text);
+    if (mounted) setState(() => _isCopied = true);
   }
 }
 
@@ -169,6 +137,34 @@ String _noticeText(AppLocalizations l10n, LogAccessNotice notice) =>
       LogAccessNotice.networkChanged => l10n.logsAccessNetworkChanged,
       LogAccessNotice.failed => l10n.logsAccessFailed,
     };
+
+/// Address in large type, kept on a single line on narrow screens.
+class _Address extends StatelessWidget {
+  const _Address({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(paddingMd),
+    decoration: BoxDecoration(
+      color: context.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(radiusSm),
+    ),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SelectableText(
+        text,
+        maxLines: 1,
+        style: const TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    ),
+  );
+}
 
 class _Hint extends StatelessWidget {
   const _Hint({required this.icon, required this.text});

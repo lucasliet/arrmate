@@ -10,7 +10,7 @@ class PlatformLogAccessServer implements LogAccessServer {
   Uri? get endpoint => null;
 
   @override
-  Future<Uri> open({required String token, required DateTime expiresAt}) =>
+  Future<Uri> open({required DateTime expiresAt}) =>
       throw UnsupportedError('Log access requires a native platform');
 
   @override

@@ -1843,9 +1843,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSystemDefault => 'Predeterminado del sistema';
 
   @override
-  String get logsAccessAddress => 'Dirección';
-
-  @override
   String get logsAccessButton => 'Acceso MCP';
 
   @override
@@ -1861,12 +1858,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logsAccessCopyAddress => 'Copiar dirección';
-
-  @override
-  String get logsAccessCopyConfiguration => 'Copiar configuración';
-
-  @override
-  String get logsAccessCopyToken => 'Copiar token';
 
   @override
   String logsAccessDescription(int minutes) {
@@ -1903,13 +1894,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Solo lectura, con claves y contraseñas ocultas. Los títulos y las rutas de archivos son visibles. La conexión no está cifrada, así que usa una red de confianza.';
+      'Solo lectura, con claves y contraseñas ocultas. Los títulos y las rutas de archivos son visibles. Cualquier dispositivo de la red puede conectarse, así que usa una de confianza.';
 
   @override
   String get logsAccessTitle => 'Acceso MCP a los registros';
 
   @override
-  String get logsAccessToken => 'Token';
+  String get logsAccessTypeAddress =>
+      'Pasa esta dirección a tu agente, como servidor MCP HTTP. No necesita más configuración.';
 
   @override
   String get logsAllCopied => 'Todos los registros copiados al portapapeles';

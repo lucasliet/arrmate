@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui';
 
 import 'package:arrmate/core/services/log_access_server.dart';
@@ -66,7 +65,6 @@ void main() {
     await container.read(logAccessProvider.notifier).open();
 
     expect(container.read(logAccessProvider).isOpen, isTrue);
-    expect(server.token, hasLength(64));
     expect(wakelock, [true]);
 
     await tester.pump(logAccessDuration);
@@ -77,37 +75,16 @@ void main() {
     expect(wakelock, [true, false]);
   });
 
-  testWidgets('should use a new token each time', (tester) async {
+  testWidgets('should leave no warning when the user closes it', (
+    tester,
+  ) async {
     final container = createContainer();
     final notifier = container.read(logAccessProvider.notifier);
     await notifier.open();
-    final firstToken = server.token;
-    await notifier.close();
-    await notifier.open();
-
-    expect(server.token, isNot(firstToken));
-
     await notifier.close();
 
     expect(container.read(logAccessProvider), const LogAccessState.closed());
-  });
-
-  testWidgets('should hand over a ready client configuration', (tester) async {
-    final container = createContainer();
-    await container.read(logAccessProvider.notifier).open();
-    final state = container.read(logAccessProvider);
-
-    expect(jsonDecode(state.clientConfiguration), {
-      'mcpServers': {
-        'arrmate-logs': {
-          'type': 'http',
-          'url': '${FakeLogAccessServer.address}',
-          'headers': {'Authorization': 'Bearer ${server.token}'},
-        },
-      },
-    });
-    expect('$state', isNot(contains(server.token!)));
-    await container.read(logAccessProvider.notifier).close();
+    expect(server.endpoint, isNull);
   });
 
   testWidgets('should explain why it could not open', (tester) async {

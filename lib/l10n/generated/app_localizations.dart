@@ -3125,12 +3125,6 @@ abstract class AppLocalizations {
   /// **'System default'**
   String get languageSystemDefault;
 
-  /// No description provided for @logsAccessAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Address'**
-  String get logsAccessAddress;
-
   /// No description provided for @logsAccessButton.
   ///
   /// In en, this message translates to:
@@ -3160,18 +3154,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy address'**
   String get logsAccessCopyAddress;
-
-  /// No description provided for @logsAccessCopyConfiguration.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy configuration'**
-  String get logsAccessCopyConfiguration;
-
-  /// No description provided for @logsAccessCopyToken.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy token'**
-  String get logsAccessCopyToken;
 
   /// No description provided for @logsAccessDescription.
   ///
@@ -3224,7 +3206,7 @@ abstract class AppLocalizations {
   /// No description provided for @logsAccessPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Read-only, with keys and passwords masked. Titles and file paths are visible. The connection is not encrypted, so use a network you trust.'**
+  /// **'Read-only, with keys and passwords masked. Titles and file paths are visible. Any device on the network can connect, so use one you trust.'**
   String get logsAccessPrivacy;
 
   /// No description provided for @logsAccessTitle.
@@ -3233,11 +3215,11 @@ abstract class AppLocalizations {
   /// **'MCP access to logs'**
   String get logsAccessTitle;
 
-  /// No description provided for @logsAccessToken.
+  /// No description provided for @logsAccessTypeAddress.
   ///
   /// In en, this message translates to:
-  /// **'Token'**
-  String get logsAccessToken;
+  /// **'Give this address to your agent as an HTTP MCP server. It needs no other setting.'**
+  String get logsAccessTypeAddress;
 
   /// No description provided for @logsAllCopied.
   ///

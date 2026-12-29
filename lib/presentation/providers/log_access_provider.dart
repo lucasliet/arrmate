@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
@@ -41,22 +39,17 @@ class LogAccessState extends Equatable {
   /// Creates a closed state, with a [notice] when it did not close by choice.
   const LogAccessState.closed({this.notice, this.isOpening = false})
     : endpoint = null,
-      token = null,
       expiresAt = null;
 
   /// Creates an open state.
   const LogAccessState.open({
     required Uri this.endpoint,
-    required String this.token,
     required DateTime this.expiresAt,
   }) : notice = null,
        isOpening = false;
 
   /// Address of the MCP server while it is open.
   final Uri? endpoint;
-
-  /// Token the client must send while the server is open.
-  final String? token;
 
   /// When the server closes by itself.
   final DateTime? expiresAt;
@@ -70,23 +63,8 @@ class LogAccessState extends Equatable {
   /// Whether clients can connect.
   bool get isOpen => endpoint != null;
 
-  /// Configuration to paste into an MCP client.
-  String get clientConfiguration => const JsonEncoder.withIndent('  ').convert({
-    'mcpServers': {
-      'arrmate-logs': {
-        'type': 'http',
-        'url': '$endpoint',
-        'headers': {'Authorization': 'Bearer $token'},
-      },
-    },
-  });
-
-  /// Never includes [token], so logging the state cannot leak it.
   @override
-  String toString() => 'LogAccessState(isOpen: $isOpen, notice: $notice)';
-
-  @override
-  List<Object?> get props => [endpoint, token, expiresAt, notice, isOpening];
+  List<Object?> get props => [endpoint, expiresAt, notice, isOpening];
 }
 
 /// Creates the server that answers with [LogAccessReader].
@@ -127,30 +105,25 @@ class LogAccessNotifier extends Notifier<LogAccessState> {
     return const LogAccessState.closed();
   }
 
-  /// Opens the server for [logAccessDuration] with a new token.
+  /// Opens the server for [logAccessDuration].
   Future<void> open() async {
     if (state.isOpen || state.isOpening) return;
     state = const LogAccessState.closed(isOpening: true);
-    final token = _createToken();
     final expiresAt = DateTime.now().add(logAccessDuration);
     final history = _history = AppLogHistory(logger);
     final server = _server = ref.read(logAccessServerFactoryProvider)(
       LogAccessReader(
         sources: () => _sources(history),
-        redactor: () => LogAccessRedactor([
-          token,
-          ..._instances.expand(_secretsOf),
-        ], knownHosts: _instances.expand(_hostsOf)),
+        redactor: () => LogAccessRedactor(
+          _instances.expand(_secretsOf),
+          knownHosts: _instances.expand(_hostsOf),
+        ),
       ),
     );
     try {
-      final endpoint = await server.open(token: token, expiresAt: expiresAt);
+      final endpoint = await server.open(expiresAt: expiresAt);
       _watch();
-      state = LogAccessState.open(
-        endpoint: endpoint,
-        token: token,
-        expiresAt: expiresAt,
-      );
+      state = LogAccessState.open(endpoint: endpoint, expiresAt: expiresAt);
       logger.info('[LogAccess] Opened until $expiresAt');
     } on NoLocalNetworkException {
       await _close(LogAccessNotice.noLocalNetwork);
@@ -160,7 +133,7 @@ class LogAccessNotifier extends Notifier<LogAccessState> {
     }
   }
 
-  /// Closes the server and discards its token.
+  /// Closes the server.
   Future<void> close() => _close(null);
 
   /// Closes the access when it no longer holds and recovers a server whose
@@ -265,12 +238,4 @@ class LogAccessNotifier extends Notifier<LogAccessState> {
   static Iterable<String> _hostsOf(Instance instance) => [
     for (final url in instance.connectionUrls) ?Uri.tryParse(url)?.host,
   ];
-
-  static String _createToken() {
-    final random = Random.secure();
-    return [
-      for (var index = 0; index < 32; index++)
-        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ].join();
-  }
 }

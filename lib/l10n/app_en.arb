@@ -1135,7 +1135,6 @@
   "languagePromptSubtitle": "You can change it later in Settings.",
   "languagePromptTitle": "Choose your language",
   "languageSystemDefault": "System default",
-  "logsAccessAddress": "Address",
   "logsAccessButton": "MCP access",
   "logsAccessButtonOpen": "MCP until {time}",
   "@logsAccessButtonOpen": {
@@ -1148,8 +1147,6 @@
   "logsAccessClose": "Close access",
   "logsAccessCopied": "Copied",
   "logsAccessCopyAddress": "Copy address",
-  "logsAccessCopyConfiguration": "Copy configuration",
-  "logsAccessCopyToken": "Copy token",
   "logsAccessDescription": "Opens an MCP server on this device for {minutes} minutes, so a debugging agent on the same network can read and search the app, Radarr and Sonarr logs.",
   "@logsAccessDescription": {
     "placeholders": {
@@ -1172,9 +1169,9 @@
       }
     }
   },
-  "logsAccessPrivacy": "Read-only, with keys and passwords masked. Titles and file paths are visible. The connection is not encrypted, so use a network you trust.",
+  "logsAccessPrivacy": "Read-only, with keys and passwords masked. Titles and file paths are visible. Any device on the network can connect, so use one you trust.",
   "logsAccessTitle": "MCP access to logs",
-  "logsAccessToken": "Token",
+  "logsAccessTypeAddress": "Give this address to your agent as an HTTP MCP server. It needs no other setting.",
   "logsAllCopied": "All logs copied to clipboard",
   "logsAppLogsCleared": "App logs cleared",
   "logsClearAppLogs": "Clear App Logs",

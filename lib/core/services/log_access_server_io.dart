@@ -15,7 +15,9 @@ Future<List<NetworkInterface>> _listInterfaces() =>
 /// [LogAccessServer] speaking MCP over Streamable HTTP.
 ///
 /// It listens only on the local network address, never on every interface, and
-/// refuses requests sent by web pages.
+/// refuses requests sent by web pages. There is no token, and the port is the
+/// same whenever it is free, so the address is short enough to type by hand and
+/// stays valid in the client from one opening to the next.
 class PlatformLogAccessServer implements LogAccessServer {
   /// Creates the server; [interfaces] and [clock] exist for tests.
   PlatformLogAccessServer(
@@ -25,7 +27,7 @@ class PlatformLogAccessServer implements LogAccessServer {
   }) : _interfaces = interfaces,
        _clock = clock;
 
-  static const _path = '/mcp';
+  static const _preferredPort = 7007;
   static const _probeTimeout = Duration(seconds: 2);
   static const _defaultPageSize = 50;
   static const _maxPageSize = 200;
@@ -36,20 +38,24 @@ class PlatformLogAccessServer implements LogAccessServer {
 
   StreamableMcpServer? _server;
   Uri? _endpoint;
-  String _token = '';
+  bool _isClosed = true;
   DateTime _expiresAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   Uri? get endpoint => _endpoint;
 
   @override
-  Future<Uri> open({required String token, required DateTime expiresAt}) async {
+  Future<Uri> open({required DateTime expiresAt}) async {
     await close();
-    _token = token;
+    _isClosed = false;
     _expiresAt = expiresAt;
     final address = localNetworkAddress(await _interfaces());
     if (address == null) throw const NoLocalNetworkException();
-    return _listen(address, 0);
+    try {
+      return await _listen(address, _preferredPort);
+    } on SocketException {
+      return _listen(address, 0);
+    }
   }
 
   @override
@@ -76,7 +82,7 @@ class PlatformLogAccessServer implements LogAccessServer {
     final server = _server;
     _server = null;
     _endpoint = null;
-    _token = '';
+    _isClosed = true;
     await server?.stop();
   }
 
@@ -86,25 +92,19 @@ class PlatformLogAccessServer implements LogAccessServer {
       serverFactory: (_) => _createMcpServer(),
       host: host,
       port: port,
-      path: _path,
+      path: '/',
       enableJsonResponse: true,
       allowedHosts: {host},
       allowedOrigins: {'http://$host'},
-      authenticator: (request) =>
-          _isAuthorized(request.headers.value(HttpHeaders.authorizationHeader)),
+      authenticator: (_) => _clock().isBefore(_expiresAt),
     );
     await server.start();
-    if (_token.isEmpty) {
+    if (_isClosed) {
       await server.stop();
       throw StateError('Log access closed while opening');
     }
     _server = server;
-    return _endpoint = Uri(
-      scheme: 'http',
-      host: host,
-      port: server.boundPort,
-      path: _path,
-    );
+    return _endpoint = Uri(scheme: 'http', host: host, port: server.boundPort);
   }
 
   Future<bool> _isReachable(Uri endpoint) async {
@@ -119,11 +119,6 @@ class PlatformLogAccessServer implements LogAccessServer {
     } on SocketException {
       return false;
     }
-  }
-
-  bool _isAuthorized(String? authorization) {
-    if (_token.isEmpty || !_clock().isBefore(_expiresAt)) return false;
-    return _constantTimeEquals(authorization ?? '', 'Bearer $_token');
   }
 
   McpServer _createMcpServer() {
@@ -248,15 +243,6 @@ class PlatformLogAccessServer implements LogAccessServer {
         content: [TextContent(text: error.message)],
       );
     }
-  }
-
-  static bool _constantTimeEquals(String left, String right) {
-    if (left.length != right.length) return false;
-    var difference = 0;
-    for (var index = 0; index < left.length; index++) {
-      difference |= left.codeUnitAt(index) ^ right.codeUnitAt(index);
-    }
-    return difference == 0;
   }
 }
 

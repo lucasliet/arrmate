@@ -1816,9 +1816,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystemDefault => 'System default';
 
   @override
-  String get logsAccessAddress => 'Address';
-
-  @override
   String get logsAccessButton => 'MCP access';
 
   @override
@@ -1834,12 +1831,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logsAccessCopyAddress => 'Copy address';
-
-  @override
-  String get logsAccessCopyConfiguration => 'Copy configuration';
-
-  @override
-  String get logsAccessCopyToken => 'Copy token';
 
   @override
   String logsAccessDescription(int minutes) {
@@ -1875,13 +1866,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Read-only, with keys and passwords masked. Titles and file paths are visible. The connection is not encrypted, so use a network you trust.';
+      'Read-only, with keys and passwords masked. Titles and file paths are visible. Any device on the network can connect, so use one you trust.';
 
   @override
   String get logsAccessTitle => 'MCP access to logs';
 
   @override
-  String get logsAccessToken => 'Token';
+  String get logsAccessTypeAddress =>
+      'Give this address to your agent as an HTTP MCP server. It needs no other setting.';
 
   @override
   String get logsAllCopied => 'All logs copied to clipboard';

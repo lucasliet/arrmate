@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 void main() {
-  const token = 'session-token';
   const hexKey = '0123456789abcdef0123456789abcdef';
   late DateTime now;
   late List<NetworkInterface> interfaces;
@@ -39,13 +38,8 @@ void main() {
 
   tearDown(() => server.close());
 
-  Future<Uri> open() => server.open(
-    token: token,
-    expiresAt: now.add(const Duration(minutes: 30)),
-  );
-
-  Future<int> post(Uri endpoint, {Map<String, String> headers = const {}}) =>
-      _post(endpoint, {'authorization': 'Bearer $token', ...headers});
+  Future<Uri> open() =>
+      server.open(expiresAt: now.add(const Duration(minutes: 30)));
 
   for (final protocol in [McpProtocol.require2026, McpProtocol.legacy]) {
     group('LogAccessServer with a ${protocol.name} client', () {
@@ -56,16 +50,7 @@ void main() {
           const Implementation(name: 'test', version: '1.0.0'),
           options: McpClientOptions(protocol: protocol),
         );
-        await client.connect(
-          StreamableHttpClientTransport(
-            await open(),
-            opts: const StreamableHttpClientTransportOptions(
-              requestInit: {
-                'headers': {'Authorization': 'Bearer $token'},
-              },
-            ),
-          ),
-        );
+        await client.connect(StreamableHttpClientTransport(await open()));
       });
 
       tearDown(() => client.close());
@@ -116,43 +101,48 @@ void main() {
   }
 
   group('LogAccessServer protection', () {
-    test('should answer only the token of the session', () async {
+    test('should use the same address in each opening', () async {
+      final first = await open();
+      await server.close();
+
+      expect(await open(), first);
+    });
+
+    test('should use another port when the usual one is taken', () async {
+      final usualPort = (await open()).port;
+      await server.close();
+      final other = await ServerSocket.bind('127.0.0.1', usualPort);
+      addTearDown(other.close);
+
       final endpoint = await open();
 
-      expect(await post(endpoint), HttpStatus.ok);
-      expect(
-        await post(endpoint, headers: {'authorization': 'Bearer other'}),
-        HttpStatus.forbidden,
-      );
-      expect(
-        await post(endpoint, headers: {'authorization': ''}),
-        HttpStatus.forbidden,
-      );
+      expect(endpoint.port, isNot(usualPort));
+      expect(await _post(endpoint), HttpStatus.ok);
     });
 
     test('should refuse web pages and other host names', () async {
       final endpoint = await open();
 
       expect(
-        await post(endpoint, headers: {'origin': 'https://evil.example'}),
+        await _post(endpoint, headers: {'origin': 'https://evil.example'}),
         HttpStatus.forbidden,
       );
       expect(
-        await post(endpoint, headers: {'origin': endpoint.origin}),
+        await _post(endpoint, headers: {'origin': endpoint.origin}),
         HttpStatus.forbidden,
       );
       expect(
-        await post(endpoint, headers: {'host': 'evil.example'}),
+        await _post(endpoint, headers: {'host': 'evil.example'}),
         HttpStatus.forbidden,
       );
     });
 
-    test('should refuse the token once it expires', () async {
+    test('should refuse every request once the time ends', () async {
       final endpoint = await open();
 
       now = now.add(const Duration(minutes: 30));
 
-      expect(await post(endpoint), HttpStatus.forbidden);
+      expect(await _post(endpoint), HttpStatus.forbidden);
     });
 
     test('should refuse connections after closing', () async {
@@ -160,7 +150,7 @@ void main() {
 
       await server.close();
 
-      await expectLater(post(endpoint), throwsA(isA<SocketException>()));
+      await expectLater(_post(endpoint), throwsA(isA<SocketException>()));
       expect(server.endpoint, isNull);
     });
 
@@ -189,7 +179,7 @@ void main() {
       await server.restoreIfUnreachable();
 
       expect(server.endpoint, endpoint);
-      expect(await post(endpoint), HttpStatus.ok);
+      expect(await _post(endpoint), HttpStatus.ok);
     });
 
     test('should notice the device left the network', () async {
@@ -271,7 +261,10 @@ final _source = LogSource(
 String _text(CallToolResult result) =>
     (result.content.single as TextContent).text;
 
-Future<int> _post(Uri endpoint, Map<String, String> headers) async {
+Future<int> _post(
+  Uri endpoint, {
+  Map<String, String> headers = const {},
+}) async {
   final client = HttpClient();
   try {
     final request = await client.postUrl(endpoint);

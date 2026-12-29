@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('should open, copy the configuration and close', (tester) async {
+  testWidgets('should open, copy the address and close', (tester) async {
     await pumpLogs(tester);
     await tester.tap(find.text('MCP access'));
     await tester.pumpAndSettle();
@@ -107,11 +107,11 @@ void main() {
 
     expect(find.text('${FakeLogAccessServer.address}'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Copy configuration'));
-    await tester.tap(find.text('Copy configuration'));
+    await tester.ensureVisible(find.text('Copy address'));
+    await tester.tap(find.text('Copy address'));
     await tester.pumpAndSettle();
 
-    expect(clipboard, contains('Bearer ${server.token}'));
+    expect(clipboard, '${FakeLogAccessServer.address}');
     expect(find.text('Copied'), findsOneWidget);
 
     await closeAccess(tester);

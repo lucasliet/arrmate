@@ -1847,9 +1847,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
-  String get logsAccessAddress => 'Endereço';
-
-  @override
   String get logsAccessButton => 'Acesso MCP';
 
   @override
@@ -1865,12 +1862,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get logsAccessCopyAddress => 'Copiar endereço';
-
-  @override
-  String get logsAccessCopyConfiguration => 'Copiar configuração';
-
-  @override
-  String get logsAccessCopyToken => 'Copiar token';
 
   @override
   String logsAccessDescription(int minutes) {
@@ -1907,13 +1898,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
+      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';
 
   @override
-  String get logsAccessToken => 'Token';
+  String get logsAccessTypeAddress =>
+      'Passe este endereço para o seu agente, como servidor MCP HTTP. Não precisa configurar mais nada.';
 
   @override
   String get logsAllCopied =>
@@ -7493,9 +7485,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get languageSystemDefault => 'Padrão do sistema';
 
   @override
-  String get logsAccessAddress => 'Endereço';
-
-  @override
   String get logsAccessButton => 'Acesso MCP';
 
   @override
@@ -7511,12 +7500,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get logsAccessCopyAddress => 'Copiar endereço';
-
-  @override
-  String get logsAccessCopyConfiguration => 'Copiar configuração';
-
-  @override
-  String get logsAccessCopyToken => 'Copiar token';
 
   @override
   String logsAccessDescription(int minutes) {
@@ -7553,13 +7536,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get logsAccessPrivacy =>
-      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. A conexão não é criptografada, então use uma rede de confiança.';
+      'Só leitura, com chaves e senhas ocultas. Títulos e caminhos de arquivos aparecem. Qualquer aparelho da rede pode conectar, então use uma de confiança.';
 
   @override
   String get logsAccessTitle => 'Acesso MCP aos logs';
 
   @override
-  String get logsAccessToken => 'Token';
+  String get logsAccessTypeAddress =>
+      'Passe este endereço para o seu agente, como servidor MCP HTTP. Não precisa configurar mais nada.';
 
   @override
   String get logsAllCopied =>
