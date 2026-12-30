@@ -1,13 +1,18 @@
 import 'package:arrmate/core/platform/platform_capabilities.dart';
+import 'package:arrmate/presentation/providers/log_access_provider.dart';
+import 'package:arrmate/presentation/providers/network_status_provider.dart';
 import 'package:arrmate/presentation/screens/player/media_player_screen.dart';
 import 'package:arrmate/presentation/screens/player/playback_request.dart';
 import 'package:arrmate/presentation/screens/player/playback_session_controller.dart';
+import 'package:arrmate/presentation/screens/player/widgets/player_controls.dart';
+import 'package:arrmate/presentation/screens/player/widgets/player_video_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'playback_session_controller_test.dart' show FakeStreamPlayer;
+import '../../../helpers/fake_log_access_server.dart';
 import '../../../helpers/localized_app.dart';
 
 const _fallbackMessage = 'In-app playback is not supported on the web yet';
@@ -68,10 +73,14 @@ Future<void> _pumpScreen(
   required PlaybackRequest request,
   required PlatformCapabilities capabilities,
   StreamPlayer Function()? playerFactory,
+  List<Override> overrides = const [],
 }) {
   return tester.pumpWidget(
     ProviderScope(
-      overrides: [platformCapabilitiesProvider.overrideWithValue(capabilities)],
+      overrides: [
+        platformCapabilitiesProvider.overrideWithValue(capabilities),
+        ...overrides,
+      ],
       child: MaterialApp(
         localizationsDelegates: testLocalizationsDelegates,
         supportedLocales: testSupportedLocales,
@@ -230,4 +239,75 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  group('open log access', () {
+    late FakeLogAccessServer server;
+    late FakeStreamPlayer player;
+
+    setUp(() {
+      server = FakeLogAccessServer();
+      player = FakeStreamPlayer();
+    });
+
+    Future<void> pumpWithOpenAccess(WidgetTester tester) async {
+      await _pumpScreen(
+        tester,
+        request: _request(),
+        capabilities: _nativeCapabilities,
+        playerFactory: () => player,
+        overrides: [
+          logAccessServerFactoryProvider.overrideWithValue((_) => server),
+          logAccessWakelockProvider.overrideWithValue(
+            ({required bool enable}) async {},
+          ),
+          networkAvailabilityProvider.overrideWith((_) => const Stream.empty()),
+        ],
+      );
+      await ProviderScope.containerOf(
+        tester.element(find.byType(MediaPlayerScreen)),
+      ).read(logAccessProvider.notifier).open();
+      await tester.pump();
+    }
+
+    final strip = find.textContaining('MCP access open until');
+
+    testWidgets('should show it only with the controls', (tester) async {
+      await pumpWithOpenAccess(tester);
+      final video = tester.getRect(find.byType(PlayerVideoSurface));
+
+      expect(strip.hitTestable(), findsOneWidget);
+      expect(video.top, 0);
+      expect(
+        tester.getRect(find.byIcon(Icons.arrow_back)).top,
+        greaterThan(tester.getRect(strip).bottom),
+      );
+
+      player.emitPlaying(true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 1));
+      expect(strip.hitTestable(), findsNothing);
+
+      await tester.tapAt(const Offset(400, 100));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Close'));
+      await tester.pump();
+      expect(server.endpoint, isNull);
+      expect(strip, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('should keep it visible on a playback error', (tester) async {
+      player.failOpen = true;
+      await pumpWithOpenAccess(tester);
+      await tester.pump();
+
+      expect(find.byType(PlayerControls), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pump();
+      expect(server.endpoint, isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }

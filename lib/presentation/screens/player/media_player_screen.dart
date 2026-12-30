@@ -12,6 +12,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/l10n/app_locale.dart';
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/services/logger_service.dart';
+import '../../widgets/log_access_banner.dart';
 import 'playback_request.dart';
 import 'playback_stop_gate.dart';
 import 'playback_session_controller.dart';
@@ -328,10 +329,12 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
         valueListenable: controller.errorMessage,
         builder: (context, errorMessage, _) {
           if (errorMessage != null) {
-            return _PlaybackErrorView(
-              message: _localizeError(errorMessage, context.l10n),
-              onRetry: () => unawaited(controller.retry()),
-              onBack: () => context.pop(),
+            return LogAccessBanner(
+              child: _PlaybackErrorView(
+                message: _localizeError(errorMessage, context.l10n),
+                onRetry: () => unawaited(controller.retry()),
+                onBack: () => context.pop(),
+              ),
             );
           }
           final player = controller.player;
