@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:arrmate/core/network/api_client.dart';
 import 'package:arrmate/core/network/api_error.dart';
 import 'package:arrmate/core/services/jellyfin_import_target.dart';
+import 'package:arrmate/core/services/logger_service.dart';
 import 'package:arrmate/data/api/api.dart';
 import 'package:arrmate/data/repositories/repositories.dart';
 import 'package:arrmate/domain/models/models.dart';
@@ -86,6 +87,72 @@ void main() {
         );
         expect(fake.addedBodies.single['path'], '/library/Title');
       });
+      test('adds a lookup result that omits the id field', () async {
+        final withoutId = Map<String, dynamic>.from(_new)..remove('id');
+        final fake = server()..lookupResults[service.term] = [withoutId];
+        expect(
+          await target(fake).add(candidate('/jellyfin'), options),
+          JellyfinImportOutcome.added,
+        );
+        expect(fake.addedBodies.single['path'], '/library/Title');
+      });
+      test('rejects an add response that omits the id field', () async {
+        final fake = server()..omitCreatedId = true;
+        await expectLater(
+          target(fake).add(candidate('/jellyfin'), options),
+          throwsA(JellyfinLinkFailure.unverified),
+        );
+        expect(fake.commandNames, isEmpty);
+      });
+      test(
+        'logs the specific reason for a lookup external id conflict',
+        () async {
+          logger.clearLogs();
+          final fake = server()
+            ..lookupResults[service.term] = [
+              {..._new, 'imdbId': 'tt9999999'},
+            ];
+          await expectLater(
+            target(fake).add(candidate('/jellyfin'), options),
+            throwsA(JellyfinLinkFailure.conflictingPath),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(
+            logger.logs.any(
+              (entry) =>
+                  entry.message.contains('[JellyfinImportTarget]') &&
+                  entry.message.contains('conflicting external ids') &&
+                  entry.message.contains('tt9999999'),
+            ),
+            isTrue,
+          );
+        },
+      );
+      test(
+        'rejects and logs a lookup result that already exists with an id',
+        () async {
+          logger.clearLogs();
+          final fake = server()
+            ..lookupResults[service.term] = [
+              {..._new, 'id': 5},
+            ];
+          await expectLater(
+            target(fake).add(candidate('/jellyfin'), options),
+            throwsA(JellyfinLinkFailure.conflictingPath),
+          );
+          expect(fake.addedBodies, isEmpty);
+          expect(
+            logger.logs.any(
+              (entry) =>
+                  entry.message.contains('[JellyfinImportTarget]') &&
+                  entry.message.contains(
+                    'already exists in catalog with id #5',
+                  ),
+            ),
+            isTrue,
+          );
+        },
+      );
       test('refuses ambiguous matching folders before writes', () async {
         final fake = server()
           ..visiblePaths = [
@@ -261,41 +328,37 @@ void main() {
         expect(fake.commandNames, isEmpty);
       });
       if (type == JellyfinImportType.movie) {
-        test(
-          'rejects multiple movie versions before any writes',
-          () async {
-            final fake = server()
-              ..visiblePaths = [
-                '/library/Title/video.mkv',
-                '/library/Title/video-4k.mkv',
-              ];
-            final c = JellyfinImportCandidate(
-              item: const JellyfinItem(
-                id: 'movie',
-                path: '/jellyfin/Title/video.mkv',
-                mediaSources: [
-                  JellyfinMediaSource(
-                    id: 'hd',
-                    path: '/jellyfin/Title/video.mkv',
-                  ),
-                  JellyfinMediaSource(
-                    id: '4k',
-                    path: '/jellyfin/Title/video-4k.mkv',
-                  ),
-                ],
-              ),
-              ids: service.candidate.ids,
-            );
-            await expectLater(
-              target(fake).add(c, options),
-              throwsA(JellyfinLinkFailure.multipleVersions),
-            );
-            expect(fake.paths, isEmpty);
-            expect(fake.addedBodies, isEmpty);
-            expect(fake.commandNames, isEmpty);
-          },
-          timeout: const Timeout(Duration(seconds: 45)),
-        );
+        test('rejects multiple movie versions before any writes', () async {
+          final fake = server()
+            ..visiblePaths = [
+              '/library/Title/video.mkv',
+              '/library/Title/video-4k.mkv',
+            ];
+          final c = JellyfinImportCandidate(
+            item: const JellyfinItem(
+              id: 'movie',
+              path: '/jellyfin/Title/video.mkv',
+              mediaSources: [
+                JellyfinMediaSource(
+                  id: 'hd',
+                  path: '/jellyfin/Title/video.mkv',
+                ),
+                JellyfinMediaSource(
+                  id: '4k',
+                  path: '/jellyfin/Title/video-4k.mkv',
+                ),
+              ],
+            ),
+            ids: service.candidate.ids,
+          );
+          await expectLater(
+            target(fake).add(c, options),
+            throwsA(JellyfinLinkFailure.multipleVersions),
+          );
+          expect(fake.paths, isEmpty);
+          expect(fake.addedBodies, isEmpty);
+          expect(fake.commandNames, isEmpty);
+        }, timeout: const Timeout(Duration(seconds: 45)));
         test(
           'deduplicates a movie path repeated by its media source',
           () async {
@@ -796,6 +859,7 @@ class _FakeArr implements HttpClientAdapter {
   bool linkMode = true;
   bool scanned = false;
   bool failCommand = false;
+  bool omitCreatedId = false;
   int? visibleStatus;
   List<String> visiblePaths = ['/library/Title/video.mkv'];
   List<String> priorPaths = [];
@@ -879,7 +943,12 @@ class _FakeArr implements HttpClientAdapter {
     if (options.method == 'POST') {
       final body = jsonDecode(jsonEncode(options.data)) as Map<String, dynamic>;
       addedBodies.add(body);
-      final created = {...body, 'id': 1};
+      final created = Map<String, dynamic>.from(body);
+      if (omitCreatedId) {
+        created.remove('id');
+      } else {
+        created['id'] = 1;
+      }
       catalog = [...catalog, created];
       return created;
     }

@@ -4,6 +4,7 @@ import '../network/api_error.dart';
 import '../../data/api/radarr_api.dart';
 import '../../data/api/sonarr_api.dart';
 import '../utils/jellyfin_import_paths.dart';
+import 'logger_service.dart';
 
 /// Tracks only confirmed additions in a single import run, including retries.
 class JellyfinImportSession {
@@ -116,7 +117,7 @@ JellyfinImportTarget<Movie> radarrImportTarget(
       ids: _movieIds,
       path: (m) => m.path,
       label: (m) => _titleWithYear(m.title, m.year),
-      id: (m) => m.id,
+      id: (m) => m.guid ?? 0,
       files: repository.getMovieFiles,
       visible: api.getVisibleMediaPaths,
       add: (m, p) =>
@@ -148,7 +149,7 @@ JellyfinImportTarget<Series> sonarrImportTarget(
       ids: _seriesIds,
       path: (s) => s.path,
       label: (s) => _titleWithYear(s.title, s.year),
-      id: (s) => s.id,
+      id: (s) => s.guid ?? 0,
       files: repository.getSeriesFiles,
       visible: api.getVisibleMediaPaths,
       add: (s, p) =>
@@ -252,17 +253,35 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     return paths.containsAll(manifest.files);
   }
 
+  String describeIds(Iterable<ExternalId> values) =>
+      values.map((value) => value.label).join(', ');
+  Never failConflict(String reason) {
+    logger.warning(
+      '[JellyfinImportTarget] Conflict for ${type.name} '
+      '${describeIds(candidate.ids)}: $reason',
+    );
+    throw JellyfinLinkFailure.conflictingPath;
+  }
+
   final all = await catalog();
   final same = all
       .where((item) => ids(item).any(candidate.ids.contains))
       .toList();
-  if (same.length > 1) throw JellyfinLinkFailure.conflictingPath;
+  if (same.length > 1) {
+    failConflict(
+      'multiple catalog entries share an external id '
+      '(${same.map((item) => '${label(item)} [#${id(item)}]').join(', ')})',
+    );
+  }
   final existing = same.firstOrNull;
   bool conflict(T item) => candidate.ids.any(
     (i) => ids(item).any((j) => i.provider == j.provider && i != j),
   );
   if (existing != null && conflict(existing)) {
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'catalog entry ${label(existing)} [#${id(existing)}] has conflicting '
+      'external ids (${describeIds(ids(existing))})',
+    );
   }
   final ownership = session._added[candidate.id];
   if (existing != null && ownership?.id != id(existing)) {
@@ -277,7 +296,10 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
         matches(await files(id(existing)), matching.single)) {
       return JellyfinImportOutcome.alreadyInCatalog;
     }
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'already in catalog as ${label(existing)} [#${id(existing)}] '
+      'at "${path(existing) ?? ''}" with unverified path or files',
+    );
   }
   final JellyfinImportPaths manifest;
   if (mapped != null) {
@@ -313,13 +335,21 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     }
     if (otherPath != null &&
         importPathsOverlap(otherPath, manifest.normalizedFolder)) {
-      throw JellyfinLinkFailure.conflictingPath;
+      failConflict(
+        'folder "${manifest.normalizedFolder}" overlaps catalog entry '
+        '${label(other)} [#${id(other)}] at "$otherPath"',
+      );
     }
   }
   if (existing != null) {
     final sameFolder =
         normalizedImportPath(path(existing)) == manifest.normalizedFolder;
-    if (!sameFolder) throw JellyfinLinkFailure.conflictingPath;
+    if (!sameFolder) {
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] moved from '
+        '"${manifest.normalizedFolder}" to "${path(existing) ?? ''}"',
+      );
+    }
     final prior = await files(id(existing));
     final createdHere =
         ownership?.id == id(existing) &&
@@ -330,18 +360,29 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
           : JellyfinImportOutcome.alreadyInCatalog;
     }
     // An unrelated or pre-existing title must never be modified.
-    if (!createdHere) throw JellyfinLinkFailure.conflictingPath;
+    if (!createdHere) {
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] was not created '
+        'at "${manifest.normalizedFolder}" in this run',
+      );
+    }
     final priorPaths = prior.map(
       (r) => normalizedImportPath(
         r.path ?? '${manifest.normalizedFolder}/${r.relativePath ?? ''}',
       ),
     );
     if (priorPaths.any((p) => !manifest.files.contains(p))) {
-      throw JellyfinLinkFailure.conflictingPath;
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] has linked files '
+        'outside the Jellyfin manifest',
+      );
     }
   } else if (ownership != null) {
     // The title created earlier in this run is no longer in the catalog.
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'entry #${ownership.id} created earlier in this run is no longer in the '
+      'catalog',
+    );
   }
   final available = (await visible(
     manifest.folder,
@@ -355,8 +396,17 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     media = existing;
   } else {
     final found = await find(candidate.ids);
-    if (conflict(found) || id(found) > 0) {
-      throw JellyfinLinkFailure.conflictingPath;
+    if (conflict(found)) {
+      failConflict(
+        'lookup result ${label(found)} has conflicting external ids '
+        '(${describeIds(ids(found))})',
+      );
+    }
+    if (id(found) > 0) {
+      failConflict(
+        'lookup result ${label(found)} already exists in catalog with id '
+        '#${id(found)}',
+      );
     }
     media = await add(found, manifest.folder);
   }
