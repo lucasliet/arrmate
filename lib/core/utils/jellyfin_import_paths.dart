@@ -1,4 +1,11 @@
 import '../../domain/models/models.dart';
+import '../services/logger_service.dart';
+
+String _samplePaths(Iterable<String?> values, {int limit = 5}) {
+  final list = values.map((v) => v ?? '<invalid>').toList();
+  if (list.length <= limit) return list.join(', ');
+  return '${list.take(limit).join(', ')} (+${list.length - limit} more)';
+}
 
 /// Normalizes absolute server paths without guessing a mount or accepting traversal.
 String? normalizedImportPath(String? value) {
@@ -33,11 +40,22 @@ List<String> _libraryPaths(JellyfinItem item) => [
 /// Multiple different files cannot be verified as one Radarr movie file or
 /// one Sonarr episode file, so reject them before adding anything.
 String singleImportMediaPath(JellyfinItem item) {
-  final paths = _libraryPaths(item).map(normalizedImportPath).toSet();
+  final rawPaths = _libraryPaths(item);
+  final paths = rawPaths.map(normalizedImportPath).toSet();
   if (paths.isEmpty || paths.contains(null)) {
+    logger.warning(
+      '[JellyfinImportPaths] Invalid media path for item "${item.name ?? item.id}" '
+      '(id=${item.id}): ${_samplePaths(rawPaths)}',
+    );
     throw JellyfinLinkFailure.invalidPath;
   }
-  if (paths.length != 1) throw JellyfinLinkFailure.multipleVersions;
+  if (paths.length != 1) {
+    logger.warning(
+      '[JellyfinImportPaths] Multiple versions for item "${item.name ?? item.id}" '
+      '(id=${item.id}): ${_samplePaths(paths)}',
+    );
+    throw JellyfinLinkFailure.multipleVersions;
+  }
   return paths.single!;
 }
 
@@ -108,10 +126,21 @@ class JellyfinImportPaths {
     JellyfinImportType type, {
     bool explicit = false,
   }) {
-    Never invalid() => throw JellyfinLinkFailure.invalidPath;
-    final root = normalizedImportPath(options.rootFolderPath) ?? invalid();
-    if (root == '/' || root.endsWith(':')) invalid();
     final item = candidate.item;
+    Never invalid(String reason) {
+      logger.warning(
+        '[JellyfinImportPaths] Invalid path for ${type.name} '
+        '"${item.name ?? item.id}" (id=${item.id}): $reason',
+      );
+      throw JellyfinLinkFailure.invalidPath;
+    }
+
+    final root =
+        normalizedImportPath(options.rootFolderPath) ??
+        invalid('invalid root folder "${options.rootFolderPath}"');
+    if (root == '/' || root.endsWith(':')) {
+      invalid('root folder "$root" cannot be a filesystem root');
+    }
     final String sourceFolder;
     final Set<String> sourceFiles;
     if (type == JellyfinImportType.movie) {
@@ -119,21 +148,42 @@ class JellyfinImportPaths {
       sourceFolder = file.substring(0, file.lastIndexOf('/'));
       sourceFiles = {file};
     } else {
-      sourceFolder = normalizedImportPath(item.path) ?? invalid();
+      sourceFolder =
+          normalizedImportPath(item.path) ??
+          invalid('invalid series folder "${item.path ?? ''}"');
       sourceFiles = candidate.episodePaths
-          .map((raw) => normalizedImportPath(raw) ?? invalid())
+          .map(
+            (raw) =>
+                normalizedImportPath(raw) ??
+                invalid('invalid episode path "$raw"'),
+          )
           .toSet();
-      if (sourceFiles.isEmpty) throw JellyfinLinkFailure.noMediaFiles;
+      if (sourceFiles.isEmpty) {
+        logger.warning(
+          '[JellyfinImportPaths] No episode media files for series '
+          '"${item.name ?? item.id}" (id=${item.id}) at "$sourceFolder"',
+        );
+        throw JellyfinLinkFailure.noMediaFiles;
+      }
     }
     if (sourceFolder.isEmpty ||
         sourceFolder == '/' ||
-        sourceFolder.endsWith(':') ||
-        sourceFiles.any((file) => !file.startsWith('$sourceFolder/'))) {
-      invalid();
+        sourceFolder.endsWith(':')) {
+      invalid('source folder "$sourceFolder" cannot be a filesystem root');
+    }
+    final outsideFiles = sourceFiles
+        .where((file) => !file.startsWith('$sourceFolder/'))
+        .toList();
+    if (outsideFiles.isNotEmpty) {
+      invalid(
+        'media file(s) outside "$sourceFolder": ${_samplePaths(outsideFiles)}',
+      );
     }
     final parts = sourceFolder.split('/').where((p) => p.isNotEmpty).toList();
     if (parts.first.endsWith(':')) parts.removeAt(0);
-    if (parts.isEmpty || parts.length > 32) invalid();
+    if (parts.isEmpty || parts.length > 32) {
+      invalid('unsupported path depth (${parts.length}) for "$sourceFolder"');
+    }
     final mapping = options.rootMapping;
     final String? mappedFolder;
     if (explicit) {

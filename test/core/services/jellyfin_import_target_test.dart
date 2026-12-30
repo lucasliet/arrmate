@@ -97,12 +97,21 @@ void main() {
         expect(fake.addedBodies.single['path'], '/library/Title');
       });
       test('rejects an add response that omits the id field', () async {
+        logger.clearLogs();
         final fake = server()..omitCreatedId = true;
         await expectLater(
           target(fake).add(candidate('/jellyfin'), options),
           throwsA(JellyfinLinkFailure.unverified),
         );
         expect(fake.commandNames, isEmpty);
+        expect(
+          logger.logs.any(
+            (entry) =>
+                entry.message.contains('[JellyfinImportTarget]') &&
+                entry.message.contains('missing valid id'),
+          ),
+          isTrue,
+        );
       });
       test(
         'logs the specific reason for a lookup external id conflict',
@@ -154,6 +163,7 @@ void main() {
         },
       );
       test('refuses ambiguous matching folders before writes', () async {
+        logger.clearLogs();
         final fake = server()
           ..visiblePaths = [
             '/library/Title/video.mkv',
@@ -165,6 +175,15 @@ void main() {
         );
         expect(fake.addedBodies, isEmpty);
         expect(fake.commandNames, isEmpty);
+        expect(
+          logger.logs.any(
+            (entry) =>
+                entry.message.contains('[JellyfinImportTarget]') &&
+                entry.message.contains('/library/Title') &&
+                entry.message.contains('/library/jellyfin/Title'),
+          ),
+          isTrue,
+        );
       });
       test('rejects a competing inventory with additional media', () async {
         final fake = server()
