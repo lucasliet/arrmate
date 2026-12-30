@@ -1,0 +1,28 @@
+Avisos do import em ee68978, dados inventados
+
+[JellyfinImportTarget] conflictingPath for movie TMDB 900005, IMDb tt0900005: lookup result Eclipse ids trocados (2020) has conflicting external ids (TMDB 900005, IMDb tt9999999)
+[JellyfinImportNotifier] Could not import movie "Eclipse ids trocados" (TMDB 900005, jellyfinId=d11a7577924f0e55e127801101e28b07)
+[JellyfinImportPaths] Invalid media path for item "Farol duas versoes strm" (id=2998c67ae8212c196439098a32b3886c): /media/filmes/Farol duas versoes strm (2020)/Farol duas versoes strm (2020).strm, <http URL>
+[JellyfinImportNotifier] Could not import movie "Farol duas versoes strm" (TMDB 900006, jellyfinId=2998c67ae8212c196439098a32b3886c)
+[JellyfinImportTarget] folderInUse for movie TMDB 900007, IMDb tt0900007: folder "/movies/Geleira pasta ocupada (2020)" already belongs to Dono da pasta (2019) [#70]
+[JellyfinImportNotifier] Could not import movie "Geleira pasta ocupada" (TMDB 900007, jellyfinId=96cf5f86faaa7d55482e6a0c047d767f)
+[JellyfinImportTarget] inaccessible for movie TMDB 900008, IMDb tt0900008: no visible files in candidate folders: /movies/Horizonte sem arquivo (2020), /movies/filmes/Horizonte sem arquivo (2020), /movies/media/filmes/Horizonte sem arquivo (2020)
+[JellyfinImportNotifier] Could not import movie "Horizonte sem arquivo" (TMDB 900008, jellyfinId=be14e2055d3c829303374d7d43d46d27)
+[JellyfinImportTarget] unverified for movie TMDB 900009, IMDb tt0900009: server response missing valid id (id=0)
+[JellyfinImportNotifier] Could not import movie "Ilha resposta sem id" (TMDB 900009, jellyfinId=a512616ad64ef4e00daf6323a7b1a981)
+[JellyfinImportPaths] No episode media files for series "Beta pasta vazia" (id=d8d21f0bd9e61b888ed292ec8570bc26) at "/media/series/Beta pasta vazia (2021)"
+[JellyfinImportNotifier] Could not import series "Beta pasta vazia" (TVDB 910002, jellyfinId=d8d21f0bd9e61b888ed292ec8570bc26)
+[JellyfinImportNotifier] Multiple versions for S01E01 in series "Delta duas versoes" (TVDB 910004): "/media/series/Delta duas versoes (2021)/S01E01.mkv" vs "/media/series/Delta duas versoes (2021)/S01E01.4k.mkv"
+[JellyfinImportNotifier] Could not import series "Delta duas versoes" (TVDB 910004, jellyfinId=833a97e06278a35a69341a6e7e1ac406)
+
+Avisos do mesmo roteiro na main (4223df7)
+
+[JellyfinImportNotifier] Could not import movie TMDB 900001
+[JellyfinImportNotifier] Could not import movie TMDB 900005
+[JellyfinImportNotifier] Could not import movie TMDB 900006
+[JellyfinImportNotifier] Could not import movie TMDB 900007
+[JellyfinImportNotifier] Could not import movie TMDB 900008
+[JellyfinImportNotifier] Could not import movie TMDB 900009
+[JellyfinImportNotifier] Could not import series TVDB 910001
+[JellyfinImportNotifier] Could not import series TVDB 910002
+[JellyfinImportNotifier] Could not import series TVDB 910004

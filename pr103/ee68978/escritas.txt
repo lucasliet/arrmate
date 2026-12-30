@@ -1,0 +1,24 @@
+Escritas recebidas pelos servidores simulados em ee68978
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Aurora sem id", "folder": "/movies/Aurora sem id (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 11, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Boreal com id zero", "folder": "/movies/Boreal com id zero (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 12, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Cometa strm", "folder": "/movies/Cometa strm (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 13, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Duna link simbolico", "folder": "/movies/Duna link simbolico (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 14, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Ilha resposta sem id", "folder": "/movies/Ilha resposta sem id (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/series", "title": "Alfa sem id", "folder": "/tv/Alfa sem id (2021)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanSeries", "movieId": null, "seriesId": 11}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/series", "title": "Gama strm e link", "folder": "/tv/Gama strm e link (2021)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanSeries", "movieId": null, "seriesId": 12}
+
+Escritas recebidas na main (4223df7)
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Boreal com id zero", "folder": "/movies/Boreal com id zero (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 11, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Cometa strm", "folder": "/movies/Cometa strm (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 12, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/movie", "title": "Duna link simbolico", "folder": "/movies/Duna link simbolico (2020)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Radarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanMovie", "movieId": 13, "seriesId": null}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/series", "title": "Gama strm e link", "folder": "/tv/Gama strm e link (2021)", "name": null, "movieId": null, "seriesId": null}
+{"app": "Sonarr", "method": "POST", "path": "/api/v3/command", "title": null, "folder": null, "name": "RescanSeries", "movieId": null, "seriesId": 11}
