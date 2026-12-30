@@ -72,11 +72,34 @@ void main() {
         logger.logs.any(
           (entry) =>
               entry.message.contains('[JellyfinImportPaths]') &&
-              entry.message.contains('https://[host]/video'),
+              entry.message.contains('<https URL>'),
         ),
         isTrue,
       );
     });
+
+    for (final url in const [
+      'http://example.invalid:8080/movie/user/s3cretvalue/1.mkv',
+      'https://example.invalid/d/s3cretvalue/video.mkv',
+      'rtsp://user:s3cretvalue@example.invalid/video',
+      'smb://user:s3cretvalue@nas/video.mkv',
+    ]) {
+      test('keeps credentials out of the logs for ${Uri.parse(url).scheme} '
+          'path ${Uri.parse(url).path}', () {
+        logger.clearLogs();
+        final item = itemWith([JellyfinMediaSource(id: 'other', path: url)]);
+
+        expect(
+          () => singleImportMediaPath(item),
+          throwsA(JellyfinLinkFailure.invalidPath),
+        );
+        expect(logger.logs, isNotEmpty);
+        expect(
+          logger.logs.any((entry) => entry.message.contains('s3cretvalue')),
+          isFalse,
+        );
+      });
+    }
   });
 
   test('knownJellyfinImportRoot ignores the target of a symbolic link', () {

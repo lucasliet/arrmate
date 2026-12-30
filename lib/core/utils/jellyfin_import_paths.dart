@@ -1,8 +1,22 @@
 import '../../domain/models/models.dart';
 import '../services/logger_service.dart';
 
+/// Leading scheme of a URL, such as the content of a `.strm` file.
+final _urlScheme = RegExp(r'^[a-z][a-z0-9+.-]*(?=://)', caseSensitive: false);
+
+/// Text of a Jellyfin path that is safe to log.
+///
+/// Streaming URLs often carry the user name, password or token in their path,
+/// where the log redaction cannot tell them from folder names, so only the
+/// scheme is kept.
+String _loggablePath(String? value) {
+  if (value == null) return '<invalid>';
+  final scheme = _urlScheme.stringMatch(value.trimLeft());
+  return scheme == null ? value : '<$scheme URL>';
+}
+
 String _samplePaths(Iterable<String?> values, {int limit = 5}) {
-  final list = values.map((v) => v ?? '<invalid>').toList();
+  final list = values.map(_loggablePath).toList();
   if (list.length <= limit) return list.join(', ');
   return '${list.take(limit).join(', ')} (+${list.length - limit} more)';
 }
@@ -150,12 +164,12 @@ class JellyfinImportPaths {
     } else {
       sourceFolder =
           normalizedImportPath(item.path) ??
-          invalid('invalid series folder "${item.path ?? ''}"');
+          invalid('invalid series folder "${_loggablePath(item.path)}"');
       sourceFiles = candidate.episodePaths
           .map(
             (raw) =>
                 normalizedImportPath(raw) ??
-                invalid('invalid episode path "$raw"'),
+                invalid('invalid episode path "${_loggablePath(raw)}"'),
           )
           .toSet();
       if (sourceFiles.isEmpty) {
