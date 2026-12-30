@@ -1,0 +1,33 @@
+Teste: test/presentation/providers/assistant_provider_test.dart
+Cada repeticao roda o arquivo em um processo proprio (flutter test, Flutter 3.41.2).
+
+main 0cc4d7f, 300 repeticoes: 11 falhas
+main 0cc4d7f + conserto, 300 repeticoes: 0 falhas
+PR 789a20d, 150 repeticoes: 0 falhas
+
+Falha na main (4223df7, rodada de 60 repeticoes):
+00:04 +98 -1: test/qa_amp/a21_test.dart: keeps the current mode when Apple Intelligence is unavailable [E]
+  FileSystemException: Deletion failed, path = '/tmp/arrmate-ai-KKOMVK' (OS Error: Directory not empty, errno = 39)
+  dart:io                                                         FileSystemEntity.delete
+  test/presentation/providers/assistant_provider_test.dart 67:28  main.<fn>
+--
+00:17 +383 -2: test/qa_amp/a58_test.dart: keeps the current mode when Apple Intelligence is unavailable [E]
+  FileSystemException: Deletion failed, path = '/tmp/arrmate-ai-VOJEZQ' (OS Error: Directory not empty, errno = 39)
+  dart:io                                                         FileSystemEntity.delete
+  test/presentation/providers/assistant_provider_test.dart 67:28  main.<fn>
+--
+00:32 +707 -3: test/qa_amp/a43_test.dart: keeps the current mode when Apple Intelligence is unavailable [E]
+  FileSystemException: Deletion failed, path = '/tmp/arrmate-ai-OVGKZH' (OS Error: Directory not empty, errno = 39)
+  dart:io                                                         FileSystemEntity.delete
+  test/presentation/providers/assistant_provider_test.dart 67:28  main.<fn>
+--
+00:33 +732 -4: test/qa_amp/a33_test.dart: keeps the current mode when Apple Intelligence is unavailable [E]
+  FileSystemException: Deletion failed, path = '/tmp/arrmate-ai-PJTTIH' (OS Error: Directory not empty, errno = 39)
+  dart:io                                                         FileSystemEntity.delete
+  test/presentation/providers/assistant_provider_test.dart 67:28  main.<fn>
+
+Fim da rodada no PR (789a20d, 150 repeticoes):
+01:25 +1950: All tests passed!
+
+Suite completa no PR (789a20d):
+03:16 +2251 ~3: All tests passed!
