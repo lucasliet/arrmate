@@ -8,17 +8,27 @@ import re
 import subprocess
 from pathlib import Path
 
+MAX_TESTS = 12
+MAX_SCENARIO_LENGTH = 240
+MAX_SOURCE_BYTES = 30000
+KINDS = ('acceptance', 'regression')
 NAME = re.compile(r'[A-Za-z0-9_]+_test\.dart\Z')
 PNG = re.compile(r'[A-Za-z0-9_-]+\.png\Z')
+# Some providers do not enforce length constraints and support only minItems
+# 0/1. Describe these limits here and enforce them in the local validator.
 SCHEMA = {
     'type': 'object', 'additionalProperties': False,
     'properties': {
-        'tests': {'type': 'array', 'minItems': 1, 'maxItems': 12, 'items': {
+        'tests': {'type': 'array', 'minItems': 1, 'maxItems': MAX_TESTS,
+                  'description': '2–12 unique files, including both acceptance and regression.', 'items': {
             'type': 'object', 'additionalProperties': False,
-            'properties': {'name': {'type': 'string'}, 'source': {'type': 'string'},
-                           'scenario': {'type': 'string'},
-                           'kind': {'enum': ['acceptance', 'regression']},
-                           'screenshots': {'type': 'array', 'items': {'type': 'string'}}},
+            'properties': {
+                'name': {'type': 'string', 'description': 'Unique flat *_test.dart file name; letters, digits and underscores only before _test.dart.'},
+                'source': {'type': 'string', 'description': f'Complete nonempty Dart test source, at most {MAX_SOURCE_BYTES} UTF-8 bytes.'},
+                'scenario': {'type': 'string', 'description': f'Short single scenario label (1–{MAX_SCENARIO_LENGTH} characters), not a description of the full test.'},
+                'kind': {'type': 'string', 'enum': list(KINDS)},
+                'screenshots': {'type': 'array', 'description': 'Unique flat screenshot names across the plan; letters, digits, underscores and hyphens before .png.',
+                                'items': {'type': 'string'}}},
             'required': ['name', 'source', 'scenario', 'kind', 'screenshots']}},
         'unverified': {'type': 'array', 'items': {'type': 'string'}}},
     'required': ['tests', 'unverified']}
@@ -30,25 +40,36 @@ def validate_plan(plan):
     tests, gaps = plan['tests'], plan['unverified']
     if not isinstance(gaps, list) or any(not isinstance(x, str) for x in gaps):
         raise ValueError('Invalid unverified criteria')
-    if not isinstance(tests, list) or not 1 <= len(tests) <= 12:
-        raise ValueError('Expected 1–12 generated test files')
+    if not isinstance(tests, list) or not 2 <= len(tests) <= MAX_TESTS:
+        raise ValueError(f'Expected 2–{MAX_TESTS} generated test files')
     names, images, kinds = set(), set(), set()
-    for t in tests:
+    for index, t in enumerate(tests):
+        label = f'tests[{index}]'
         if not isinstance(t, dict) or set(t) != {'name', 'source', 'scenario', 'kind', 'screenshots'}:
-            raise ValueError('Invalid test descriptor')
+            raise ValueError(f'{label}: invalid test descriptor')
         name, source, scenario, kind, screenshots = (t[k] for k in ('name', 'source', 'scenario', 'kind', 'screenshots'))
         if not isinstance(name, str) or not NAME.fullmatch(name) or name in names:
-            raise ValueError('Unsafe or duplicate test file name')
-        if not isinstance(source, str) or not 1 <= len(source.encode()) <= 30000:
-            raise ValueError('Invalid source size')
-        if not isinstance(scenario, str) or not 1 <= len(scenario) <= 240 or not isinstance(kind, str) or kind not in {'acceptance', 'regression'}:
-            raise ValueError('Invalid scenario')
+            raise ValueError(f'{label}.name: unsafe or duplicate test file name')
+        if not isinstance(source, str):
+            raise ValueError(f'{label}.source: expected string')
+        try:
+            source_size = len(source.encode('utf-8'))
+        except UnicodeError:
+            raise ValueError(f'{label}.source: invalid UTF-8') from None
+        if not 1 <= source_size <= MAX_SOURCE_BYTES:
+            raise ValueError(f'{label}.source: expected 1–{MAX_SOURCE_BYTES} UTF-8 bytes')
+        if not isinstance(scenario, str):
+            raise ValueError(f'{label}.scenario: expected string')
+        if not 1 <= len(scenario) <= MAX_SCENARIO_LENGTH:
+            raise ValueError(f'{label}.scenario: expected 1–{MAX_SCENARIO_LENGTH} characters')
+        if not isinstance(kind, str) or kind not in KINDS:
+            raise ValueError(f'{label}.kind: expected acceptance or regression')
         if not isinstance(screenshots, list) or any(not isinstance(s, str) or not PNG.fullmatch(s) or s in images for s in screenshots) or len(set(screenshots)) != len(screenshots):
-            raise ValueError('Unsafe or duplicate screenshot name')
+            raise ValueError(f'{label}.screenshots: unsafe or duplicate screenshot name')
         names.add(name)
         images.update(screenshots)
         kinds.add(kind)
-    if kinds != {'acceptance', 'regression'}:
+    if kinds != set(KINDS):
         raise ValueError('Both acceptance and regression tests required')
     return tests
 
@@ -206,7 +227,16 @@ def main():
     if a.mode == 'schema': print(json.dumps(SCHEMA))
     elif a.mode == 'linked-issues':
         for number in linked_issue_numbers(json.loads(a.metadata.read_text()), a.repository): print(number)
-    elif a.mode == 'validate': validate_plan(json.loads(a.plan.read_text()))
+    elif a.mode == 'validate':
+        # Diagnostics must never print provider output, invalid values, or file contents.
+        try:
+            plan = json.loads(a.plan.read_text())
+        except (OSError, UnicodeError, ValueError):
+            p.exit(1, 'QA plan rejected: unreadable or invalid JSON\n')
+        try:
+            validate_plan(plan)
+        except ValueError as error:
+            p.exit(1, f'QA plan rejected: {error}\n')
     elif a.mode == 'prepare': prepare(a.plan, a.work)
     elif a.mode == 'context': context(a.repo, a.base, a.head, a.metadata, a.out)
     elif a.mode == 'summarize': raise SystemExit(0 if summarize(a.plan, a.evidence, a.analyze, a.test, a.smoke, a.api, a.build) == 'PASS' else 1)
