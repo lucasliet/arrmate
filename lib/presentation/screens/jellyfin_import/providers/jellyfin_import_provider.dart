@@ -309,7 +309,13 @@ class JellyfinImportNotifier
         run.options.rootFolderPath,
       );
     } catch (error, stackTrace) {
-      logger.warning('Could not load Jellyfin root mapping', error, stackTrace);
+      logger.warning(
+        '[JellyfinImportNotifier] Could not load Jellyfin root mapping for '
+        'source=${run.source.id} target=${run.target.id} '
+        'root="${run.options.rootFolderPath}"',
+        error,
+        stackTrace,
+      );
       if (generation != _generation) return;
       for (final item in items) {
         _updateRun(
@@ -357,7 +363,16 @@ class JellyfinImportNotifier
               season,
               number,
             ), () => path);
-            if (previous != path) throw JellyfinLinkFailure.multipleVersions;
+            if (previous != path) {
+              final epLabel =
+                  'S${season.toString().padLeft(2, '0')}E${number.toString().padLeft(2, '0')}';
+              logger.warning(
+                '[JellyfinImportNotifier] Multiple versions for $epLabel in '
+                'series "${item.item.name ?? item.id}" (${item.ids.first.label}): '
+                '"$previous" vs "$path"',
+              );
+              throw JellyfinLinkFailure.multipleVersions;
+            }
           }
           paths.add(path);
         }
@@ -371,9 +386,12 @@ class JellyfinImportNotifier
         await target.add(item, options, session: _importSession),
       );
     } catch (error, stackTrace) {
+      final title = item.item.name;
+      final label = title == null || title.isEmpty
+          ? '${item.ids.first.label} (jellyfinId=${item.id})'
+          : '"$title" (${item.ids.first.label}, jellyfinId=${item.id})';
       logger.warning(
-        '[JellyfinImportNotifier] Could not import ${arg.name} '
-        '${item.ids.first.label}',
+        '[JellyfinImportNotifier] Could not import ${arg.name} $label',
         error,
         stackTrace,
       );

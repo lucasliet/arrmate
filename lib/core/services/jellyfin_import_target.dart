@@ -4,6 +4,7 @@ import '../network/api_error.dart';
 import '../../data/api/radarr_api.dart';
 import '../../data/api/sonarr_api.dart';
 import '../utils/jellyfin_import_paths.dart';
+import 'logger_service.dart';
 
 /// Tracks only confirmed additions in a single import run, including retries.
 class JellyfinImportSession {
@@ -116,7 +117,7 @@ JellyfinImportTarget<Movie> radarrImportTarget(
       ids: _movieIds,
       path: (m) => m.path,
       label: (m) => _titleWithYear(m.title, m.year),
-      id: (m) => m.id,
+      id: (m) => m.guid ?? 0,
       files: repository.getMovieFiles,
       visible: api.getVisibleMediaPaths,
       add: (m, p) =>
@@ -148,7 +149,7 @@ JellyfinImportTarget<Series> sonarrImportTarget(
       ids: _seriesIds,
       path: (s) => s.path,
       label: (s) => _titleWithYear(s.title, s.year),
-      id: (s) => s.id,
+      id: (s) => s.guid ?? 0,
       files: repository.getSeriesFiles,
       visible: api.getVisibleMediaPaths,
       add: (s, p) =>
@@ -252,17 +253,71 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     return paths.containsAll(manifest.files);
   }
 
+  String describeIds(Iterable<ExternalId> values) =>
+      values.map((value) => value.label).join(', ');
+  String samplePaths(Iterable<String?> values, {int limit = 5}) {
+    final list = values.map((v) => v ?? '<invalid>').toList();
+    if (list.length <= limit) return list.join(', ');
+    return '${list.take(limit).join(', ')} (+${list.length - limit} more)';
+  }
+
+  String inventoryDiff(Set<String?> available, Set<String> expected) {
+    final missing = expected.where((p) => !available.contains(p)).toList();
+    final extra = available
+        .where((p) => p != null && !expected.contains(p))
+        .toList();
+    final invalidCount = available.where((p) => p == null).length;
+    final parts = <String>[
+      if (missing.isNotEmpty)
+        'missing ${missing.length}: ${samplePaths(missing)}',
+      if (extra.isNotEmpty) 'extra ${extra.length}: ${samplePaths(extra)}',
+      if (invalidCount > 0) '$invalidCount unnormalizable path(s)',
+    ];
+    return parts.isEmpty ? 'no matching files' : parts.join('; ');
+  }
+
+  Never failLink(JellyfinLinkFailure failure, String reason) {
+    logger.warning(
+      '[JellyfinImportTarget] ${failure.name} for ${type.name} '
+      '${describeIds(candidate.ids)}: $reason',
+    );
+    throw failure;
+  }
+
+  Never failConflict(String reason) =>
+      failLink(JellyfinLinkFailure.conflictingPath, reason);
+
+  List<String> missingFiles(List<MediaFile> records, JellyfinImportPaths m) {
+    final paths = records
+        .where((r) => r.id > 0 && r.size > 0)
+        .map(
+          (r) => normalizedImportPath(
+            r.path ?? '${m.normalizedFolder}/${r.relativePath ?? ''}',
+          ),
+        )
+        .toSet();
+    return m.files.where((p) => !paths.contains(p)).toList();
+  }
+
   final all = await catalog();
   final same = all
       .where((item) => ids(item).any(candidate.ids.contains))
       .toList();
-  if (same.length > 1) throw JellyfinLinkFailure.conflictingPath;
+  if (same.length > 1) {
+    failConflict(
+      'multiple catalog entries share an external id '
+      '(${same.map((item) => '${label(item)} [#${id(item)}]').join(', ')})',
+    );
+  }
   final existing = same.firstOrNull;
   bool conflict(T item) => candidate.ids.any(
     (i) => ids(item).any((j) => i.provider == j.provider && i != j),
   );
   if (existing != null && conflict(existing)) {
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'catalog entry ${label(existing)} [#${id(existing)}] has conflicting '
+      'external ids (${describeIds(ids(existing))})',
+    );
   }
   final ownership = session._added[candidate.id];
   if (existing != null && ownership?.id != id(existing)) {
@@ -277,7 +332,10 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
         matches(await files(id(existing)), matching.single)) {
       return JellyfinImportOutcome.alreadyInCatalog;
     }
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'already in catalog as ${label(existing)} [#${id(existing)}] '
+      'at "${path(existing) ?? ''}" with unverified path or files',
+    );
   }
   final JellyfinImportPaths manifest;
   if (mapped != null) {
@@ -286,40 +344,80 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
     )).map(normalizedImportPath).toSet();
     if (!available.containsAll(mapped.files) ||
         !available.every(mapped.files.contains)) {
-      throw JellyfinLinkFailure.inaccessible;
+      failLink(
+        JellyfinLinkFailure.inaccessible,
+        'mapped folder "${mapped.folder}" inventory mismatch '
+        '(${inventoryDiff(available, mapped.files)})',
+      );
     }
     manifest = mapped;
   } else {
-    var plausible = 0;
+    final plausibleFolders = <String>[];
     final confirmed = <JellyfinImportPaths>[];
+    final rejections = <String>[];
     for (final candidate in candidates) {
       final available = (await visible(
         candidate.folder,
       )).map(normalizedImportPath).toSet();
       if (available.containsAll(candidate.files)) {
-        plausible++;
-        if (available.every(candidate.files.contains)) confirmed.add(candidate);
+        plausibleFolders.add(candidate.folder);
+        if (available.every(candidate.files.contains)) {
+          confirmed.add(candidate);
+        } else {
+          rejections.add(
+            '"${candidate.folder}" (${inventoryDiff(available, candidate.files)})',
+          );
+        }
+      } else if (available.isNotEmpty) {
+        rejections.add(
+          '"${candidate.folder}" (${inventoryDiff(available, candidate.files)})',
+        );
       }
     }
-    if (plausible > 1) throw JellyfinLinkFailure.invalidPath;
-    if (confirmed.isEmpty) throw JellyfinLinkFailure.inaccessible;
+    if (plausibleFolders.length > 1) {
+      failLink(
+        JellyfinLinkFailure.invalidPath,
+        'multiple target folders match all expected files: '
+        '${samplePaths(plausibleFolders)}',
+      );
+    }
+    if (confirmed.isEmpty) {
+      final details = rejections.isEmpty
+          ? 'no visible files in candidate folders: '
+                '${samplePaths(candidates.map((c) => c.folder))}'
+          : 'inventory mismatch in ${rejections.join('; ')}';
+      failLink(JellyfinLinkFailure.inaccessible, details);
+    }
     manifest = confirmed.single;
   }
   for (final other in all) {
     if (existing != null && id(other) == id(existing)) continue;
     final otherPath = normalizedImportPath(path(other));
     if (otherPath == manifest.normalizedFolder) {
+      logger.warning(
+        '[JellyfinImportTarget] folderInUse for ${type.name} '
+        '${describeIds(candidate.ids)}: folder "${manifest.normalizedFolder}" '
+        'already belongs to ${label(other)} [#${id(other)}]',
+      );
       throw JellyfinFolderInUseException(label(other));
     }
     if (otherPath != null &&
         importPathsOverlap(otherPath, manifest.normalizedFolder)) {
-      throw JellyfinLinkFailure.conflictingPath;
+      failConflict(
+        'folder "${manifest.normalizedFolder}" overlaps catalog entry '
+        '${label(other)} [#${id(other)}] at "$otherPath"',
+      );
     }
   }
   if (existing != null) {
     final sameFolder =
         normalizedImportPath(path(existing)) == manifest.normalizedFolder;
-    if (!sameFolder) throw JellyfinLinkFailure.conflictingPath;
+    if (!sameFolder) {
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] moved from '
+        '"${manifest.normalizedFolder}" to "${path(existing) ?? ''}"',
+      );
+    }
     final prior = await files(id(existing));
     final createdHere =
         ownership?.id == id(existing) &&
@@ -330,53 +428,113 @@ Future<JellyfinImportOutcome> _linkMedia<T>({
           : JellyfinImportOutcome.alreadyInCatalog;
     }
     // An unrelated or pre-existing title must never be modified.
-    if (!createdHere) throw JellyfinLinkFailure.conflictingPath;
+    if (!createdHere) {
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] was not created '
+        'at "${manifest.normalizedFolder}" in this run',
+      );
+    }
     final priorPaths = prior.map(
       (r) => normalizedImportPath(
         r.path ?? '${manifest.normalizedFolder}/${r.relativePath ?? ''}',
       ),
     );
     if (priorPaths.any((p) => !manifest.files.contains(p))) {
-      throw JellyfinLinkFailure.conflictingPath;
+      failConflict(
+        'catalog entry ${label(existing)} [#${id(existing)}] has linked files '
+        'outside the Jellyfin manifest',
+      );
     }
   } else if (ownership != null) {
     // The title created earlier in this run is no longer in the catalog.
-    throw JellyfinLinkFailure.conflictingPath;
+    failConflict(
+      'entry #${ownership.id} created earlier in this run is no longer in the '
+      'catalog',
+    );
   }
   final available = (await visible(
     manifest.folder,
   )).map(normalizedImportPath).toSet();
   if (!available.containsAll(manifest.files) ||
       available.any((file) => file == null || !manifest.files.contains(file))) {
-    throw JellyfinLinkFailure.inaccessible;
+    failLink(
+      JellyfinLinkFailure.inaccessible,
+      'folder "${manifest.folder}" changed before add '
+      '(${inventoryDiff(available, manifest.files)})',
+    );
   }
   final T media;
   if (existing != null) {
     media = existing;
   } else {
     final found = await find(candidate.ids);
-    if (conflict(found) || id(found) > 0) {
-      throw JellyfinLinkFailure.conflictingPath;
+    if (conflict(found)) {
+      failConflict(
+        'lookup result ${label(found)} has conflicting external ids '
+        '(${describeIds(ids(found))})',
+      );
+    }
+    if (id(found) > 0) {
+      failConflict(
+        'lookup result ${label(found)} already exists in catalog with id '
+        '#${id(found)}',
+      );
     }
     media = await add(found, manifest.folder);
   }
-  if (id(media) <= 0 ||
-      conflict(media) ||
-      !ids(media).any(candidate.ids.contains) ||
-      (existing != null && id(media) != id(existing)) ||
-      normalizedImportPath(path(media)) != manifest.normalizedFolder) {
-    throw JellyfinLinkFailure.unverified;
+  if (id(media) <= 0) {
+    failLink(
+      JellyfinLinkFailure.unverified,
+      'server response missing valid id (id=${id(media)})',
+    );
+  }
+  if (conflict(media)) {
+    failLink(
+      JellyfinLinkFailure.unverified,
+      'added entry #${id(media)} has conflicting external ids '
+      '(${describeIds(ids(media))})',
+    );
+  }
+  if (!ids(media).any(candidate.ids.contains)) {
+    failLink(
+      JellyfinLinkFailure.unverified,
+      'added entry #${id(media)} shares no external id with candidate '
+      '(${describeIds(ids(media))})',
+    );
+  }
+  if (existing != null && id(media) != id(existing)) {
+    failLink(
+      JellyfinLinkFailure.unverified,
+      'rescan target id #${id(media)} differs from existing #${id(existing)}',
+    );
+  }
+  if (normalizedImportPath(path(media)) != manifest.normalizedFolder) {
+    failLink(
+      JellyfinLinkFailure.unverified,
+      'added entry #${id(media)} path "${path(media) ?? ''}" differs from '
+      'expected "${manifest.normalizedFolder}"',
+    );
   }
   session._added[candidate.id] = (
     id: id(media),
     folder: manifest.normalizedFolder,
   );
   await rescan(id(media));
+  var lastMissing = const <String>[];
+  var lastRecordCount = 0;
   for (var attempt = 0; attempt < 12; attempt++) {
-    if (matches(await files(id(media)), manifest)) {
+    final records = await files(id(media));
+    if (matches(records, manifest)) {
       return JellyfinImportOutcome.added;
     }
+    lastRecordCount = records.length;
+    lastMissing = missingFiles(records, manifest);
     if (attempt != 11) await Future<void>.delayed(const Duration(seconds: 2));
   }
-  throw JellyfinLinkFailure.unverified;
+  failLink(
+    JellyfinLinkFailure.unverified,
+    'entry #${id(media)} at "${manifest.normalizedFolder}" still missing '
+    '${lastMissing.length} of ${manifest.files.length} file(s) after rescan '
+    '($lastRecordCount record(s); missing: ${samplePaths(lastMissing)})',
+  );
 }

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/models.dart';
 import '../utils/jellyfin_import_paths.dart';
+import 'logger_service.dart';
 
 /// A present but malformed value can be explicitly replaced or removed.
 class JellyfinRootMappingMalformed implements Exception {
@@ -44,10 +45,21 @@ class JellyfinRootMappingStore {
         targetRoot: data['target'] as String,
       );
       if (!isValid(mapping, root)) {
+        logger.warning(
+          '[JellyfinRootMappingStore] Stored mapping is invalid for '
+          'source=$source target=$target root="$root": '
+          'sourceRoot="${mapping.sourceRoot}" targetRoot="${mapping.targetRoot}"',
+        );
         throw const FormatException('Invalid root mapping');
       }
       return mapping;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logger.warning(
+        '[JellyfinRootMappingStore] Could not parse stored mapping for '
+        'source=$source target=$target root="$root"',
+        error,
+        stackTrace,
+      );
       throw const JellyfinRootMappingMalformed();
     }
   }

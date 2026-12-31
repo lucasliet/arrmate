@@ -31,7 +31,9 @@ void main() {
     supportDirectory = await Directory.systemTemp.createTemp('arrmate-ai-');
     messenger.setMockMethodCallHandler(
       pathProviderChannel,
-      (call) async => supportDirectory.path,
+      (call) async => call.method == 'getApplicationSupportDirectory'
+          ? supportDirectory.path
+          : null,
     );
     online = _FakeOnlineChatService();
     apple = _FakeAppleIntelligenceService();

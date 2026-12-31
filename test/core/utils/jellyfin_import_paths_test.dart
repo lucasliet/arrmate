@@ -1,3 +1,4 @@
+import 'package:arrmate/core/services/logger_service.dart';
 import 'package:arrmate/core/utils/jellyfin_import_paths.dart';
 import 'package:arrmate/domain/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,7 @@ void main() {
     });
 
     test('still rejects another version next to the own source', () {
+      logger.clearLogs();
       final item = itemWith(const [
         JellyfinMediaSource(id: 'item', path: '/mnt/remote/release/video.mkv'),
         JellyfinMediaSource(id: '4k', path: '/library/Title/video-4k.mkv'),
@@ -46,9 +48,18 @@ void main() {
         () => singleImportMediaPath(item),
         throwsA(JellyfinLinkFailure.multipleVersions),
       );
+      expect(
+        logger.logs.any(
+          (entry) =>
+              entry.message.contains('[JellyfinImportPaths]') &&
+              entry.message.contains('video-4k.mkv'),
+        ),
+        isTrue,
+      );
     });
 
     test('still rejects an invalid path of another source', () {
+      logger.clearLogs();
       final item = itemWith(const [
         JellyfinMediaSource(id: 'other', path: 'https://example.invalid/video'),
       ]);
@@ -57,7 +68,38 @@ void main() {
         () => singleImportMediaPath(item),
         throwsA(JellyfinLinkFailure.invalidPath),
       );
+      expect(
+        logger.logs.any(
+          (entry) =>
+              entry.message.contains('[JellyfinImportPaths]') &&
+              entry.message.contains('<https URL>'),
+        ),
+        isTrue,
+      );
     });
+
+    for (final url in const [
+      'http://example.invalid:8080/movie/user/s3cretvalue/1.mkv',
+      'https://example.invalid/d/s3cretvalue/video.mkv',
+      'rtsp://user:s3cretvalue@example.invalid/video',
+      'smb://user:s3cretvalue@nas/video.mkv',
+    ]) {
+      test('keeps credentials out of the logs for ${Uri.parse(url).scheme} '
+          'path ${Uri.parse(url).path}', () {
+        logger.clearLogs();
+        final item = itemWith([JellyfinMediaSource(id: 'other', path: url)]);
+
+        expect(
+          () => singleImportMediaPath(item),
+          throwsA(JellyfinLinkFailure.invalidPath),
+        );
+        expect(logger.logs, isNotEmpty);
+        expect(
+          logger.logs.any((entry) => entry.message.contains('s3cretvalue')),
+          isFalse,
+        );
+      });
+    }
   });
 
   test('knownJellyfinImportRoot ignores the target of a symbolic link', () {
